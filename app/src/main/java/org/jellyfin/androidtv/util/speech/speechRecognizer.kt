@@ -24,7 +24,11 @@ import timber.log.Timber
 @Composable
 @Stable
 fun rememberSpeechRecognizerAvailability(context: Context = LocalContext.current): Boolean {
-	return remember(context) { SpeechRecognizer.isRecognitionAvailable(context) }
+	return remember(context) {
+		val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+		val resolved = context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+		resolved != null && SpeechRecognizer.isRecognitionAvailable(context)
+	}
 }
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -51,9 +55,11 @@ fun rememberSpeechRecognizer(
 	val available = rememberSpeechRecognizerAvailability(context)
 
 	var status by remember { mutableStateOf<SpeechRecognizerStatus>(SpeechRecognizerStatus.Idle) }
-	if (!available) status = SpeechRecognizerStatus.Unavailable
-
-	val speechRecognizer = remember(context) { SpeechRecognizer.createSpeechRecognizer(context) }
+	val speechRecognizer = remember(context, available) {
+		if (!available) null
+		else runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+	}
+	if (!available || speechRecognizer == null) status = SpeechRecognizerStatus.Unavailable
 
 	fun emitError(errorStatus: SpeechRecognizerStatus) {
 		Timber.w("Emitting error $errorStatus")
@@ -105,10 +111,10 @@ fun rememberSpeechRecognizer(
 			override fun onRmsChanged(rmsdB: Float) {}
 		}
 
-		speechRecognizer.setRecognitionListener(listener)
+		speechRecognizer?.setRecognitionListener(listener)
 
 		onDispose {
-			speechRecognizer.destroy()
+			speechRecognizer?.destroy()
 		}
 	}
 
@@ -120,14 +126,14 @@ fun rememberSpeechRecognizer(
 			putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, onPartialResult != null)
 			putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
 		}
-		speechRecognizer.startListening(intent)
+		speechRecognizer?.startListening(intent)
 	}
 
 	fun stopListening() {
 		if (status !is SpeechRecognizerStatus.Listening) return
 
 		Timber.i("Stopping speech recognition")
-		speechRecognizer.stopListening()
+		speechRecognizer?.stopListening()
 	}
 
 	val recordAudioPermission = rememberPermissionState(
@@ -142,7 +148,7 @@ fun rememberSpeechRecognizer(
 
 	fun tryStartListening() {
 		// Dont attempt to start when unavailable
-		if (!available) return
+		if (!available || speechRecognizer == null) return
 
 		when (val permissionStatus = recordAudioPermission.status) {
 			is PermissionStatus.Granted -> startListening()

@@ -318,7 +318,7 @@
     <string name="pref_subtitles_background_summary">Прикажи црну позадину иза титлова</string>
     <string name="pref_subtitles_background_title">Омогућите позадину</string>
     <string name="searchable_settings_description">Медији</string>
-    <string name="searchable_hint">Претражи Jellyfin</string>
+    <string name="searchable_hint">Претражи Betterfin</string>
     <string name="home_section_i">Почетна секција %1$d</string>
     <string name="home_section_none">Ниједан</string>
     <string name="home_section_livetv">Телевизија уживо</string>
@@ -338,7 +338,7 @@
     <string name="license_artifact">Артефакт</string>
     <string name="license_version">Верзија</string>
     <string name="license_description">Опис</string>
-    <string name="licenses_link_description">Погледај лиценце за библиотеке коришћене од стране апликације Jellyfin</string>
+    <string name="licenses_link_description">Погледај лиценце за библиотеке коришћене од стране апликације Betterfin</string>
     <string name="licenses_link">Лиценце</string>
     <string name="select_version">Верзија</string>
     <string name="advanced_settings">Напредна подешавања</string>
@@ -368,10 +368,10 @@
     <string name="who_is_watching">Ко гледа\?</string>
     <string name="no_user_warning">Не можемо пронаћи корисника! \nДодајте новог корисника притиском на дугме \"Додај налог\".</string>
     <string name="welcome_content">Повежите се са вашим сервером да бисте започели.</string>
-    <string name="welcome_title">Добродошли у Jellyfin!</string>
+    <string name="welcome_title">Добродошли у Betterfin!</string>
     <string name="saved_servers">Сачувани сервери</string>
     <string name="press_to_close">Притисните да затворите</string>
-    <string name="no_network_permissions">Jellyfin захтева дозволе за мрежу да би функционисао</string>
+    <string name="no_network_permissions">Betterfin захтева дозволе за мрежу да би функционисао</string>
     <string name="pref_theme_muted_purple">Утишана Љубичаста</string>
     <string name="lbl_switch_user">Промени налог</string>
     <string name="server_connection_failed_candidates">Повезивање са сервером није успело, покушано са следећих адреса:%1$s</string>
@@ -501,7 +501,7 @@
     <string name="pref_screensaver_ageratingmax">Највећа оцена узраста</string>
     <string name="login_quickconnect_step_2">2. Отворите кориснички мени и идите на страну Брзо повезивање</string>
     <string name="login_quickconnect_step_3">3. Унесите овај код:</string>
-    <string name="pref_screensaver_inapp_enabled_description">Прикажи Jellyfin-ов чувар екрана док је апликација отворена</string>
+    <string name="pref_screensaver_inapp_enabled_description">Прикажи Betterfin-ов чувар екрана док је апликација отворена</string>
     <string name="lbl_exit">Изађи</string>
     <string name="lbl_still_watching_default">Три епизоде или 90 минута</string>
     <string name="lbl_still_watching_short">Две епизоде или 60 минута</string>
@@ -622,7 +622,7 @@
     <string name="playback_video_player">Видео плејер</string>
     <string name="video_player_internal">Уграђени видео плејер</string>
     <string name="video_player_external">Спољна апликација</string>
-    <string name="playback_video_player_external_empty">На вашем уређају нема ниједне апликације која може да отвори видео снимке из Jellyfin-а.</string>
+    <string name="playback_video_player_external_empty">На вашем уређају нема ниједне апликације која може да отвори видео снимке из Betterfin-а.</string>
     <string name="filters">Филтери</string>
     <string name="backdrop_behavior_with_blur">Замућена позадина</string>
     <string name="backdrop_behavior_without_blur">Незамућена позадина</string>
@@ -693,7 +693,7 @@
     <string name="home_next_up_max_days">Временско ограничење за „Следи“</string>
     <string name="home_next_up_max_days_disabled">Онемогућено</string>
     <string name="tv_provider_enabled">Интеграција са почетним екраном Android TV-а</string>
-    <string name="tv_provider_enabled_description">Прикажи Jellyfin канале и препоруке на почетном екрану Android TV-а</string>
+    <string name="tv_provider_enabled_description">Прикажи Betterfin канале и препоруке на почетном екрану Android TV-а</string>
     <plurals name="days">
         <item quantity="one">%1$s дан</item>
         <item quantity="few">%1$s дана</item>

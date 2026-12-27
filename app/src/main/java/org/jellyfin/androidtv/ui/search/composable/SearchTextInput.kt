@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.search.composable
 
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -16,8 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +42,8 @@ fun SearchTextInput(
 ) {
 	val interactionSource = remember { MutableInteractionSource() }
 	val focused by interactionSource.collectIsFocusedAsState()
+	val keyboardController = LocalSoftwareKeyboardController.current
+	val view = LocalView.current
 
 	val color = when {
 		focused -> JellyfinTheme.colorScheme.inputFocused to JellyfinTheme.colorScheme.onInputFocused
@@ -51,7 +57,13 @@ fun SearchTextInput(
 		)
 	) {
 		BasicTextField(
-			modifier = modifier,
+			modifier = modifier.onFocusChanged { state ->
+				if (state.isFocused) {
+					keyboardController?.show()
+					view.context.getSystemService(InputMethodManager::class.java)
+						?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+				}
+			},
 			value = query,
 			singleLine = true,
 			interactionSource = interactionSource,
