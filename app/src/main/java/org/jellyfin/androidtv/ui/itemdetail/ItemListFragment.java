@@ -322,7 +322,13 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         InfoLayoutHelper.addInfoRow(requireContext(), item, mainInfoRow, false);
         addGenres(mGenreRow);
         addButtons(BUTTON_SIZE);
-        mSummary.setText(mBaseItem.getOverview());
+        if (mBaseItem.getType() == BaseItemKind.PLAYLIST) {
+            String overview = mBaseItem.getOverview();
+            String shuffleHelp = getString(R.string.lbl_shuffle_shows_description);
+            mSummary.setText(overview == null || overview.isEmpty() ? shuffleHelp : overview + "\n\n" + shuffleHelp);
+        } else {
+            mSummary.setText(mBaseItem.getOverview());
+        }
 
         Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
         String primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(item, null, ImageHelper.MAX_PRIMARY_IMAGE_HEIGHT);
@@ -445,6 +451,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                         }
                     });
                     mButtonRow.addView(shuffleShows);
+                    shuffleShows.setContentDescription(getString(R.string.lbl_shuffle_shows_description));
                     shuffleShows.setOnFocusChangeListener((v, hasFocus) -> {
                         if (hasFocus) mScrollView.smoothScrollTo(0, 0);
                     });
