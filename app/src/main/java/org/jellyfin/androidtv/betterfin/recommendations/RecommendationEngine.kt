@@ -8,12 +8,33 @@ data class RecommendationCandidate(
 	val played: Boolean,
 	val playbackPositionTicks: Long,
 	val reason: String,
+	val seedKey: String = "",
+)
+
+data class RecommendationSeed(
+	val id: String,
+	val name: String,
+	val type: String,
+	val runTimeTicks: Long,
+	val liked: Boolean,
 )
 
 object RecommendationEngine {
+	const val MOVIE_POOL_LIMIT = 12
+	const val SERIES_POOL_LIMIT = 12
+	const val ROW_LIMIT = 18
+	const val PER_SEED_CAP = 3
+	const val FEATURE_LENGTH_TICKS = 12_000_000_000L // 20 minutes
+
 	fun normalizeTitleYear(name: String?, year: Int?): String {
-		val title = name.orEmpty().lowercase().filter { it.isLetterOrDigit() }
+		val title = name.orEmpty().trim().lowercase()
 		return "$title|${year ?: 0}"
+	}
+
+	fun seedKey(seedName: String?, seedId: String?): String {
+		val trimmed = seedName?.trim().orEmpty()
+		if (trimmed.isNotEmpty()) return trimmed.lowercase()
+		return seedId?.trim()?.lowercase().orEmpty()
 	}
 
 	fun isRecommendable(
@@ -31,38 +52,83 @@ object RecommendationEngine {
 
 	fun reasonForRecommendationType(type: String?, seedName: String?): String {
 		val seed = seedName.orEmpty()
-		return when (type) {
-			"HasDirectorFromRecentlyPlayed", "HasLikedDirector" ->
+		val kind = type.orEmpty()
+			.replace("_", "")
+			.lowercase()
+		return when {
+			kind.contains("director") ->
 				if (seed.isBlank()) "Directed by a favorite filmmaker" else "Directed by $seed"
-			"HasActorFromRecentlyPlayed", "HasLikedActor" ->
+			kind.contains("actor") ->
 				if (seed.isBlank()) "Starring a favorite actor" else "Starring $seed"
-			"SimilarToLikedItem" ->
-				if (seed.isBlank()) "Because you liked a similar title" else "Because you watched $seed"
+			kind.contains("liked") ->
+				if (seed.isBlank()) "Because you liked a similar title" else "Because you liked $seed"
 			else ->
 				if (seed.isBlank()) "Recommended for you" else "Because you watched $seed"
 		}
 	}
 
-	fun dedupeAndLimit(
+	fun isFeatureLengthMovieSeed(type: String?, runTimeTicks: Long?): Boolean {
+		if (!type.equals("movie", ignoreCase = true) && !type.equals("Movie", ignoreCase = true)) {
+			return true
+		}
+		return (runTimeTicks ?: 0L) >= FEATURE_LENGTH_TICKS
+	}
+
+	fun preferFeatureLengthMovieSeeds(seeds: List<RecommendationSeed>): List<RecommendationSeed> {
+		val features = mutableListOf<RecommendationSeed>()
+		val shorts = mutableListOf<RecommendationSeed>()
+		for (seed in seeds) {
+			if (isFeatureLengthMovieSeed(seed.type, seed.runTimeTicks)) features += seed
+			else shorts += seed
+		}
+		return features + shorts
+	}
+
+	fun collectBalanced(
 		candidates: List<RecommendationCandidate>,
 		resumeIds: Set<String> = emptySet(),
-		limit: Int = 18,
+		moviePoolLimit: Int = MOVIE_POOL_LIMIT,
+		seriesPoolLimit: Int = SERIES_POOL_LIMIT,
+		rowLimit: Int = ROW_LIMIT,
+		perSeedCap: Int = PER_SEED_CAP,
 	): List<RecommendationCandidate> {
 		val seenIds = mutableSetOf<String>()
 		val seenTitleYears = mutableSetOf<String>()
+		val seedCounts = mutableMapOf<String, Int>()
 		val movies = mutableListOf<RecommendationCandidate>()
 		val series = mutableListOf<RecommendationCandidate>()
 
 		for (candidate in candidates) {
 			if (!isRecommendable(candidate, resumeIds)) continue
 			val idKey = candidate.id.lowercase()
-			if (!seenIds.add(idKey)) continue
+			if (idKey in seenIds) continue
 			val titleKey = normalizeTitleYear(candidate.name, candidate.year)
-			if (!seenTitleYears.add(titleKey)) continue
-			if (candidate.type.equals("series", ignoreCase = true)) series += candidate
-			else movies += candidate
+			if (titleKey != "|0" && titleKey in seenTitleYears) continue
+
+			val seed = candidate.seedKey
+			if (seed.isNotBlank() && (seedCounts[seed] ?: 0) >= perSeedCap) continue
+
+			val isSeries = candidate.type.equals("series", ignoreCase = true)
+			if (isSeries) {
+				if (series.size >= seriesPoolLimit) continue
+			} else if (movies.size >= moviePoolLimit) {
+				continue
+			}
+
+			seenIds += idKey
+			if (titleKey != "|0") seenTitleYears += titleKey
+			if (seed.isNotBlank()) seedCounts[seed] = (seedCounts[seed] ?: 0) + 1
+			if (isSeries) series += candidate else movies += candidate
 		}
 
+		return interleave(movies, series, rowLimit)
+	}
+
+	fun interleave(
+		movies: List<RecommendationCandidate>,
+		series: List<RecommendationCandidate>,
+		limit: Int = ROW_LIMIT,
+	): List<RecommendationCandidate> {
 		val mixed = mutableListOf<RecommendationCandidate>()
 		var movieIndex = 0
 		var seriesIndex = 0
@@ -73,4 +139,10 @@ object RecommendationEngine {
 		}
 		return mixed
 	}
+
+	fun dedupeAndLimit(
+		candidates: List<RecommendationCandidate>,
+		resumeIds: Set<String> = emptySet(),
+		limit: Int = ROW_LIMIT,
+	): List<RecommendationCandidate> = collectBalanced(candidates, resumeIds, rowLimit = limit)
 }

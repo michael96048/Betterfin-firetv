@@ -1,5 +1,5 @@
 Betterfin is an unofficial client for Jellyfin servers on Amazon Fire TV, Fire Stick, Android TV, and Google TV.
 
-This alpha release includes show-shuffle playlists, forgiving movie and TV search, Continue Watching controls, session-only Auto Quality, and a Recommended For You home row.
+This beta release includes show-shuffle playlists, forgiving movie and TV search, Continue Watching controls, session-only Auto Quality, and a Recommended For You home row.
 
 Betterfin is not affiliated with or endorsed by the Jellyfin project.
