@@ -71,6 +71,7 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_guide), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.licenses_link)) },
+				captionContent = { Text(stringResource(R.string.licenses_link_description)) },
 				onClick = { router.push(Routes.LICENSES) },
 				modifier = Modifier.focusKey(Routes.LICENSES)
 			)
