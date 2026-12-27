@@ -14,10 +14,9 @@ object SessionBitrateStore {
 		return minOf(configuredBps, session)
 	}
 
-	fun stepDown(currentPlayingBps: Int): Int {
-		val next = AutoQualityEngine.nextAutoQualityBitrate(
-			if (currentPlayingBps > 0) currentPlayingBps else AutoQualityEngine.LADDER_BPS.first()
-		)
+	fun stepDown(currentPlayingBps: Int, measuredBitrateBps: Int = 0): Int {
+		val current = if (currentPlayingBps > 0) currentPlayingBps else AutoQualityEngine.LADDER_BPS.first()
+		val next = AutoQualityEngine.targetAutoQualityBitrate(current, measuredBitrateBps)
 		sessionMaxBitrateBps = next
 		return next
 	}

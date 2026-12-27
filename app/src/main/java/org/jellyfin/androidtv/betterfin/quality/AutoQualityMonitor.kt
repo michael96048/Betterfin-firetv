@@ -25,6 +25,8 @@ class AutoQualityMonitor : KoinComponent {
 	private var controller: PlaybackController? = null
 	private var context: Context? = null
 	private var currentBitrateBps: Int = 0
+	private var mediaBitrateBps: Int = 0
+	private var measuredBitrateBps: Int = 0
 
 	private val tick = object : Runnable {
 		override fun run() {
@@ -49,6 +51,14 @@ class AutoQualityMonitor : KoinComponent {
 		if (bitrateBps > 0) currentBitrateBps = bitrateBps
 	}
 
+	fun onMediaBitrateKnown(bitrateBps: Int) {
+		if (bitrateBps > 0) mediaBitrateBps = bitrateBps
+	}
+
+	fun onMeasuredBandwidth(bitrateBps: Int) {
+		if (bitrateBps > 0) measuredBitrateBps = bitrateBps
+	}
+
 	fun onBuffering() {
 		if (bufferingStartedAt == 0L) {
 			bufferingStartedAt = System.currentTimeMillis()
@@ -69,6 +79,9 @@ class AutoQualityMonitor : KoinComponent {
 		playbackStarted = false
 		reloading = false
 		stallTimes.clear()
+		currentBitrateBps = 0
+		mediaBitrateBps = 0
+		measuredBitrateBps = 0
 		SessionBitrateStore.reset()
 	}
 
@@ -88,7 +101,7 @@ class AutoQualityMonitor : KoinComponent {
 		val configured = ((userPreferences[UserPreferences.maxBitrate].toFloatOrNull() ?: 100f) * 1_000_000).toInt()
 		val playing = AutoQualityEngine.currentPlayingBitrateOrFallback(
 			streamBitrate = currentBitrateBps,
-			mediaBitrate = 0,
+			mediaBitrate = mediaBitrateBps,
 			sessionCap = SessionBitrateStore.sessionMaxBitrateBps ?: configured,
 			allowFallback = true,
 		)
@@ -97,7 +110,7 @@ class AutoQualityMonitor : KoinComponent {
 			return
 		}
 
-		val next = SessionBitrateStore.stepDown(playing)
+		val next = SessionBitrateStore.stepDown(playing, measuredBitrateBps)
 		if (next >= playing && playing > 0 && playing <= AutoQualityEngine.MINIMUM_BITRATE_BPS) return
 
 		reloading = true

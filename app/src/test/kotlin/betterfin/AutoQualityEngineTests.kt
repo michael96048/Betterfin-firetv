@@ -33,4 +33,26 @@ class AutoQualityEngineTests : FunSpec({
 		SessionBitrateStore.apply(100_000_000) shouldBe 6_000_000
 		SessionBitrateStore.reset()
 	}
+
+	test("placeholder stream bitrates fall back instead of blocking step-down") {
+		AutoQualityEngine.currentPlayingBitrate(128_000, 8_000_000, 0) shouldBe 8_000_000
+		AutoQualityEngine.currentPlayingBitrate(128_000, 0, 6_000_000) shouldBe 6_000_000
+		AutoQualityEngine.currentPlayingBitrateOrFallback(128_000, 0, 0, true) shouldBe 20_000_000
+		AutoQualityEngine.shouldStepDownForBuffering(
+			playbackStarted = false,
+			bufferSeconds = 12,
+			stallsInWindow = 0,
+			streamBitrate = AutoQualityEngine.currentPlayingBitrateOrFallback(128_000, 0, 0, true),
+			reloading = false,
+		) shouldBe true
+	}
+
+	test("measured bandwidth jumps to the matching ladder rung in one step") {
+		AutoQualityEngine.targetAutoQualityBitrate(20_000_000, 2_468_312) shouldBe 2_000_000
+		AutoQualityEngine.targetAutoQualityBitrate(8_000_000, 2_468_312) shouldBe 2_000_000
+		AutoQualityEngine.targetAutoQualityBitrate(8_000_000, 0) shouldBe 6_000_000
+		SessionBitrateStore.reset()
+		SessionBitrateStore.stepDown(20_000_000, 2_468_312) shouldBe 2_000_000
+		SessionBitrateStore.reset()
+	}
 })

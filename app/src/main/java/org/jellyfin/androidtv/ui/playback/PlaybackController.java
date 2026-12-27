@@ -632,6 +632,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mStartPosition = position;
         mCurrentStreamInfo = response;
         mCurrentOptions.setMediaSourceId(response.getMediaSource().getId());
+        if (response.getMediaSource() != null && response.getMediaSource().getBitrate() != null) {
+            org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class)
+                    .onMediaBitrateKnown(response.getMediaSource().getBitrate());
+        }
 
         if (response.getMediaUrl() == null) {
             // If baking subtitles doesn't work (e.g. no permissions to transcode), disable them
