@@ -48,6 +48,12 @@ public class KeyProcessor {
     public static final int MENU_INSTANT_MIX = 11;
     public static final int MENU_CLEAR_QUEUE = 12;
     public static final int MENU_TOGGLE_SHUFFLE = 13;
+    public static final int MENU_REMOVE_CONTINUE = 14;
+    public static final int MENU_REMOVE_NEXT_UP = 15;
+    public static final int MENU_ADD_SHOW_PLAYLIST = 16;
+    public static final int MENU_RESET_SERIES = 17;
+    public static final int MENU_SHUFFLE_SHOWS = 18;
+    public static final int MENU_PIN_PLAYLIST = 19;
 
     private final Lazy<MediaManager> mediaManager = KoinJavaComponent.<MediaManager>inject(MediaManager.class);
     private final Lazy<NavigationRepository> navigationRepository = KoinJavaComponent.<NavigationRepository>inject(NavigationRepository.class);
@@ -216,7 +222,21 @@ public class KeyProcessor {
                 }
                 menu.getMenu().add(0, MENU_PLAY, order++, isFolder ? R.string.lbl_play_all : R.string.lbl_play);
                 if (isFolder) {
-                    menu.getMenu().add(0, MENU_PLAY_SHUFFLE, order++, R.string.lbl_shuffle_all);
+                    menu.getMenu().add(0, MENU_PLAY_SHUFFLE, order++, item.getType() == BaseItemKind.PLAYLIST ? R.string.lbl_shuffle : R.string.lbl_shuffle_all);
+                }
+                if (item.getType() == BaseItemKind.PLAYLIST) {
+                    menu.getMenu().add(0, MENU_SHUFFLE_SHOWS, order++, R.string.lbl_shuffle_shows);
+                    menu.getMenu().add(0, MENU_PIN_PLAYLIST, order++, R.string.lbl_pin_to_home);
+                }
+                if (item.getType() == BaseItemKind.SERIES) {
+                    menu.getMenu().add(0, MENU_ADD_SHOW_PLAYLIST, order++, R.string.lbl_add_show_to_playlist);
+                    menu.getMenu().add(0, MENU_RESET_SERIES, order++, R.string.lbl_reset_series_rewatch);
+                }
+                if (item.getType() == BaseItemKind.MOVIE || item.getType() == BaseItemKind.EPISODE) {
+                    menu.getMenu().add(0, MENU_REMOVE_CONTINUE, order++, R.string.lbl_remove_continue_watching);
+                    if (item.getType() == BaseItemKind.EPISODE) {
+                        menu.getMenu().add(0, MENU_REMOVE_NEXT_UP, order++, R.string.lbl_remove_next_up);
+                    }
                 }
             }
 
@@ -340,6 +360,30 @@ public class KeyProcessor {
                     return true;
                 case MENU_INSTANT_MIX:
                     playbackHelper.getValue().playInstantMix(activity, item);
+                    return true;
+                case MENU_REMOVE_CONTINUE:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatching(activity, item, () -> {
+                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshCurrentItem.INSTANCE);
+                    });
+                    return true;
+                case MENU_REMOVE_NEXT_UP:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromNextUp(activity, item, () -> {
+                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshCurrentItem.INSTANCE);
+                    });
+                    return true;
+                case MENU_ADD_SHOW_PLAYLIST:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addShowToPlaylist(activity, item);
+                    return true;
+                case MENU_RESET_SERIES:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.resetSeriesForRewatch(activity, item, () -> {
+                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshCurrentItem.INSTANCE);
+                    });
+                    return true;
+                case MENU_SHUFFLE_SHOWS:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.shuffleShows(activity, item);
+                    return true;
+                case MENU_PIN_PLAYLIST:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.togglePin(activity, item);
                     return true;
             }
 

@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.search
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.betterfin.search.SearchMatcher
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
@@ -23,37 +24,52 @@ class SearchRepositoryImpl(
 	private val apiClient: ApiClient
 ) : SearchRepository {
 	companion object {
-		private const val QUERY_LIMIT = 25
+		private const val QUERY_LIMIT = 40
 	}
 
 	override suspend fun search(
 		searchTerm: String,
 		itemTypes: Collection<BaseItemKind>,
 	): Result<List<BaseItemDto>> = try {
-		var request = GetItemsRequest(
-			searchTerm = searchTerm,
-			limit = QUERY_LIMIT,
-			imageTypeLimit = 1,
-			includeItemTypes = itemTypes,
-			fields = ItemRepository.itemFields,
-			recursive = true,
-			enableTotalRecordCount = false,
-		)
+		val moviesOrSeries = itemTypes.any { it == BaseItemKind.MOVIE || it == BaseItemKind.SERIES }
+		val queries = if (moviesOrSeries) SearchMatcher.fallbackQueries(searchTerm) else listOf(searchTerm)
+		val collected = linkedMapOf<String, BaseItemDto>()
 
-		// Special case for video row
-		if (itemTypes.size == 1 && itemTypes.first() == BaseItemKind.VIDEO) {
-			request = request.copy(
-				mediaTypes = setOf(MediaType.VIDEO),
-				includeItemTypes = null,
-				excludeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, BaseItemKind.TV_CHANNEL)
+		for (query in queries) {
+			var request = GetItemsRequest(
+				searchTerm = query,
+				limit = QUERY_LIMIT,
+				imageTypeLimit = 1,
+				includeItemTypes = itemTypes,
+				fields = ItemRepository.itemFields,
+				recursive = true,
+				enableTotalRecordCount = false,
 			)
+
+			if (itemTypes.size == 1 && itemTypes.first() == BaseItemKind.VIDEO) {
+				request = request.copy(
+					mediaTypes = setOf(MediaType.VIDEO),
+					includeItemTypes = null,
+					excludeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, BaseItemKind.TV_CHANNEL)
+				)
+			}
+
+			val result = withContext(Dispatchers.IO) {
+				apiClient.itemsApi.getItems(request).content
+			}
+			result.items.forEach { item -> collected.putIfAbsent(item.id.toString(), item) }
+			if (collected.size >= QUERY_LIMIT) break
 		}
 
-		val result = withContext(Dispatchers.IO) {
-			apiClient.itemsApi.getItems(request).content
+		val ranked = if (moviesOrSeries) {
+			collected.values
+				.filter { item -> SearchMatcher.searchTitleMatches(searchTerm, item.name.orEmpty()) }
+				.sortedByDescending { item -> SearchMatcher.searchTitleScore(searchTerm, item.name.orEmpty()) }
+		} else {
+			collected.values.toList()
 		}
 
-		Result.success(result.items)
+		Result.success(ranked.take(QUERY_LIMIT))
 	} catch (e: ApiClientException) {
 		Timber.e(e, "Failed to search for items")
 		Result.failure(e)

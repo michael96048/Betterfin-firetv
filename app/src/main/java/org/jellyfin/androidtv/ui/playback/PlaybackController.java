@@ -159,6 +159,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void init(@NonNull VideoManager mgr, @NonNull CustomPlaybackOverlayFragment fragment) {
         mVideoManager = mgr;
         mVideoManager.subscribe(this);
+        org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class)
+                .attach(fragment.requireContext(), this);
         mVideoManager.setZoom(userPreferences.getValue().get(UserPreferences.Companion.getPlayerZoomMode()));
         mFragment = fragment;
         directStreamLiveTv = userPreferences.getValue().get(UserPreferences.Companion.getLiveTvDirectPlayEnabled());
@@ -904,6 +906,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mFragment.closePlayer();
         }
         stop();
+        org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class).onPlaybackEnded();
         if (mVideoManager != null)
             mVideoManager.destroy();
         mFragment = null;

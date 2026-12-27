@@ -99,6 +99,21 @@ fun FullDetailsFragment.showDetailsMenu(
 	if (goToSeriesButton?.isVisible == false) {
 		item(getString(R.string.lbl_goto_series)) { gotoSeries() }
 	}
+
+	if (baseItemDto.type == BaseItemKind.SERIES) {
+		item(getString(R.string.lbl_add_show_to_playlist)) {
+			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addShowToPlaylist(this@showDetailsMenu, baseItemDto)
+		}
+		item(getString(R.string.lbl_reset_series_rewatch)) {
+			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.resetSeriesForRewatch(this@showDetailsMenu, baseItemDto)
+		}
+	}
+
+	if (baseItemDto.type == BaseItemKind.MOVIE || baseItemDto.type == BaseItemKind.EPISODE) {
+		item(getString(R.string.lbl_remove_continue_watching)) {
+			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatching(requireContext(), baseItemDto, Runnable {})
+		}
+	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(

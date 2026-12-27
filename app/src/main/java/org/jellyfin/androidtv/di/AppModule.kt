@@ -88,7 +88,7 @@ val appModule = module {
 
 			// Add client info
 			val clientName = buildString {
-				append("Jellyfin for Android TV")
+				append("Betterfin")
 				if (BuildConfig.DEBUG) append(" (debug)")
 			}
 			clientInfo = ClientInfo(clientName, BuildConfig.VERSION_NAME)
@@ -149,6 +149,11 @@ val appModule = module {
 	single<CustomMessageRepository> { CustomMessageRepositoryImpl() }
 	single<NavigationRepository> { NavigationRepositoryImpl(Destinations.home) }
 	single<SearchRepository> { SearchRepositoryImpl(get()) }
+	single { org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences(get()) }
+	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.recommendations.RecommendationRepository(get()) }
+	single { org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor() }
 	single<MediaSegmentRepository> { MediaSegmentRepositoryImpl(get(), get()) }
 	single<ExternalAppRepository> { ExternalAppRepository(get(), getAll(), get<DefaultExternalPlayerApi>()) }
 

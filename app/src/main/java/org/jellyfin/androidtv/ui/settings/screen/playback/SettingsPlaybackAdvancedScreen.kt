@@ -136,6 +136,27 @@ fun SettingsPlaybackAdvancedScreen() {
 		}
 
 		item {
+			var autoQualityEnabled by rememberPreference(userPreferences, UserPreferences.autoQualityEnabled)
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_auto_quality)) },
+				captionContent = { Text(stringResource(R.string.pref_auto_quality_description)) },
+				trailingContent = { Checkbox(checked = autoQualityEnabled) },
+				onClick = { autoQualityEnabled = !autoQualityEnabled },
+				modifier = Modifier.focusKey("auto_quality_enabled")
+			)
+		}
+
+		item {
+			val autoQualityScope by rememberPreference(userPreferences, UserPreferences.autoQualityScope)
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_auto_quality_scope)) },
+				captionContent = { Text(stringResource(autoQualityScope.nameRes)) },
+				onClick = { router.push(Routes.PLAYBACK_AUTO_QUALITY_SCOPE) },
+				modifier = Modifier.focusKey(Routes.PLAYBACK_AUTO_QUALITY_SCOPE)
+			)
+		}
+
+		item {
 			var refreshRateSwitchingBehavior by rememberPreference(userPreferences, UserPreferences.refreshRateSwitchingBehavior)
 
 			ListButton(

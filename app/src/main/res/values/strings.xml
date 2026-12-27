@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name_release" translatable="false" tools:ignore="UnusedResources">Jellyfin</string>
-    <string name="app_name_debug" translatable="false" tools:ignore="UnusedResources">Jellyfin Debug</string>
+    <string name="app_name_release" translatable="false" tools:ignore="UnusedResources">Betterfin</string>
+    <string name="app_name_debug" translatable="false" tools:ignore="UnusedResources">Betterfin Debug</string>
     <string name="video_error_unknown_error">Failed to load video</string>
     <string name="loading">Loading…</string>
     <string name="btn_cancel">Cancel</string>
@@ -39,6 +39,43 @@
     <string name="because_you_watched">Because you watched %1$s</string>
     <string name="lbl_play_all">Play all</string>
     <string name="lbl_shuffle_all">Shuffle all</string>
+    <string name="lbl_shuffle">Shuffle</string>
+    <string name="lbl_shuffle_shows">Shuffle Shows</string>
+    <string name="lbl_shuffle_shows_description">Random episodes with equal odds per show. Skips Specials and recently played episodes.</string>
+    <string name="lbl_add_show_to_playlist">Add Show to Playlist</string>
+    <string name="lbl_remove_show_from_playlist">Remove Show From Playlist</string>
+    <string name="lbl_new_playlist">New Playlist</string>
+    <string name="lbl_show_playlist">Show Playlist</string>
+    <string name="lbl_pin_to_home">Pin to Home</string>
+    <string name="lbl_pinned_show_playlists">Pinned Show Playlists</string>
+    <string name="lbl_recommended_for_you">Recommended For You</string>
+    <string name="lbl_remove_continue_watching">Remove from Continue Watching</string>
+    <string name="lbl_remove_next_up">Remove from Next Up</string>
+    <string name="lbl_reset_series_rewatch">Reset Series for Rewatch</string>
+    <string name="lbl_episode_jump">Move Continue Watching spot?</string>
+    <string name="lbl_move_watch_spot">Yes, move my spot</string>
+    <string name="lbl_keep_watch_spot">No, keep my spot</string>
+    <string name="msg_show_added_to_playlist">Show added to playlist. Open the playlist and choose Shuffle Shows.</string>
+    <string name="msg_playlist_update_failed">Unable to update the playlist.</string>
+    <string name="msg_playlist_pinned">Playlist pinned to Home.</string>
+    <string name="msg_playlist_unpinned">Playlist unpinned from Home.</string>
+    <string name="msg_building_show_shuffle">Building Shuffle Shows queue…</string>
+    <string name="msg_show_shuffle_empty">Add at least one TV show to this playlist before using Shuffle Shows.</string>
+    <string name="msg_remove_continue_watching">Remove this item from Continue Watching without marking it watched?</string>
+    <string name="msg_remove_next_up">Remove this series from Next Up without marking it watched?</string>
+    <string name="msg_reset_series_rewatch">Mark every episode in this series unwatched and clear resume progress?</string>
+    <string name="msg_series_reset">Series reset for rewatch.</string>
+    <string name="msg_episode_jump_forward">You jumped ahead in this series. Move your Continue Watching spot and mark earlier episodes as played?</string>
+    <string name="msg_episode_jump_backward">You jumped back in this series. Move your Continue Watching spot and mark later episodes as unplayed?</string>
+    <string name="pref_auto_quality">Auto Quality</string>
+    <string name="pref_auto_quality_description">Step playback bitrate down for this session only when buffering or stalls are detected.</string>
+    <string name="pref_auto_quality_scope">Auto Quality scope</string>
+    <string name="pref_auto_quality_scope_remote">Remote servers only</string>
+    <string name="pref_auto_quality_scope_everywhere">Everywhere</string>
+    <string name="pref_recommended_for_you">Recommended For You</string>
+    <string name="pref_recommended_for_you_description">Show a per-user recommendations row on Home.</string>
+    <string name="msg_auto_quality_step_down">Auto Quality stepped down to %1$.0f Mbps for this session</string>
+    <string name="betterfin_about_disclaimer">Betterfin is an unofficial client for Jellyfin servers.</string>
     <string name="lbl_play">Play</string>
     <string name="lbl_pause">Pause</string>
     <string name="lbl_exit">Exit</string>
@@ -378,7 +415,7 @@
     <string name="no_network_permissions">Jellyfin requires network permissions to function</string>
     <string name="press_to_close">Press to close</string>
     <string name="saved_servers">Saved servers</string>
-    <string name="welcome_title">Welcome to Jellyfin!</string>
+    <string name="welcome_title">Welcome to Betterfin!</string>
     <string name="welcome_content">Connect to your server to get started.</string>
     <string name="no_user_warning">We couldn\'t find any accounts!\nAdd a new account by pressing the \"Add account\" button.</string>
     <string name="who_is_watching">Who\'s watching?</string>
@@ -436,7 +473,7 @@
     <string name="home_next_up_max_days_disabled">Disabled</string>
     <string name="tv_provider_enabled">Integrate with Android TV home</string>
     <string name="tv_provider_enabled_description">Show Jellyfin channels and recommendations on the Android TV home screen</string>
-    <string name="searchable_hint">Search Jellyfin</string>
+    <string name="searchable_hint">Search Betterfin</string>
     <string name="searchable_settings_description">Media</string>
     <string name="pref_subtitles_background_title">Enable background</string>
     <string name="pref_subtitles_background_summary">Show a black background behind the subtitles</string>

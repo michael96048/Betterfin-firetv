@@ -114,7 +114,7 @@ fun createDeviceProfile(
 
 	return createDeviceProfile(
 		mediaTest = mediaTest,
-		maxBitrate = userPreferences.getMaxBitrate(),
+		maxBitrate = org.jellyfin.androidtv.betterfin.quality.SessionBitrateStore.apply(userPreferences.getMaxBitrate()),
 		isAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.AC3, mediaTest),
 		isEAC3PrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.EAC3, mediaTest),
 		isDTSPrefEnabled = userPreferences.isAudioCodecEnabled(context, BitstreamAudioFormat.DTS, mediaTest),

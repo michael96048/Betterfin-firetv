@@ -275,6 +275,21 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 return true;
             }
         });
+        if (row.getItem().getType() == BaseItemKind.SERIES && mBaseItem.getType() == BaseItemKind.PLAYLIST) {
+            MenuItem removeShow = menu.getMenu().add(0, 3, order++, R.string.lbl_remove_show_from_playlist);
+            removeShow.setOnMenuItemClickListener(item -> {
+                org.jellyfin.androidtv.betterfin.ui.BetterfinActions.removeShowFromPlaylist(
+                        ItemListFragment.this,
+                        mBaseItem.getId(),
+                        row.getItem(),
+                        () -> {
+                            mItemList.removeAllViews();
+                            ItemListFragmentHelperKt.getPlaylist(ItemListFragment.this, mBaseItem, itemResponse);
+                        }
+                );
+                return true;
+            });
+        }
         if (row.getItem().getType() == BaseItemKind.AUDIO) {
             MenuItem queue = menu.getMenu().add(0, 2, order++, R.string.lbl_add_to_queue);
             queue.setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
@@ -405,7 +420,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             }
 
             if (mBaseItem.isFolder()) {
-                TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
+                boolean isPlaylist = mBaseItem.getType() == BaseItemKind.PLAYLIST;
+                TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(isPlaylist ? R.string.lbl_shuffle : R.string.lbl_shuffle_all), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         if (!mItems.isEmpty()) {
@@ -420,6 +436,27 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 shuffle.setOnFocusChangeListener((v, hasFocus) -> {
                     if (hasFocus) mScrollView.smoothScrollTo(0, 0);
                 });
+
+                if (isPlaylist) {
+                    TextUnderButton shuffleShows = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_shows), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            org.jellyfin.androidtv.betterfin.ui.BetterfinActions.shuffleShows(ItemListFragment.this, mBaseItem);
+                        }
+                    });
+                    mButtonRow.addView(shuffleShows);
+                    shuffleShows.setOnFocusChangeListener((v, hasFocus) -> {
+                        if (hasFocus) mScrollView.smoothScrollTo(0, 0);
+                    });
+
+                    TextUnderButton pin = TextUnderButton.create(requireContext(), R.drawable.ic_heart, buttonSize, 2, getString(R.string.lbl_pin_to_home), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            org.jellyfin.androidtv.betterfin.ui.BetterfinActions.togglePin(ItemListFragment.this, mBaseItem);
+                        }
+                    });
+                    mButtonRow.addView(pin);
+                }
             }
         }
 

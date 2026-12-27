@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.settings.screen.home
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
@@ -58,6 +59,17 @@ fun SettingsHomeScreen() {
 				captionContent = { Text(selectedCaption) },
 				onClick = { router.push(Routes.HOME_NEXT_UP_CUTOFF) },
 				modifier = Modifier.focusKey(Routes.HOME_NEXT_UP_CUTOFF)
+			)
+		}
+
+		item {
+			var recommendedForYouEnabled by rememberPreference(userPreferences, UserPreferences.recommendedForYouEnabled)
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_recommended_for_you)) },
+				captionContent = { Text(stringResource(R.string.pref_recommended_for_you_description)) },
+				trailingContent = { org.jellyfin.androidtv.ui.base.form.Checkbox(checked = recommendedForYouEnabled) },
+				onClick = { recommendedForYouEnabled = !recommendedForYouEnabled },
+				modifier = Modifier.focusKey("recommended_for_you")
 			)
 		}
 	}

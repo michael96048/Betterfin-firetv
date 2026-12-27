@@ -124,6 +124,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				HomeSectionType.NONE -> Unit
 			}
 
+			rows.add(0, org.jellyfin.androidtv.betterfin.ui.HomeFragmentPinnedPlaylistsRow(lifecycleScope))
+			if (userPreferences[org.jellyfin.androidtv.preference.UserPreferences.recommendedForYouEnabled]) {
+				rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentRecommendedRow(lifecycleScope))
+			}
+
 			// Add sections to layout
 			withContext(Dispatchers.Main) {
 				val cardPresenter = CardPresenter()

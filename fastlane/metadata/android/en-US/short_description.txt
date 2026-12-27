@@ -1,1 +1,1 @@
-Television client for Jellyfin, the free software media system
+Unofficial Jellyfin client for Fire TV and Android TV

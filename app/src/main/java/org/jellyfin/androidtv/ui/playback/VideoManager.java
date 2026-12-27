@@ -152,6 +152,7 @@ public class VideoManager {
                     if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onPrepared();
                     startProgressLoop();
                     _helper.setScreensaverLock(true);
+                    org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class).onPlaybackStarted();
                 } else {
                     stopProgressLoop();
                     _helper.setScreensaverLock(false);
@@ -160,13 +161,19 @@ public class VideoManager {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
+                org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor monitor = org.koin.java.KoinJavaComponent.get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class);
                 if (playbackState == Player.STATE_BUFFERING) {
                     Timber.d("Player is buffering");
+                    monitor.onBuffering();
+                }
+                if (playbackState == Player.STATE_READY) {
+                    monitor.onReady();
                 }
 
                 if (playbackState == Player.STATE_ENDED) {
                     if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onCompletion();
                     stopProgressLoop();
+                    monitor.onPlaybackEnded();
                 }
             }
 

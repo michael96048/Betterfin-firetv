@@ -77,7 +77,19 @@ fun ItemListFragment.getPlaylist(
 			}
 		}
 
-		callback(result.items)
+		val items = if (item.type == BaseItemKind.PLAYLIST) {
+			val shows = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository>(
+				org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository::class.java
+			).loadSeriesItems(item.id)
+			val nativeWithoutDuplicateSeries = result.items.filterNot { native ->
+				native.type == BaseItemKind.SERIES && shows.any { it.id == native.id }
+			}
+			shows + nativeWithoutDuplicateSeries
+		} else {
+			result.items
+		}
+
+		callback(items)
 	}
 }
 

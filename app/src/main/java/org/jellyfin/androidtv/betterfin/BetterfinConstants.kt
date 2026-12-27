@@ -1,0 +1,15 @@
+package org.jellyfin.androidtv.betterfin
+
+object BetterfinConstants {
+	const val DISPLAY_PREFERENCES_CLIENT = "Betterfin"
+	const val SHOW_PLAYLISTS_PREFS_ID = "betterfinshowplaylists"
+	const val PINNED_PLAYLISTS_PREFS_ID = "betterfinpinnedshowplaylists"
+	const val PINNED_PLAYLISTS_PREF_KEY = "playlistIds"
+	const val HIDDEN_NEXT_UP_PREFS_ID = "betterfinnextuphidden"
+	const val HIDDEN_NEXT_UP_PREF_KEY = "seriesIds"
+	const val MAX_EPISODES_PER_SHOW = 500
+	const val MAX_QUEUE_EPISODES = 2000
+	const val RECENTLY_PLAYED_COOLDOWN_DAYS = 30
+	const val LEAST_RECENTLY_PLAYED_FALLBACK = 10
+	const val VERSION_NAME = "0.1.0-alpha.1"
+}

@@ -105,6 +105,7 @@ object Routes {
 	const val PLAYBACK_ADVANCED = "/playback/advanced"
 	const val PLAYBACK_RESUME_SUBTRACT_DURATION = "/playback/resume-subtract-duration"
 	const val PLAYBACK_MAX_BITRATE = "/playback/max-bitrate"
+	const val PLAYBACK_AUTO_QUALITY_SCOPE = "/playback/auto-quality-scope"
 	const val PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR = "/playback/refresh-rate-switching-behavior"
 	const val PLAYBACK_ZOOM_MODE = "/playback/zoom-mode"
 	const val PLAYBACK_BUFFER_LENGTH = "/playback/buffer-length"
@@ -261,6 +262,9 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.PLAYBACK_MAX_BITRATE to {
 		SettingsPlaybackMaxBitrateScreen()
+	},
+	Routes.PLAYBACK_AUTO_QUALITY_SCOPE to {
+		org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAutoQualityScopeScreen()
 	},
 	Routes.PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR to {
 		SettingsPlaybackRefreshRateSwitchingBehaviorScreen()

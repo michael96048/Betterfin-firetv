@@ -1,6 +1,8 @@
 package org.jellyfin.androidtv.ui.playback
 
 import android.content.Context
+import org.jellyfin.androidtv.betterfin.quality.SessionBitrateStore
+import org.jellyfin.androidtv.betterfin.ui.BetterfinActions
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.navigation.ActivityDestinations
 import org.jellyfin.androidtv.ui.navigation.Destinations
@@ -44,12 +46,28 @@ class PlaybackLauncher(
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,
 	) {
+		BetterfinActions.maybePromptEpisodeJump(context, items, position, replace, itemsPosition, shuffle) {
+			launchInternal(context, items, position, replace, itemsPosition, shuffle, skipJumpPrompt = true)
+		}
+	}
+
+	@JvmOverloads
+	fun launchInternal(
+		context: Context,
+		items: List<BaseItemDto>,
+		position: Int? = null,
+		replace: Boolean = false,
+		itemsPosition: Int = 0,
+		shuffle: Boolean = false,
+		skipJumpPrompt: Boolean = true,
+	) {
 		val isAudio = items.any { it.mediaType == MediaType.AUDIO }
 
 		if (isAudio) {
 			mediaManager.playNow(context, items, itemsPosition, shuffle)
 			navigationRepository.navigate(Destinations.nowPlaying)
 		} else {
+			SessionBitrateStore.reset()
 			val items = if (shuffle) items.shuffled() else items
 
 			videoQueueManager.setCurrentVideoQueue(items.toList())

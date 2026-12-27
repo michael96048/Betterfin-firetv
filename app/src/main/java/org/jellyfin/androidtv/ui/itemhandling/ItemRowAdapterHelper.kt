@@ -102,6 +102,11 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 		runCatching {
 			val response = withContext(Dispatchers.IO) {
 				api.tvShowsApi.getNextUp(query).content
+			}.let { nextUp ->
+				val watchState = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.betterfin.watch.WatchStateRepository>(
+					org.jellyfin.androidtv.betterfin.watch.WatchStateRepository::class.java
+				)
+				nextUp.copy(items = watchState.filterHiddenNextUp(nextUp.items))
 			}
 
 			// Some special flavor for series, used in FullDetailsFragment

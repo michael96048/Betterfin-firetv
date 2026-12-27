@@ -831,6 +831,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mDetailsOverviewRow.addAction(shuffleButton);
             }
 
+            if (baseItem.getType() == BaseItemKind.SERIES) {
+                TextUnderButton addShow = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_add_show_to_playlist), v ->
+                        org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addShowToPlaylist(FullDetailsFragment.this, mBaseItem));
+                mDetailsOverviewRow.addAction(addShow);
+            }
+
             if (baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
                 TextUnderButton imix = TextUnderButton.create(requireContext(), R.drawable.ic_mix, buttonSize, 0, getString(R.string.lbl_instant_mix), new View.OnClickListener() {
                     @Override
