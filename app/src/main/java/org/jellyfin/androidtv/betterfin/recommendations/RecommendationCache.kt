@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.betterfin.recommendations
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -35,7 +36,7 @@ class SharedPreferencesRecommendationCacheStore(
 	override fun read(key: String): String? = prefs.getString(key, null)
 
 	override fun write(key: String, value: String) {
-		prefs.edit().putString(key, value).apply()
+		prefs.edit { putString(key, value) }
 	}
 
 	companion object {
