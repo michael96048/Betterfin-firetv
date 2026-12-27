@@ -5,9 +5,21 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
+import org.jellyfin.androidtv.betterfin.recommendations.MemoryRecommendationCacheStore
+import org.jellyfin.androidtv.betterfin.recommendations.PlayedEpisodeSeed
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendationCache
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository
 import org.jellyfin.androidtv.betterfin.recommendations.RecommendationCandidate
 import org.jellyfin.androidtv.betterfin.recommendations.RecommendationEngine
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendationLoadPlanner
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendationLoadSource
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendationPhase
 import org.jellyfin.androidtv.betterfin.recommendations.RecommendationSeed
+import org.jellyfin.androidtv.betterfin.recommendations.RecommendedItem
+import org.jellyfin.androidtv.betterfin.recommendations.SeriesSeedState
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import java.util.UUID
 
 class RecommendationEngineTests : FunSpec({
 	fun candidate(
@@ -90,5 +102,61 @@ class RecommendationEngineTests : FunSpec({
 
 	test("liked similar items keep because-you-liked wording") {
 		RecommendationEngine.reasonForRecommendationType("SimilarToLikedItem", "Arrival") shouldStartWith "Because you liked"
+	}
+
+	test("recently played episodes seed unfinished parent series") {
+		val seeds = RecommendationEngine.seriesSeedsFromPlayedEpisodes(
+			episodes = listOf(
+				PlayedEpisodeSeed("series-a", "Show A"),
+				PlayedEpisodeSeed("series-a", "Show A"),
+				PlayedEpisodeSeed("series-b", "Show B"),
+			),
+			seriesById = mapOf(
+				"series-a" to SeriesSeedState("series-a", "Show A", played = false, playedPercentage = 40.0, unplayedItemCount = 6),
+				"series-b" to SeriesSeedState("series-b", "Show B", played = true, playedPercentage = 100.0, unplayedItemCount = 0),
+			),
+		)
+		seeds.map { it.id } shouldBe listOf("series-a")
+		seeds.single().type shouldBe "Series"
+	}
+
+	test("recommendation cache persists and reloads per user") {
+		val store = MemoryRecommendationCacheStore()
+		val cache = RecommendationCacheRepository(store)
+		val item = RecommendedItem(
+			item = BaseItemDto(
+				id = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+				name = "Alien",
+				type = BaseItemKind.MOVIE,
+				productionYear = 1979,
+			),
+			reason = "Because you watched Alien",
+		)
+		cache.save("server-1", "user-1", listOf(item))
+		cache.load("server-1", "user-1").single().item.name shouldBe "Alien"
+		cache.load("server-1", "user-2") shouldHaveSize 0
+		RecommendationCache.cacheKey("Server-1", "User-1") shouldBe "server-1|user-1"
+	}
+
+	test("fast phase emits before enrichment finishes") {
+		val phases = mutableListOf<RecommendationPhase>()
+		val source = object : RecommendationLoadSource {
+			override suspend fun loadCached() = emptyList<RecommendedItem>()
+			override suspend fun loadFastPhase() = listOf(
+				RecommendedItem(
+					BaseItemDto(id = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), name = "Fast", type = BaseItemKind.MOVIE),
+					"Because you watched Seed",
+				)
+			)
+			override suspend fun loadEnrichment(fastItems: List<RecommendedItem>) = fastItems + RecommendedItem(
+				BaseItemDto(id = UUID.fromString("cccccccc-cccc-cccc-cccc-cccccccccccc"), name = "Enriched", type = BaseItemKind.SERIES),
+				"Directed by Someone",
+			)
+			override fun persist(items: List<RecommendedItem>) = Unit
+		}
+		kotlinx.coroutines.runBlocking {
+			RecommendationLoadPlanner.load(source) { result -> phases += result.phase }
+		}
+		phases shouldBe listOf(RecommendationPhase.FAST, RecommendationPhase.ENRICHED)
 	}
 })

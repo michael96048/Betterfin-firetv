@@ -152,7 +152,12 @@ val appModule = module {
 	single { org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences(get()) }
 	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
-	single { org.jellyfin.androidtv.betterfin.recommendations.RecommendationRepository(get()) }
+	single {
+		org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository(
+			org.jellyfin.androidtv.betterfin.recommendations.SharedPreferencesRecommendationCacheStore(androidContext()),
+		)
+	}
+	single { org.jellyfin.androidtv.betterfin.recommendations.RecommendationRepository(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor() }
 	single<MediaSegmentRepository> { MediaSegmentRepositoryImpl(get(), get()) }
 	single<ExternalAppRepository> { ExternalAppRepository(get(), getAll(), get<DefaultExternalPlayerApi>()) }

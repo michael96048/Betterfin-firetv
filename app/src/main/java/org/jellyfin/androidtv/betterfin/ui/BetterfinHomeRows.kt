@@ -29,10 +29,33 @@ class HomeFragmentRecommendedRow(
 		rowsAdapter.add(row)
 
 		scope.launch {
-			val items = withContext(Dispatchers.IO) { recommendations.loadRecommendations() }
-			adapter.clear()
-			items.forEach { adapter.add(RecommendedRowItem(it.item, it.reason)) }
-			if (items.isEmpty()) {
+			fun show(items: List<org.jellyfin.androidtv.betterfin.recommendations.RecommendedItem>) {
+				adapter.replaceAll(
+					items.map { RecommendedRowItem(it.item, it.reason) },
+					areItemsTheSame = { old, new ->
+						(old as? RecommendedRowItem)?.baseItem?.id == (new as? RecommendedRowItem)?.baseItem?.id
+					},
+					areContentsTheSame = { old, new ->
+						val previous = old as? RecommendedRowItem
+						val next = new as? RecommendedRowItem
+						previous?.baseItem?.id == next?.baseItem?.id && previous?.getSubText(context) == next?.getSubText(context)
+					},
+				)
+			}
+
+			val cached = withContext(Dispatchers.IO) { recommendations.loadCachedRecommendations() }
+			if (cached.isNotEmpty()) show(cached)
+
+			var latest = cached
+			withContext(Dispatchers.IO) {
+				recommendations.loadRecommendationsProgressively { result ->
+					latest = result.items
+					withContext(Dispatchers.Main) {
+						if (result.items.isNotEmpty()) show(result.items)
+					}
+				}
+			}
+			if (latest.isEmpty()) {
 				val index = rowsAdapter.indexOf(row)
 				if (index >= 0) rowsAdapter.removeAt(index)
 			}

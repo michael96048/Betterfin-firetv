@@ -19,6 +19,19 @@ data class RecommendationSeed(
 	val liked: Boolean,
 )
 
+data class PlayedEpisodeSeed(
+	val seriesId: String,
+	val seriesName: String,
+)
+
+data class SeriesSeedState(
+	val id: String,
+	val name: String,
+	val played: Boolean,
+	val playedPercentage: Double?,
+	val unplayedItemCount: Int?,
+)
+
 object RecommendationEngine {
 	const val MOVIE_POOL_LIMIT = 12
 	const val SERIES_POOL_LIMIT = 12
@@ -72,6 +85,48 @@ object RecommendationEngine {
 			return true
 		}
 		return (runTimeTicks ?: 0L) >= FEATURE_LENGTH_TICKS
+	}
+
+	fun isSeriesFullyCompleted(series: SeriesSeedState): Boolean {
+		if (series.played) return true
+		if ((series.playedPercentage ?: 0.0) >= 100.0) return true
+		if (series.unplayedItemCount == 0) return true
+		return false
+	}
+
+	fun seriesSeedsFromPlayedEpisodes(
+		episodes: List<PlayedEpisodeSeed>,
+		seriesById: Map<String, SeriesSeedState>,
+	): List<RecommendationSeed> {
+		val seeds = mutableListOf<RecommendationSeed>()
+		val seen = mutableSetOf<String>()
+		for (episode in episodes) {
+			val seriesId = episode.seriesId.trim()
+			if (seriesId.isBlank()) continue
+			val key = seriesId.lowercase()
+			if (!seen.add(key)) continue
+			val series = seriesById[key]
+			if (series != null && isSeriesFullyCompleted(series)) continue
+			seeds += RecommendationSeed(
+				id = series?.id ?: seriesId,
+				name = series?.name?.ifBlank { episode.seriesName } ?: episode.seriesName,
+				type = "Series",
+				runTimeTicks = 0L,
+				liked = false,
+			)
+		}
+		return seeds
+	}
+
+	fun mergeSeeds(primary: List<RecommendationSeed>, extra: List<RecommendationSeed>): List<RecommendationSeed> {
+		val merged = mutableListOf<RecommendationSeed>()
+		val seen = mutableSetOf<String>()
+		for (seed in primary + extra) {
+			val key = seed.id.trim().lowercase()
+			if (key.isBlank() || !seen.add(key)) continue
+			merged += seed
+		}
+		return merged
 	}
 
 	fun preferFeatureLengthMovieSeeds(seeds: List<RecommendationSeed>): List<RecommendationSeed> {
