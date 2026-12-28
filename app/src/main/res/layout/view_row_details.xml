@@ -68,7 +68,8 @@
         <LinearLayout
             android:id="@+id/fdMainInfoRow"
             android:layout_width="0dp"
-            android:layout_height="20sp"
+            android:layout_height="wrap_content"
+            android:minHeight="28dp"
             android:dividerPadding="4sp"
             android:orientation="horizontal"
             app:layout_constraintBottom_toTopOf="@id/fdGenreRow"

@@ -163,7 +163,16 @@
     <string name="msg_video_playback_error">"Video playback error - "</string>
     <string name="lbl_bracket_unknown">Unknown</string>
     <string name="lbl_trailer">"Trailer "</string>
+    <string name="lbl_trailer_action">Trailer</string>
     <string name="lbl_play_trailers">Play trailer(s)</string>
+    <string name="msg_no_trailer_handler">No app is available to open this trailer.</string>
+    <string name="lbl_parents_guide">Parents Guide</string>
+    <string name="lbl_parents_guide_rating">Content rating: %1$s</string>
+    <string name="lbl_parents_guide_genres">Genres: %1$s</string>
+    <string name="lbl_parents_guide_tags">Tags: %1$s</string>
+    <string name="lbl_parents_guide_imdb">Full scene-by-scene guide:</string>
+    <string name="lbl_open_in_browser">Open in Browser</string>
+    <string name="msg_no_browser_handler">No browser is available to open this link.</string>
     <string name="lbl_no">No</string>
     <string name="lbl_yes">Yes</string>
     <string name="lbl_enter_server_address">Enter server address</string>
@@ -181,6 +190,8 @@
     <string name="lbl_empty">Empty</string>
     <string name="lbl_tv_queuing">Play next episode automatically</string>
     <string name="lbl_search_hint">Search text (select for keyboard)</string>
+    <string name="lbl_search_movies_tv">Search movies &amp; TV shows…</string>
+    <string name="lbl_feedback_message_hint">Describe the problem or feature idea…</string>
     <string name="lbl_play_first_unwatched">Play first unwatched</string>
     <string name="lbl_mark_unplayed">Mark unplayed</string>
     <string name="lbl_mark_played">Mark played</string>

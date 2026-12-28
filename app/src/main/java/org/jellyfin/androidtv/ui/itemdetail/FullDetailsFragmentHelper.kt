@@ -1,8 +1,11 @@
 package org.jellyfin.androidtv.ui.itemdetail
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.app.AlertDialog
 import android.view.View
 import android.widget.Toast
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +20,7 @@ import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.util.TimeUtils
 import org.jellyfin.androidtv.util.apiclient.getSeriesOverview
 import org.jellyfin.androidtv.util.popupMenu
-import org.jellyfin.androidtv.util.sdk.TrailerUtils.getExternalTrailerIntent
+import org.jellyfin.androidtv.util.sdk.TrailerUtils
 import org.jellyfin.androidtv.util.sdk.compat.canResume
 import org.jellyfin.androidtv.util.sdk.compat.copyWithUserData
 import org.jellyfin.androidtv.util.showIfNotEmpty
@@ -84,7 +87,11 @@ fun FullDetailsFragment.showDetailsMenu(
 	}
 
 	if (trailerButton?.isVisible == false) {
-		item(getString(R.string.lbl_play_trailers)) { playTrailers() }
+		item(getString(R.string.lbl_trailer_action)) { playTrailers() }
+	}
+
+	if (parentsGuideButton?.isVisible == false) {
+		item(getString(R.string.lbl_parents_guide)) { showParentsGuide() }
 	}
 
 	if (favButton?.isVisible == false) {
@@ -169,36 +176,87 @@ fun FullDetailsFragment.togglePlayed() {
 	}
 }
 
-fun FullDetailsFragment.playTrailers() {
-	val localTrailerCount = mBaseItem.localTrailerCount ?: 0
+fun FullDetailsFragment.showParentsGuide() {
+	val guide = org.jellyfin.androidtv.betterfin.parents.ParentsGuide.build(mBaseItem)
+	val message = buildString {
+		appendLine(getString(R.string.lbl_parents_guide_rating, guide.ratingLabel))
+		appendLine(guide.ratingExplanation)
+		guide.customRatingNote?.let {
+			appendLine()
+			appendLine(it)
+		}
+		appendLine()
+		appendLine(getString(R.string.lbl_parents_guide_genres, guide.genres.ifEmpty { listOf(getString(R.string.lbl_none)) }.joinToString(", ")))
+		appendLine(getString(R.string.lbl_parents_guide_tags, guide.tags.ifEmpty { listOf(getString(R.string.lbl_none)) }.joinToString(", ")))
+		guide.imdbGuideUrl?.let { url ->
+			appendLine()
+			appendLine(getString(R.string.lbl_parents_guide_imdb))
+			append(url)
+		}
+	}
 
-	// External trailer
-	if (localTrailerCount < 1) try {
-		val intent = getExternalTrailerIntent(requireContext(), mBaseItem)
-		if (intent != null) startActivity(intent)
+	val dialog = AlertDialog.Builder(requireContext())
+		.setTitle(R.string.lbl_parents_guide)
+		.setMessage(message)
+		.setPositiveButton(R.string.lbl_ok, null)
+
+	if (guide.imdbGuideUrl != null) {
+		dialog.setNeutralButton(R.string.lbl_open_in_browser) { _, _ ->
+			try {
+				startActivity(Intent(Intent.ACTION_VIEW, guide.imdbGuideUrl.toUri()))
+			} catch (exception: ActivityNotFoundException) {
+				Timber.w(exception, "Unable to open parental guide link")
+				Toast.makeText(requireContext(), R.string.msg_no_browser_handler, Toast.LENGTH_LONG).show()
+			} catch (exception: SecurityException) {
+				Timber.w(exception, "Unable to open parental guide link")
+				Toast.makeText(requireContext(), R.string.msg_no_browser_handler, Toast.LENGTH_LONG).show()
+			}
+		}
+	}
+
+	dialog.show()
+}
+
+fun FullDetailsFragment.playTrailers() {
+	if (TrailerUtils.hasLocalTrailers(mBaseItem)) {
+		lifecycleScope.launch {
+			val api by inject<ApiClient>()
+
+			try {
+				val trailers = withContext(Dispatchers.IO) {
+					api.userLibraryApi.getLocalTrailers(mBaseItem.id).content
+				}
+				if (trailers.isEmpty()) {
+					Toast.makeText(requireContext(), R.string.msg_video_playback_error, Toast.LENGTH_LONG).show()
+					return@launch
+				}
+				play(trailers, 0, false)
+			} catch (exception: ApiClientException) {
+				Timber.e(exception, "Error retrieving trailers for playback")
+				Toast.makeText(
+					requireContext(),
+					getString(R.string.msg_video_playback_error),
+					Toast.LENGTH_LONG
+				).show()
+			}
+		}
+		return
+	}
+
+	val url = TrailerUtils.firstRemoteTrailerUrl(mBaseItem)
+	if (url.isNullOrBlank()) {
+		Toast.makeText(requireContext(), R.string.msg_no_trailer_handler, Toast.LENGTH_LONG).show()
+		return
+	}
+
+	try {
+		startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
 	} catch (exception: ActivityNotFoundException) {
 		Timber.w(exception, "Unable to open external trailer")
-		Toast.makeText(
-			requireContext(),
-			getString(R.string.no_player_message),
-			Toast.LENGTH_LONG
-		).show()
-	} else lifecycleScope.launch {
-		val api by inject<ApiClient>()
-
-		try {
-			val trailers = withContext(Dispatchers.IO) {
-				api.userLibraryApi.getLocalTrailers(mBaseItem.id).content
-			}
-			play(trailers, 0, false)
-		} catch (exception: ApiClientException) {
-			Timber.e(exception, "Error retrieving trailers for playback")
-			Toast.makeText(
-				requireContext(),
-				getString(R.string.msg_video_playback_error),
-				Toast.LENGTH_LONG
-			).show()
-		}
+		Toast.makeText(requireContext(), R.string.msg_no_trailer_handler, Toast.LENGTH_LONG).show()
+	} catch (exception: SecurityException) {
+		Timber.w(exception, "Unable to open external trailer")
+		Toast.makeText(requireContext(), R.string.msg_no_trailer_handler, Toast.LENGTH_LONG).show()
 	}
 }
 

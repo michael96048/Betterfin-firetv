@@ -1,13 +1,13 @@
 <h1 align="center">Betterfin for Fire TV</h1>
 <h3 align="center">Unofficial Jellyfin client for Amazon Fire TV, Fire Stick, Android TV, and Google TV</h3>
 
-Betterfin `0.1.0-beta.5` is a sideloadable Fire OS / Android TV client. It installs
+Betterfin `0.1.0-beta.6` is a sideloadable Fire OS / Android TV client. It installs
 alongside official Jellyfin because it uses the application id `org.betterfin.androidtv`.
 
 This repository is a GPL-2.0 fork of [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv).
 The upstream `LICENSE` is unchanged. See `NOTICE.md` for attribution.
 
-## Features in 0.1.0-beta.5
+## Features in 0.1.0-beta.6
 
 - Betterfin branding, launcher icon, and Fire TV banner
 - Show-shuffle playlists with equal odds per show, Season 0 skipped, and a 30-day recently-played cooldown
@@ -18,6 +18,10 @@ The upstream `LICENSE` is unchanged. See `NOTICE.md` for attribution.
 - Session-only Auto Quality with a Settings toggle
 - Per-user Recommended For You home row
 - Playlist row Options focus, Show-Shuffle watch-state isolation, skip intro/credits, Who's watching, customizable Home rows, feedback, and a 7-day trial with unlock codes
+- Native Search and Feedback text fields so Fire TV keyboard voice dictation can attach to a standard Android `InputConnection`
+- Movie details Trailer button for local Jellyfin trailers and remote trailer links
+- Parents Guide on Movie and TV Show details, using Jellyfin ratings, genres, tags, and an IMDb parental guide link
+- Rotten Tomatoes critic scores on Movie and TV Show details, with Fresh or Rotten icons beside the community rating
 
 ## Building
 
@@ -33,7 +37,7 @@ The release APK is written to `app/build/outputs/apk/release/`.
 ## Sideloading
 
 1. Enable developer options and ADB on the Fire TV or Android TV device.
-2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.5-debug.apk`.
+2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.6-debug.apk`.
 3. Launch **Betterfin** and connect to your own Jellyfin server.
 
 Betterfin is not affiliated with or endorsed by the Jellyfin project.

@@ -22,7 +22,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.betterfin.api.BetterfinApiClient
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.Checkbox
-import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
+import org.jellyfin.androidtv.ui.search.composable.FeedbackTextInput
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
@@ -74,7 +74,7 @@ fun SettingsFeedbackScreen(errorCode: String? = null) {
 			)
 		}
 		item {
-			SearchTextInput(query = message, onQueryChange = { message = it }, onQuerySubmit = {})
+			FeedbackTextInput(value = message, onValueChange = { message = it }, onSubmit = {})
 		}
 		if (speechAvailable) {
 			item {
