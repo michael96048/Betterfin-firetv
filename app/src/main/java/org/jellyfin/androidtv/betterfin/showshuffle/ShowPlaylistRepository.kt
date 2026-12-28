@@ -44,6 +44,44 @@ class ShowPlaylistRepository(
 		return displayPreferences.writeShowPlaylistIds(playlistId.toString(), remaining)
 	}
 
+	suspend fun removeFromPlaylist(playlistId: UUID, item: BaseItemDto): Boolean {
+		return try {
+			val nativeItems = readNativePlaylistItems(playlistId)
+			val entryIds = PlaylistItemRemoval.entryIdsForRemoval(
+				entries = nativeItems.map { native ->
+					PlaylistEntryRef(
+						id = native.id.toString(),
+						playlistItemId = native.playlistItemId,
+						type = native.type?.serialName ?: native.type?.name,
+						seriesId = native.seriesId?.toString(),
+					)
+				},
+				targetId = item.id.toString(),
+				targetType = item.type?.serialName ?: item.type?.name,
+				targetSeriesId = item.seriesId?.toString(),
+				targetPlaylistItemId = item.playlistItemId,
+			)
+
+			if (entryIds.isNotEmpty()) {
+				withContext(Dispatchers.IO) {
+					api.playlistsApi.removeItemFromPlaylist(
+						playlistId = playlistId.toString(),
+						entryIds = entryIds,
+					)
+				}
+			}
+
+			if (item.type == BaseItemKind.SERIES) {
+				if (!removeSeries(playlistId, item.id)) return false
+			}
+
+			entryIds.isNotEmpty() || item.type == BaseItemKind.SERIES
+		} catch (error: Exception) {
+			Timber.e(error, "Unable to remove playlist item")
+			false
+		}
+	}
+
 	suspend fun loadSeriesItems(playlistId: UUID): List<BaseItemDto> {
 		val items = mutableListOf<BaseItemDto>()
 		for (seriesId in getSeriesIds(playlistId)) {
@@ -145,8 +183,8 @@ class ShowPlaylistRepository(
 		return items
 	}
 
-	private suspend fun readNativePlaylistSeriesIds(playlistId: UUID): List<String> {
-		val ids = mutableListOf<String>()
+	private suspend fun readNativePlaylistItems(playlistId: UUID): List<BaseItemDto> {
+		val items = mutableListOf<BaseItemDto>()
 		var startIndex = 0
 		val pageSize = 200
 		repeat(50) {
@@ -161,19 +199,24 @@ class ShowPlaylistRepository(
 				}
 			} catch (error: ApiClientException) {
 				Timber.w(error, "Unable to read native playlist items")
-				return ShowShuffleEngine.uniqueIds(ids)
+				return items
 			}
 
-			for (item in page.items) {
-				ShowShuffleEngine.seriesIdFromPlaylistItem(
-					type = item.type?.serialName ?: item.type?.name,
-					id = item.id.toString(),
-					seriesId = item.seriesId?.toString(),
-				)?.let(ids::add)
-			}
-
-			if (page.items.size < pageSize) return ShowShuffleEngine.uniqueIds(ids)
+			items += page.items
+			if (page.items.size < pageSize) return items
 			startIndex += pageSize
+		}
+		return items
+	}
+
+	private suspend fun readNativePlaylistSeriesIds(playlistId: UUID): List<String> {
+		val ids = mutableListOf<String>()
+		for (item in readNativePlaylistItems(playlistId)) {
+			ShowShuffleEngine.seriesIdFromPlaylistItem(
+				type = item.type?.serialName ?: item.type?.name,
+				id = item.id.toString(),
+				seriesId = item.seriesId?.toString(),
+			)?.let(ids::add)
 		}
 		return ShowShuffleEngine.uniqueIds(ids)
 	}

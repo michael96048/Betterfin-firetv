@@ -47,8 +47,20 @@ public class ItemListView extends FrameLayout {
     }
 
     public void addItem(BaseItemDto item, int ndx) {
-        mList.addView(new ItemRowView(mContext, item, ndx, mRowSelectedListener, mRowClickedListener));
+        addItem(item, ndx, false, null);
+    }
+
+    public void addItem(BaseItemDto item, int ndx, boolean showPlaylistOptions, PlaylistOptionsListener optionsListener) {
+        ItemRowView row = new ItemRowView(mContext, item, ndx, mRowSelectedListener, mRowClickedListener);
+        row.setPlaylistOptionsVisible(showPlaylistOptions, v -> {
+            if (optionsListener != null) optionsListener.onPlaylistOptions(row);
+        });
+        mList.addView(row);
         mItemIds.add(item.getId());
+    }
+
+    public interface PlaylistOptionsListener {
+        void onPlaylistOptions(ItemRowView row);
     }
 
     public ItemRowView updatePlaying(UUID id) {

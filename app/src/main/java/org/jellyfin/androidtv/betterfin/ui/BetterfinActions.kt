@@ -206,10 +206,20 @@ object BetterfinActions {
 
 	@JvmStatic
 	fun removeShowFromPlaylist(fragment: Fragment, playlistId: UUID, series: BaseItemDto, onDone: Runnable) {
+		removeFromPlaylist(fragment, playlistId, series, onDone)
+	}
+
+	@JvmStatic
+	fun removeFromPlaylist(fragment: Fragment, playlistId: UUID, item: BaseItemDto, onDone: Runnable) {
 		val repo by inject<ShowPlaylistRepository>(ShowPlaylistRepository::class.java)
 		fragment.lifecycleScope.launch {
-			repo.removeSeries(playlistId, series.id)
-			onDone.run()
+			val ok = repo.removeFromPlaylist(playlistId, item)
+			Toast.makeText(
+				fragment.requireContext(),
+				if (ok) R.string.msg_removed_from_playlist else R.string.msg_playlist_remove_denied,
+				Toast.LENGTH_LONG,
+			).show()
+			if (ok) onDone.run()
 		}
 	}
 }

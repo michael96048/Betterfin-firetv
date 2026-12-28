@@ -37,7 +37,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_toStartOf="@+id/runTime"
+        android:layout_toStartOf="@+id/playlistOptions"
         android:layout_toEndOf="@+id/indexNo"
         android:duplicateParentState="true"
         android:orientation="vertical">
@@ -65,6 +65,19 @@
             tools:text="Artist" />
 
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/playlistOptions"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_centerVertical="true"
+        android:layout_toStartOf="@+id/runTime"
+        android:background="@drawable/jellyfin_button"
+        android:contentDescription="@string/lbl_playlist_item_options"
+        android:focusable="true"
+        android:src="@drawable/ic_more"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
     <TextView
         android:id="@+id/runTime"

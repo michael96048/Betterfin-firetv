@@ -275,17 +275,15 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 return true;
             }
         });
-        if (row.getItem().getType() == BaseItemKind.SERIES && mBaseItem.getType() == BaseItemKind.PLAYLIST) {
-            MenuItem removeShow = menu.getMenu().add(0, 3, order++, R.string.lbl_remove_show_from_playlist);
-            removeShow.setOnMenuItemClickListener(item -> {
-                org.jellyfin.androidtv.betterfin.ui.BetterfinActions.removeShowFromPlaylist(
+        if (mBaseItem.getType() == BaseItemKind.PLAYLIST
+                && (row.getItem().getType() == BaseItemKind.SERIES || row.getItem().getType() == BaseItemKind.MOVIE)) {
+            MenuItem removeItem = menu.getMenu().add(0, 3, order++, R.string.lbl_remove_from_playlist);
+            removeItem.setOnMenuItemClickListener(item -> {
+                org.jellyfin.androidtv.betterfin.ui.BetterfinActions.removeFromPlaylist(
                         ItemListFragment.this,
                         mBaseItem.getId(),
                         row.getItem(),
-                        () -> {
-                            mItemList.removeAllViews();
-                            ItemListFragmentHelperKt.getPlaylist(ItemListFragment.this, mBaseItem, itemResponse);
-                        }
+                        () -> refreshPlaylistItems()
                 );
                 return true;
             });
@@ -344,22 +342,33 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             // scale down the title so more will fit
             mTitle.setTextSize(32);
         }
+        mItemList.clear();
+        mItems = new ArrayList<>();
+        mCurrentRow = null;
+        boolean isPlaylist = mBaseItem.getType() == BaseItemKind.PLAYLIST;
+        int i = 0;
+        for (BaseItemDto item : items) {
+            mItemList.addItem(item, i++, isPlaylist && (item.getType() == BaseItemKind.SERIES || item.getType() == BaseItemKind.MOVIE), row -> {
+                showMenu(row, row.getItem().getType() != BaseItemKind.AUDIO);
+            });
+            mItems.add(item);
+        }
+        if (!items.isEmpty() && mediaManager.getValue().isPlayingAudio()) {
+            //update our status
+            mAudioEventListener.onPlaybackStateChange(PlaybackController.PlaybackState.PLAYING, mediaManager.getValue().getCurrentAudioItem());
+        }
         if (!items.isEmpty()) {
-            mItems = new ArrayList<>();
-            int i = 0;
-            for (BaseItemDto item : items) {
-                mItemList.addItem(item, i++);
-                mItems.add(item);
-            }
-            if (mediaManager.getValue().isPlayingAudio()) {
-                //update our status
-                mAudioEventListener.onPlaybackStateChange(PlaybackController.PlaybackState.PLAYING, mediaManager.getValue().getCurrentAudioItem());
-            }
-
             updateBackdrop();
         }
         return null;
     };
+
+    private void refreshPlaylistItems() {
+        mItemList.clear();
+        mItems = new ArrayList<>();
+        mCurrentRow = null;
+        ItemListFragmentHelperKt.getPlaylist(ItemListFragment.this, mBaseItem, itemResponse);
+    }
 
     private void addGenres(TextView textView) {
         List<String> genres = mBaseItem.getGenres();

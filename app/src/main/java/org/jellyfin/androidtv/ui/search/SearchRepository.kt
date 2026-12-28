@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.search
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.betterfin.search.SearchMatcher
+import org.jellyfin.androidtv.betterfin.search.SearchResultFilter
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
@@ -36,35 +37,22 @@ class SearchRepositoryImpl(
 		val collected = linkedMapOf<String, BaseItemDto>()
 
 		for (query in queries) {
-			var request = GetItemsRequest(
-				searchTerm = query,
-				limit = QUERY_LIMIT,
-				imageTypeLimit = 1,
-				includeItemTypes = itemTypes,
-				fields = ItemRepository.itemFields,
-				recursive = true,
-				enableTotalRecordCount = false,
-			)
+			collectQuery(collected, query, itemTypes, searchTerm = query)
+			val matchedCount = matchingCount(collected, searchTerm, moviesOrSeries)
+			if (!SearchResultFilter.shouldContinueFallbackQueries(matchedCount, QUERY_LIMIT)) break
+		}
 
-			if (itemTypes.size == 1 && itemTypes.first() == BaseItemKind.VIDEO) {
-				request = request.copy(
-					mediaTypes = setOf(MediaType.VIDEO),
-					includeItemTypes = null,
-					excludeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, BaseItemKind.TV_CHANNEL)
-				)
+		if (moviesOrSeries && matchingCount(collected, searchTerm, true) == 0) {
+			val prefix = SearchMatcher.distinctiveSearchTokens(searchTerm).firstOrNull()
+			if (!prefix.isNullOrBlank()) {
+				collectQuery(collected, query = null, itemTypes = itemTypes, nameStartsWith = prefix)
 			}
-
-			val result = withContext(Dispatchers.IO) {
-				apiClient.itemsApi.getItems(request).content
-			}
-			result.items.forEach { item -> collected.putIfAbsent(item.id.toString(), item) }
-			if (collected.size >= QUERY_LIMIT) break
 		}
 
 		val ranked = if (moviesOrSeries) {
 			collected.values
-				.filter { item -> SearchMatcher.searchTitleMatches(searchTerm, item.name.orEmpty()) }
-				.sortedByDescending { item -> SearchMatcher.searchTitleScore(searchTerm, item.name.orEmpty()) }
+				.filter { item -> SearchResultFilter.matches(searchTerm, item.name, item.originalTitle) }
+				.sortedByDescending { item -> SearchResultFilter.score(searchTerm, item.name, item.originalTitle) }
 		} else {
 			collected.values.toList()
 		}
@@ -73,5 +61,50 @@ class SearchRepositoryImpl(
 	} catch (e: ApiClientException) {
 		Timber.e(e, "Failed to search for items")
 		Result.failure(e)
+	} catch (e: Exception) {
+		Timber.e(e, "Failed to search for items")
+		Result.failure(e)
+	}
+
+	private suspend fun collectQuery(
+		collected: MutableMap<String, BaseItemDto>,
+		query: String?,
+		itemTypes: Collection<BaseItemKind>,
+		searchTerm: String? = query,
+		nameStartsWith: String? = null,
+	) {
+		var request = GetItemsRequest(
+			searchTerm = searchTerm,
+			nameStartsWith = nameStartsWith,
+			limit = QUERY_LIMIT,
+			imageTypeLimit = 1,
+			includeItemTypes = itemTypes,
+			fields = ItemRepository.itemFields,
+			recursive = true,
+			enableTotalRecordCount = false,
+		)
+
+		if (itemTypes.size == 1 && itemTypes.first() == BaseItemKind.VIDEO) {
+			request = request.copy(
+				mediaTypes = setOf(MediaType.VIDEO),
+				includeItemTypes = null,
+				excludeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.EPISODE, BaseItemKind.TV_CHANNEL)
+			)
+		}
+
+		val result = withContext(Dispatchers.IO) {
+			apiClient.itemsApi.getItems(request).content
+		}
+		result.items.forEach { item -> collected.putIfAbsent(item.id.toString(), item) }
+	}
+
+	private fun matchingCount(
+		collected: Map<String, BaseItemDto>,
+		searchTerm: String,
+		moviesOrSeries: Boolean,
+	): Int = if (!moviesOrSeries) {
+		collected.size
+	} else {
+		collected.values.count { item -> SearchResultFilter.matches(searchTerm, item.name, item.originalTitle) }
 	}
 }

@@ -8,6 +8,7 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
@@ -28,6 +29,7 @@ public class ItemRowView extends FrameLayout {
     TextView mExtraName;
     TextView mRunTime;
     TextView mWatchedMark;
+    ImageButton mPlaylistOptions;
     Drawable normalBackground;
 
     int ourIndex;
@@ -73,6 +75,7 @@ public class ItemRowView extends FrameLayout {
         mExtraName = binding.artistName;
         mRunTime = binding.runTime;
         mWatchedMark = binding.watchedMark;
+        mPlaylistOptions = binding.playlistOptions;
         normalBackground = mWholeRow.getBackground();
         setFocusable(true);
     }
@@ -133,6 +136,12 @@ public class ItemRowView extends FrameLayout {
         } else {
             mRunTime.setText(TimeUtils.formatMillis(pos) + " / "+ formattedTime);
         }
+    }
+
+    public void setPlaylistOptionsVisible(boolean visible, OnClickListener listener) {
+        if (mPlaylistOptions == null) return;
+        mPlaylistOptions.setVisibility(visible ? VISIBLE : GONE);
+        mPlaylistOptions.setOnClickListener(visible ? listener : null);
     }
 
     public BaseItemDto getItem() { return mBaseItem; }

@@ -21,4 +21,10 @@ class SearchMatcherTests : FunSpec({
 	test("unrelated titles do not match") {
 		SearchMatcher.searchTitleMatches("planet earth", "Bob's Burgers") shouldBe false
 	}
+
+	test("multi-word mixed-case TV show queries match") {
+		SearchMatcher.searchTitleMatches("Gilmore girls", "Gilmore Girls") shouldBe true
+		SearchMatcher.searchTitleMatches("gilmore girls", "Gilmore Girls") shouldBe true
+		SearchMatcher.fallbackQueries("Gilmore girls").contains("gilmore") shouldBe true
+	}
 })
