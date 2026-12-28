@@ -434,7 +434,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 play.requestFocus();
             }
 
-            if (mBaseItem.isFolder()) {
+            if (mBaseItem.getType() == BaseItemKind.PLAYLIST || mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM) {
                 boolean isPlaylist = mBaseItem.getType() == BaseItemKind.PLAYLIST;
                 TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(isPlaylist ? R.string.lbl_shuffle : R.string.lbl_shuffle_all), new View.OnClickListener() {
                     @Override

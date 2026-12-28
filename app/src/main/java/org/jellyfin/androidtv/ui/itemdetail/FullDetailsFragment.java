@@ -759,6 +759,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     TextUnderButton favButton = null;
     TextUnderButton shuffleButton = null;
+    TextUnderButton removeContinueWatchingButton = null;
     TextUnderButton goToSeriesButton = null;
     TextUnderButton queueButton = null;
     TextUnderButton deleteButton = null;
@@ -834,7 +835,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mDetailsOverviewRow.addAction(queueButton);
             }
 
-            if (Utils.getSafeValue(mBaseItem.isFolder(), false) || baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
+            if (baseItem.getType() == BaseItemKind.SERIES
+                    || baseItem.getType() == BaseItemKind.SEASON
+                    || baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
                 shuffleButton = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -999,6 +1002,14 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(favButton);
         }
 
+        if (mBaseItem.getType() == BaseItemKind.MOVIE
+                || mBaseItem.getType() == BaseItemKind.EPISODE
+                || mBaseItem.getType() == BaseItemKind.SERIES) {
+            removeContinueWatchingButton = TextUnderButton.create(requireContext(), R.drawable.ic_delete, buttonSize, 0, getString(R.string.lbl_remove_continue_watching), v ->
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatchingAndReturnHome(FullDetailsFragment.this, mBaseItem));
+            mDetailsOverviewRow.addAction(removeContinueWatchingButton);
+        }
+
         if (mBaseItem.getType() == BaseItemKind.EPISODE && mBaseItem.getSeriesId() != null) {
             //add the prev button first so it will be there in proper position - we'll show it later if needed
             mPrevButton = TextUnderButton.create(requireContext(), R.drawable.ic_previous_episode, buttonSize, 3, getString(R.string.lbl_previous_episode), new View.OnClickListener() {
@@ -1153,6 +1164,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
+        if (removeContinueWatchingButton != null) actionsList.add(removeContinueWatchingButton);
 
         // reverse the list so the less important actions are hidden first
         Collections.reverse(actionsList);
@@ -1172,7 +1184,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 collapsedOptions++;
             }
         }
-        moreButton.setVisibility(collapsedOptions > 0 ? View.VISIBLE : View.GONE);
+        boolean keepMoreForContinueWatching = mBaseItem != null && (
+                mBaseItem.getType() == BaseItemKind.MOVIE
+                        || mBaseItem.getType() == BaseItemKind.EPISODE
+                        || mBaseItem.getType() == BaseItemKind.SERIES
+        );
+        moreButton.setVisibility(collapsedOptions > 0 || keepMoreForContinueWatching ? View.VISIBLE : View.GONE);
     }
 
     RecordPopup mRecordPopup;

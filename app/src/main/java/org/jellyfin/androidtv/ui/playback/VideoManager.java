@@ -298,6 +298,12 @@ public class VideoManager {
         return mZoomMode;
     }
 
+    public void setSubtitleOffset(float offset) {
+        if (mExoPlayerView != null && mExoPlayerView.getSubtitleView() != null) {
+            mExoPlayerView.getSubtitleView().setBottomPaddingFraction(offset);
+        }
+    }
+
     public void setZoom(@NonNull ZoomMode mode) {
         mZoomMode = mode;
         switch (mode) {

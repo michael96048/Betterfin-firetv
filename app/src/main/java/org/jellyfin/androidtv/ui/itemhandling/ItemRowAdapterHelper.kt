@@ -134,7 +134,9 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 						BaseItemDtoBaseRowItem(
 							item,
 							preferParentThumb,
-							false
+							false,
+							BaseRowItemSelectAction.ShowDetails,
+							true,
 						)
 					}
 				)
@@ -147,7 +149,9 @@ fun ItemRowAdapter.retrieveNextUpItems(api: ApiClient, query: GetNextUpRequest) 
 						BaseItemDtoBaseRowItem(
 							item,
 							preferParentThumb,
-							isStaticHeight
+							isStaticHeight,
+							BaseRowItemSelectAction.ShowDetails,
+							true,
 						)
 					}
 				)

@@ -88,16 +88,33 @@ object BetterfinActions {
 	fun confirmRemoveFromContinueWatching(context: Context, item: BaseItemDto, onDone: Runnable) {
 		val repo by inject<WatchStateRepository>(WatchStateRepository::class.java)
 		AlertDialog.Builder(context)
-			.setTitle(R.string.lbl_remove_continue_watching)
+			.setTitle(R.string.lbl_remove_continue_watching_confirm)
 			.setMessage(R.string.msg_remove_continue_watching)
 			.setPositiveButton(R.string.lbl_yes) { _, _ ->
 				ProcessLifecycleOwner.get().lifecycleScope.launch {
-					repo.removeFromContinueWatching(item.id)
+					repo.removeFromContinueWatching(item)
 					onDone.run()
 				}
 			}
 			.setNegativeButton(R.string.lbl_no, null)
 			.show()
+	}
+
+	@JvmStatic
+	fun confirmRemoveFromContinueWatchingAndReturnHome(
+		fragment: Fragment,
+		item: BaseItemDto,
+	) {
+		val navigationRepository by inject<org.jellyfin.androidtv.ui.navigation.NavigationRepository>(
+			org.jellyfin.androidtv.ui.navigation.NavigationRepository::class.java
+		)
+		val customMessageRepository by inject<org.jellyfin.androidtv.data.repository.CustomMessageRepository>(
+			org.jellyfin.androidtv.data.repository.CustomMessageRepository::class.java
+		)
+		confirmRemoveFromContinueWatching(fragment.requireContext(), item) {
+			customMessageRepository.pushMessage(org.jellyfin.androidtv.constant.CustomMessage.RefreshHomeRows)
+			navigationRepository.navigate(org.jellyfin.androidtv.ui.navigation.Destinations.home, true)
+		}
 	}
 
 	@JvmStatic

@@ -61,7 +61,7 @@ class HomeFragmentHelper(
 		val nextUpDateCutoff = maxDays.takeIf { it > 0 }?.let { LocalDateTime.now().minusDays(it.toLong()) }
 
 		val query = GetNextUpRequest(
-			imageTypeLimit = 1,
+			imageTypeLimit = 2,
 			limit = ITEM_LIMIT_NEXT_UP,
 			enableResumable = false,
 			fields = ItemRepository.browseFields,

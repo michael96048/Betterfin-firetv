@@ -174,6 +174,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			.onEach { message ->
 				when (message) {
 					CustomMessage.RefreshCurrentItem -> refreshCurrentItem()
+					CustomMessage.RefreshHomeRows -> refreshRows(force = true, delayed = false)
 					else -> Unit
 				}
 			}.launchIn(lifecycleScope)

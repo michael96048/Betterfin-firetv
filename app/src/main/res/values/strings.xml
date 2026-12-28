@@ -94,6 +94,7 @@
     <string name="lbl_pinned_show_playlists">Pinned Show Playlists</string>
     <string name="lbl_recommended_for_you">Recommended For You</string>
     <string name="lbl_remove_continue_watching">Remove from Continue Watching</string>
+    <string name="lbl_remove_continue_watching_confirm">Remove from Continue Watching?</string>
     <string name="lbl_remove_next_up">Remove from Next Up</string>
     <string name="lbl_reset_series_rewatch">Reset Series for Rewatch</string>
     <string name="lbl_episode_jump">Move Continue Watching spot?</string>
@@ -320,6 +321,18 @@
     <string name="lbl_playback_speed">Playback speed</string>
     <string name="lbl_quality_profile">Quality profile</string>
     <string name="lbl_subtitle_track">Select subtitle track</string>
+    <string name="lbl_playback_options">Playback options</string>
+    <string name="lbl_quality_auto">Auto</string>
+    <string name="lbl_quality_original">Original</string>
+    <string name="lbl_quality_1080p">1080p</string>
+    <string name="lbl_quality_720p">720p</string>
+    <string name="lbl_quality_480p">480p</string>
+    <string name="lbl_auto_quality_downgrade">Auto Quality Downgrade</string>
+    <string name="lbl_playback_info">Playback info</string>
+    <string name="lbl_subtitle_offset">Subtitle offset</string>
+    <string name="lbl_subtitle_offset_up">Move subtitles up</string>
+    <string name="lbl_subtitle_offset_down">Move subtitles down</string>
+    <string name="lbl_off">Off</string>
     <string name="btn_got_it">Got it</string>
     <string name="lbl_clear_queue">Clear queue</string>
     <string name="lbl_play_next_up">Play next up</string>

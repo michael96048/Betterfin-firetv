@@ -59,8 +59,30 @@ class WatchStateRepository(
 
 	suspend fun removeFromContinueWatching(itemId: UUID): Boolean {
 		val ok = clearResumePosition(itemId, played = false)
-		if (ok) dataRefreshService.lastPlayback = Instant.now()
+		if (ok) markContinueWatchingChanged()
 		return ok
+	}
+
+	suspend fun removeFromContinueWatching(item: BaseItemDto): Boolean {
+		if (item.type == BaseItemKind.SERIES) {
+			val resumeEpisodes = loadSeriesEpisodes(item.id).filter { episode ->
+				(episode.userData?.playbackPositionTicks ?: 0L) > 0L
+			}
+			var ok = resumeEpisodes.isNotEmpty()
+			for (episode in resumeEpisodes) {
+				ok = clearResumePosition(episode.id, played = false) && ok
+			}
+			if (ok) markContinueWatchingChanged()
+			return ok
+		}
+		return removeFromContinueWatching(item.id)
+	}
+
+	private fun markContinueWatchingChanged() {
+		val now = Instant.now()
+		dataRefreshService.lastPlayback = now
+		dataRefreshService.lastMoviePlayback = now
+		dataRefreshService.lastTvPlayback = now
 	}
 
 	suspend fun removeFromNextUp(item: BaseItemDto): Boolean {

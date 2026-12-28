@@ -221,7 +221,7 @@ public class KeyProcessor {
                     menu.getMenu().add(0, MENU_PLAY_FIRST_UNWATCHED, order++, R.string.lbl_play_first_unwatched);
                 }
                 menu.getMenu().add(0, MENU_PLAY, order++, isFolder ? R.string.lbl_play_all : R.string.lbl_play);
-                if (isFolder) {
+                if (canShuffle(item)) {
                     menu.getMenu().add(0, MENU_PLAY_SHUFFLE, order++, item.getType() == BaseItemKind.PLAYLIST ? R.string.lbl_shuffle : R.string.lbl_shuffle_all);
                 }
                 if (item.getType() == BaseItemKind.PLAYLIST) {
@@ -232,7 +232,7 @@ public class KeyProcessor {
                     menu.getMenu().add(0, MENU_ADD_SHOW_PLAYLIST, order++, R.string.lbl_add_show_to_playlist);
                     menu.getMenu().add(0, MENU_RESET_SERIES, order++, R.string.lbl_reset_series_rewatch);
                 }
-                if (item.getType() == BaseItemKind.MOVIE || item.getType() == BaseItemKind.EPISODE) {
+                if (item.getType() == BaseItemKind.MOVIE || item.getType() == BaseItemKind.EPISODE || item.getType() == BaseItemKind.SERIES) {
                     menu.getMenu().add(0, MENU_REMOVE_CONTINUE, order++, R.string.lbl_remove_continue_watching);
                     if (item.getType() == BaseItemKind.EPISODE) {
                         menu.getMenu().add(0, MENU_REMOVE_NEXT_UP, order++, R.string.lbl_remove_next_up);
@@ -282,7 +282,9 @@ public class KeyProcessor {
             menu.getMenu().add(0, MENU_PLAY_FIRST_UNWATCHED, order++, R.string.lbl_play_first_unwatched);
         }
         menu.getMenu().add(0, MENU_PLAY, order++, R.string.lbl_play_all);
-        menu.getMenu().add(0, MENU_PLAY_SHUFFLE, order++, R.string.lbl_shuffle_all);
+        if (canShuffle(rowItem.getBaseItem()) || isMusic) {
+            menu.getMenu().add(0, MENU_PLAY_SHUFFLE, order++, R.string.lbl_shuffle_all);
+        }
         if (isMusic) {
             menu.getMenu().add(0, MENU_ADD_QUEUE, order, R.string.lbl_add_to_queue);
         }
@@ -363,12 +365,12 @@ public class KeyProcessor {
                     return true;
                 case MENU_REMOVE_CONTINUE:
                     org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatching(activity, item, () -> {
-                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshCurrentItem.INSTANCE);
+                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshHomeRows.INSTANCE);
                     });
                     return true;
                 case MENU_REMOVE_NEXT_UP:
                     org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromNextUp(activity, item, () -> {
-                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshCurrentItem.INSTANCE);
+                            customMessageRepository.getValue().pushMessage(CustomMessage.RefreshHomeRows.INSTANCE);
                     });
                     return true;
                 case MENU_ADD_SHOW_PLAYLIST:
@@ -390,6 +392,20 @@ public class KeyProcessor {
             return false;
         }
     };
+
+    private boolean canShuffle(BaseItemDto item) {
+        if (item == null || item.getType() == null) return false;
+        switch (item.getType()) {
+            case SERIES:
+            case SEASON:
+            case PLAYLIST:
+            case MUSIC_ALBUM:
+            case MUSIC_ARTIST:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     private void togglePlayed(LifecycleOwner lifecycleOwner, UUID itemId, boolean played) {
 

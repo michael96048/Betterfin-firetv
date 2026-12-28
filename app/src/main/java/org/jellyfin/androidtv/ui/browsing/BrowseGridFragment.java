@@ -911,6 +911,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
         CoroutineUtils.readCustomMessagesOnLifecycle(getLifecycle(), customMessageRepository.getValue(), message -> {
             if (message.equals(CustomMessage.RefreshCurrentItem.INSTANCE)) refreshCurrentItem();
+            if (message.equals(CustomMessage.RefreshHomeRows.INSTANCE)) refreshCurrentItem();
             return null;
         });
     }

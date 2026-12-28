@@ -188,6 +188,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
     }
 
+    public void setSubtitleOffset(float offset) {
+        if (hasInitializedVideoManager()) {
+            mVideoManager.setSubtitleOffset(offset);
+        }
+    }
+
     public BaseItemDto getCurrentlyPlayingItem() {
         return mItems.size() > mCurrentIndex ? mItems.get(mCurrentIndex) : null;
     }
