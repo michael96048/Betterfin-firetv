@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.settings.screen
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
@@ -37,18 +39,26 @@ fun SettingsBetterfinScreen() {
 	val trialRepository = koinInject<TrialRepository>()
 	val whoWatchingStore = koinInject<WhoWatchingStore>()
 	val userRepository = koinInject<UserRepository>()
+	val currentUser by userRepository.currentUser.collectAsState()
 	val scope = rememberCoroutineScope()
-	var trialCaption by remember { mutableStateOf("") }
+	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
 	var pin by remember { mutableStateOf("") }
 	var code by remember { mutableStateOf("") }
 
 	LaunchedEffect(Unit) {
-		trialCaption = when (val access = trialRepository.refreshStatus()) {
-			TrialAccess.Unlocked -> context.getString(R.string.lbl_betterfin_unlocked)
-			is TrialAccess.Active -> context.getString(R.string.lbl_free_trial_remaining, access.daysRemaining)
-			TrialAccess.Expired -> context.getString(R.string.lbl_trial_expired)
-		}
+		trialAccess = trialRepository.refreshStatus()
+	}
+
+	val trialCaption = when (val access = trialAccess) {
+		TrialAccess.Unlocked -> stringResource(R.string.lbl_betterfin_unlocked)
+		is TrialAccess.Active -> pluralStringResource(
+			R.plurals.lbl_free_trial_remaining,
+			access.daysRemaining,
+			access.daysRemaining,
+		)
+		TrialAccess.Expired -> stringResource(R.string.lbl_trial_expired)
+		null -> ""
 	}
 
 	SettingsColumn {
@@ -96,7 +106,7 @@ fun SettingsBetterfinScreen() {
 			ListButton(
 				headingContent = { Text(stringResource(R.string.lbl_set_profile_pin)) },
 				onClick = {
-					val userId = userRepository.currentUser.value?.id?.toString() ?: return@ListButton
+					val userId = currentUser?.id?.toString() ?: return@ListButton
 					if (!ProfilePinHasher.isValidPin(pin)) {
 						Toast.makeText(context, R.string.msg_pin_must_be_4_digits, Toast.LENGTH_LONG).show()
 						return@ListButton
@@ -111,7 +121,7 @@ fun SettingsBetterfinScreen() {
 			ListButton(
 				headingContent = { Text(stringResource(R.string.lbl_clear_profile_pin)) },
 				onClick = {
-					val userId = userRepository.currentUser.value?.id?.toString() ?: return@ListButton
+					val userId = currentUser?.id?.toString() ?: return@ListButton
 					whoWatchingStore.setPin(userId, null)
 					Toast.makeText(context, R.string.msg_pin_cleared, Toast.LENGTH_LONG).show()
 				},

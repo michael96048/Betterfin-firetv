@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.settings.screen.home
 
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +25,8 @@ import org.koin.compose.koinInject
 fun SettingsCustomizeHomeRowsScreen() {
 	val userRepository = koinInject<UserRepository>()
 	val store = koinInject<HomeRowPreferencesStore>()
-	val userId = userRepository.currentUser.value?.id?.toString().orEmpty()
+	val currentUser by userRepository.currentUser.collectAsState()
+	val userId = currentUser?.id?.toString().orEmpty()
 	var rows by remember { mutableStateOf(store.load(userId)) }
 	var selectedId by remember { mutableStateOf(rows.firstOrNull()?.id) }
 

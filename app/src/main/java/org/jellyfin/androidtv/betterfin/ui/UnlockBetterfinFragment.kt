@@ -54,6 +54,7 @@ fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 	val trialRepository = koinInject<TrialRepository>()
 	val scope = rememberCoroutineScope()
 	val context = LocalContext.current
+	val unlockFailed = stringResource(R.string.msg_unlock_failed)
 	var code by remember { mutableStateOf("") }
 	var busy by remember { mutableStateOf(false) }
 
@@ -84,7 +85,7 @@ fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 					} else {
 						Toast.makeText(
 							context,
-							result.message ?: context.getString(R.string.msg_unlock_failed),
+							result.message ?: unlockFailed,
 							Toast.LENGTH_LONG,
 						).show()
 					}

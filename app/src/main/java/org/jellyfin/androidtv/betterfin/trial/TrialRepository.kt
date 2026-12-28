@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.betterfin.trial
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
 import androidx.core.content.edit
@@ -13,7 +14,9 @@ class TrialRepository(
 ) {
 	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+	@SuppressLint("HardwareIds")
 	fun deviceHash(): String {
+		// Only the one-way SHA-256 hash is sent; the raw ANDROID_ID never leaves the device.
 		val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID).orEmpty()
 		return DeviceHash.sha256(androidId)
 	}
