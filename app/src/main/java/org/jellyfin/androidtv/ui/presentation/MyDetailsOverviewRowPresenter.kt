@@ -23,6 +23,14 @@ class MyDetailsOverviewRowPresenter(
 
 			InfoLayoutHelper.addInfoRow(view.context, row.item, row.item.mediaSources?.getOrNull(row.selectedMediaSourceIndex), binding.fdMainInfoRow, false)
 			binding.fdGenreRow.text = row.item.genres?.joinToString(" / ")
+			val lowQuality = row.item.type == BaseItemKind.MOVIE &&
+				org.jellyfin.androidtv.betterfin.quality.LowQualityDetector.isLowQualityCamMovie(row.item)
+			binding.fdLowQualityBanner.isVisible = lowQuality
+			binding.fdLowQualityBanner.text = if (lowQuality) {
+				view.context.getString(org.jellyfin.androidtv.R.string.msg_low_quality_cam)
+			} else {
+				null
+			}
 
 			binding.infoTitle1.text = row.infoItem1?.label
 			binding.infoValue1.text = row.infoItem1?.value

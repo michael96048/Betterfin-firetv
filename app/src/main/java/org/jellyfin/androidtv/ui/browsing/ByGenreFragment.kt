@@ -5,6 +5,7 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.genresApi
+import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ItemSortBy
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
@@ -25,16 +26,39 @@ class ByGenreFragment : BrowseFolderFragment() {
 			).content
 		}
 
-		for (genre in genresResponse.items) {
+		val genreNames = genresResponse.items.mapNotNull { it.name }
+		val hasAnimeItems = withContext(Dispatchers.IO) {
+			val animeByGenre = apiClient.itemsApi.getItems(
+				parentId = folder?.id,
+				includeItemTypes = includeType?.let(BaseItemKind::fromNameOrNull)?.let(::setOf),
+				genres = setOf("Anime"),
+				recursive = true,
+				limit = 1,
+				fields = setOf(org.jellyfin.sdk.model.api.ItemFields.GENRES, org.jellyfin.sdk.model.api.ItemFields.TAGS),
+			).content.items
+			val animeByTag = apiClient.itemsApi.getItems(
+				parentId = folder?.id,
+				includeItemTypes = includeType?.let(BaseItemKind::fromNameOrNull)?.let(::setOf),
+				tags = setOf("anime"),
+				recursive = true,
+				limit = 1,
+				fields = setOf(org.jellyfin.sdk.model.api.ItemFields.GENRES, org.jellyfin.sdk.model.api.ItemFields.TAGS),
+			).content.items
+			(animeByGenre + animeByTag).any {
+				org.jellyfin.androidtv.betterfin.genre.GenreFilter.isAnime(it.genres, it.tags)
+			}
+		}
+
+		for (genreName in org.jellyfin.androidtv.betterfin.genre.GenreFilter.ensureAnimeOption(genreNames, hasAnimeItems)) {
 			val itemsRequest = GetItemsRequest(
 				parentId = folder?.id,
 				sortBy = setOf(ItemSortBy.SORT_NAME),
 				includeItemTypes = includeType?.let(BaseItemKind::fromNameOrNull)?.let(::setOf),
-				genres = setOf(genre.name.orEmpty()),
+				genres = setOf(genreName),
 				recursive = true,
-				fields = ItemRepository.itemFields,
+				fields = ItemRepository.itemFields + setOf(org.jellyfin.sdk.model.api.ItemFields.TAGS),
 			)
-			rows.add(BrowseRowDef(genre.name, itemsRequest, 40))
+			rows.add(BrowseRowDef(genreName, itemsRequest, 40))
 		}
 
 		rowLoader.loadRows(rows)

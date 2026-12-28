@@ -573,12 +573,7 @@ fun ItemRowAdapter.retrieveItems(
 	ProcessLifecycleOwner.get().lifecycleScope.launch {
 		runCatching {
 			val response = withContext(Dispatchers.IO) {
-				api.itemsApi.getItems(
-					query.copy(
-						startIndex = startIndex,
-						limit = batchSize,
-					)
-				).content
+				org.jellyfin.androidtv.betterfin.genre.GenreItemLoader.load(api, query, startIndex, batchSize)
 			}
 
 			totalItems = response.totalRecordCount

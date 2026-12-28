@@ -80,10 +80,21 @@
             android:id="@+id/fdGenreRow"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintBottom_toTopOf="@id/guide_top"
+            app:layout_constraintBottom_toTopOf="@id/fdLowQualityBanner"
             app:layout_constraintEnd_toEndOf="@id/guide_right_end"
             app:layout_constraintStart_toStartOf="@id/guide_main_start"
             tools:text="fdGenreRow" />
+
+        <TextView
+            android:id="@+id/fdLowQualityBanner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFC107"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/guide_top"
+            app:layout_constraintEnd_toEndOf="@id/guide_right_end"
+            app:layout_constraintStart_toStartOf="@id/guide_main_start"
+            tools:text="Low Quality (CAM) Release" />
 
         <!-- Left -->
 

@@ -33,6 +33,7 @@ class RecommendationRepository(
 	private val api: ApiClient,
 	private val sessionRepository: SessionRepository,
 	private val cache: RecommendationCacheRepository,
+	private val qualityUpgradeWatchRepository: org.jellyfin.androidtv.betterfin.quality.QualityUpgradeWatchRepository,
 ) {
 	private val recommendationFields = ItemRepository.browseFields + setOf(
 		ItemFields.PRIMARY_IMAGE_ASPECT_RATIO,
@@ -41,6 +42,37 @@ class RecommendationRepository(
 	fun loadCachedRecommendations(): List<RecommendedItem> {
 		val session = sessionRepository.currentSession.value ?: return emptyList()
 		return cache.load(session.serverId.toString(), session.userId.toString())
+	}
+
+	suspend fun applyQualityUpgradePins(items: List<RecommendedItem>): List<RecommendedItem> {
+		val watchIds = qualityUpgradeWatchRepository.watchedIds()
+		if (watchIds.isEmpty()) return items
+		val fetched = runCatching {
+			withContext(Dispatchers.IO) {
+				api.itemsApi.getItems(
+					ids = watchIds.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() },
+					fields = setOf(ItemFields.MEDIA_SOURCES, ItemFields.MEDIA_STREAMS, ItemFields.PATH),
+					enableTotalRecordCount = false,
+				).content.items
+			}
+		}.getOrDefault(emptyList())
+
+		val upgraded = mutableListOf<RecommendedItem>()
+		for (item in fetched) {
+			val id = item.id.toString()
+			if (item.userData?.played == true) {
+				qualityUpgradeWatchRepository.remove(id)
+				continue
+			}
+			if (!org.jellyfin.androidtv.betterfin.quality.LowQualityDetector.isLowQualityCamMovie(item)) {
+				upgraded += RecommendedItem(item, "Full quality now available")
+			}
+		}
+		return org.jellyfin.androidtv.betterfin.quality.QualityUpgradePinning.prependUpgraded(
+			recommendations = items,
+			upgraded = upgraded,
+			idOf = { it.item.id.toString() },
+		)
 	}
 
 	suspend fun loadRecommendations(): List<RecommendedItem> {

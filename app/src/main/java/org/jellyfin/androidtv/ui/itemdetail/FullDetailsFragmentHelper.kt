@@ -176,6 +176,26 @@ fun FullDetailsFragment.togglePlayed() {
 	}
 }
 
+fun FullDetailsFragment.maybeShowLowQualityPrompt(item: BaseItemDto) {
+	if (!org.jellyfin.androidtv.betterfin.quality.LowQualityDetector.isLowQualityCamMovie(item)) return
+	if (lowQualityPromptItemId == item.id.toString()) return
+	lowQualityPromptItemId = item.id.toString()
+	val watchRepository by inject<org.jellyfin.androidtv.betterfin.quality.QualityUpgradeWatchRepository>()
+	val alreadyWatching = watchRepository.isWatching(item.id.toString())
+	AlertDialog.Builder(requireContext())
+		.setTitle(R.string.msg_low_quality_cam)
+		.setMessage(
+			if (alreadyWatching) getString(R.string.msg_low_quality_already_watching)
+			else getString(R.string.msg_low_quality_prompt)
+		)
+		.setPositiveButton(R.string.lbl_watch_now) { _, _ -> play(item, 0, false) }
+		.setNegativeButton(R.string.lbl_remind_full_quality) { _, _ ->
+			watchRepository.watch(item.id.toString())
+			Toast.makeText(requireContext(), R.string.msg_low_quality_reminder_saved, Toast.LENGTH_LONG).show()
+		}
+		.show()
+}
+
 fun FullDetailsFragment.showParentsGuide() {
 	val guide = org.jellyfin.androidtv.betterfin.parents.ParentsGuide.build(mBaseItem)
 	val message = buildString {

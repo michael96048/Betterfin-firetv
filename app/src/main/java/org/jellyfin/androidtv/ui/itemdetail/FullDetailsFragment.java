@@ -503,6 +503,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 );
             }
             new BuildDorTask().execute(item);
+            FullDetailsFragmentHelperKt.maybeShowLowQualityPrompt(this, mBaseItem);
         }
     }
 
@@ -765,6 +766,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     TextUnderButton playButton = null;
     TextUnderButton trailerButton = null;
     TextUnderButton parentsGuideButton = null;
+    String lowQualityPromptItemId = null;
 
     private void addButtons(int buttonSize) {
         BaseItemDto baseItem = mBaseItem;

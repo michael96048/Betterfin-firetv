@@ -43,15 +43,17 @@ class HomeFragmentRecommendedRow(
 				)
 			}
 
-			val cached = withContext(Dispatchers.IO) { recommendations.loadCachedRecommendations() }
+			val cached = withContext(Dispatchers.IO) {
+				recommendations.applyQualityUpgradePins(recommendations.loadCachedRecommendations())
+			}
 			if (cached.isNotEmpty()) show(cached)
 
 			var latest = cached
 			withContext(Dispatchers.IO) {
 				recommendations.loadRecommendationsProgressively { result ->
-					latest = result.items
+					latest = recommendations.applyQualityUpgradePins(result.items)
 					withContext(Dispatchers.Main) {
-						if (result.items.isNotEmpty()) show(result.items)
+						if (latest.isNotEmpty()) show(latest)
 					}
 				}
 			}

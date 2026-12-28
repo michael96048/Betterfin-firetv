@@ -173,6 +173,12 @@
     <string name="lbl_parents_guide_imdb">Full scene-by-scene guide:</string>
     <string name="lbl_open_in_browser">Open in Browser</string>
     <string name="msg_no_browser_handler">No browser is available to open this link.</string>
+    <string name="msg_low_quality_cam">Low Quality (CAM) Release — Full quality not yet available</string>
+    <string name="msg_low_quality_prompt">This copy looks like a CAM or other low-quality release. Watch it now, or get a reminder in Recommended For You when a full-quality version is available.</string>
+    <string name="msg_low_quality_already_watching">This movie is already on your full-quality reminder list.</string>
+    <string name="lbl_watch_now">Watch Now</string>
+    <string name="lbl_remind_full_quality">Remind When Full Quality</string>
+    <string name="msg_low_quality_reminder_saved">Saved. This movie will be added to Recommended For You when full quality is available.</string>
     <string name="lbl_no">No</string>
     <string name="lbl_yes">Yes</string>
     <string name="lbl_enter_server_address">Enter server address</string>
