@@ -12,6 +12,8 @@ import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.databinding.ItemRowBinding;
 import org.jellyfin.androidtv.util.TimeUtils;
@@ -138,7 +140,7 @@ public class ItemRowView extends FrameLayout {
         }
     }
 
-    public void setPlaylistOptionsVisible(boolean visible, OnClickListener listener) {
+    public void setPlaylistOptionsVisible(boolean visible, @Nullable OnClickListener listener) {
         if (mPlaylistOptions == null) return;
         mPlaylistOptions.setVisibility(visible ? VISIBLE : GONE);
         mPlaylistOptions.setOnClickListener(visible ? listener : null);

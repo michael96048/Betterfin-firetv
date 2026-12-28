@@ -43,7 +43,6 @@
     <string name="lbl_shuffle_shows">Shuffle Shows</string>
     <string name="lbl_shuffle_shows_description">Random episodes with equal odds per show. Skips Specials and recently played episodes.</string>
     <string name="lbl_add_show_to_playlist">Add Show to Playlist</string>
-    <string name="lbl_remove_show_from_playlist">Remove Show From Playlist</string>
     <string name="lbl_remove_from_playlist">Remove from Playlist</string>
     <string name="lbl_playlist_item_options">Playlist item options</string>
     <string name="lbl_new_playlist">New Playlist</string>
