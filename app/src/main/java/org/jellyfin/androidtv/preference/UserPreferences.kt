@@ -300,6 +300,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 			key = "media_segment_actions",
 			defaultValue = mapOf(
 				MediaSegmentType.INTRO to MediaSegmentAction.ASK_TO_SKIP,
+				MediaSegmentType.RECAP to MediaSegmentAction.ASK_TO_SKIP,
 				MediaSegmentType.OUTRO to MediaSegmentAction.ASK_TO_SKIP,
 			).toMediaSegmentActionsString()
 		)

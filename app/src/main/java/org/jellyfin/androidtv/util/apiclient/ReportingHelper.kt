@@ -5,6 +5,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleHistoryStore
+import org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession
 import org.jellyfin.androidtv.data.compat.StreamInfo
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.ui.playback.PlaybackController
@@ -23,6 +25,7 @@ import java.time.Instant
 class ReportingHelper(
 	private val dataRefreshService: DataRefreshService,
 	private val api: ApiClient,
+	private val showShuffleHistoryStore: ShowShuffleHistoryStore,
 ) {
 	fun reportStart(
 		lifecycleOwner: LifecycleOwner,
@@ -47,6 +50,11 @@ class ReportingHelper(
 			playbackOrder = PlaybackOrder.DEFAULT,
 			mediaSourceId = streamInfo.mediaSourceId,
 		)
+
+		if (ShowShuffleSession.isActive()) {
+			showShuffleHistoryStore.markShuffled(item.id.toString())
+			return
+		}
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback started at $position")
@@ -80,6 +88,8 @@ class ReportingHelper(
 			mediaSourceId = streamInfo.mediaSourceId,
 		)
 
+		if (ShowShuffleSession.isActive()) return
+
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.d("Reporting ${item.name} playback progress at $position")
 			runCatching {
@@ -97,6 +107,8 @@ class ReportingHelper(
 			playSessionId = streamInfo.playSessionId,
 			failed = false,
 		)
+
+		if (ShowShuffleSession.isActive()) return
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback stopped at $position")

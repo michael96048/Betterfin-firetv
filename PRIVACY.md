@@ -21,6 +21,12 @@ Show-shuffle playlist membership (which TV series belong to a playlist) is store
 
 If crash reporting is enabled in Settings, crash reports are sent only to the Jellyfin server you configured. Those reports are not sent to the Betterfin developers or to any third-party analytics service.
 
+## Optional feedback and unlock verification
+
+If you choose **Report a Problem / Suggest a Feature**, Betterfin sends only the message you type or dictate, the selected report type, and the platform name `firetv`. You may optionally attach non-personal diagnostics: app version, OS version, device model, and an error code. No personal information, server details, or watch history will ever be transmitted.
+
+Betterfin may also send a one-way anonymous SHA-256 device hash to verify a 7-day free trial or redeem a single-use unlock code. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload.
+
 ## Your Jellyfin server
 
 Your Jellyfin server administrator controls how that server stores accounts, library metadata, and playback activity. Review the privacy practices of the server you connect to.

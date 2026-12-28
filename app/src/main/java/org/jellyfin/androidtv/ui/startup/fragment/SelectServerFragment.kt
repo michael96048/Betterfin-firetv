@@ -200,7 +200,7 @@ class SelectServerFragment : Fragment() {
 
 		// App info
 		@Suppress("SetTextI18n")
-		binding.appVersion.text = "Betterfin ${BuildConfig.VERSION_NAME}"
+		binding.appVersion.text = "Betterfin v${BuildConfig.VERSION_NAME}"
 
 		// Set focus to fragment
 		binding.root.requestFocus()

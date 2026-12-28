@@ -1,0 +1,136 @@
+package org.jellyfin.androidtv.ui.settings.screen
+
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.auth.repository.UserRepository
+import org.jellyfin.androidtv.betterfin.profile.ProfilePinHasher
+import org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore
+import org.jellyfin.androidtv.betterfin.trial.TrialAccess
+import org.jellyfin.androidtv.betterfin.trial.TrialRepository
+import org.jellyfin.androidtv.betterfin.trial.UnlockCode
+import org.jellyfin.androidtv.ui.base.Text
+import org.jellyfin.androidtv.ui.base.form.Checkbox
+import org.jellyfin.androidtv.ui.base.list.ListButton
+import org.jellyfin.androidtv.ui.base.list.ListSection
+import org.jellyfin.androidtv.ui.navigation.LocalRouter
+import org.jellyfin.androidtv.ui.navigation.focus.focusKey
+import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
+import org.jellyfin.androidtv.ui.settings.Routes
+import org.jellyfin.androidtv.ui.settings.composable.SettingsColumn
+import org.koin.compose.koinInject
+
+@Composable
+fun SettingsBetterfinScreen() {
+	val router = LocalRouter.current
+	val context = LocalContext.current
+	val trialRepository = koinInject<TrialRepository>()
+	val whoWatchingStore = koinInject<WhoWatchingStore>()
+	val userRepository = koinInject<UserRepository>()
+	val scope = rememberCoroutineScope()
+	var trialCaption by remember { mutableStateOf("") }
+	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
+	var pin by remember { mutableStateOf("") }
+	var code by remember { mutableStateOf("") }
+
+	LaunchedEffect(Unit) {
+		trialCaption = when (val access = trialRepository.refreshStatus()) {
+			TrialAccess.Unlocked -> context.getString(R.string.lbl_betterfin_unlocked)
+			is TrialAccess.Active -> context.getString(R.string.lbl_free_trial_remaining, access.daysRemaining)
+			TrialAccess.Expired -> context.getString(R.string.lbl_trial_expired)
+		}
+	}
+
+	SettingsColumn {
+		item {
+			ListSection(
+				overlineContent = { Text(stringResource(R.string.app_name).uppercase()) },
+				headingContent = { Text(stringResource(R.string.lbl_betterfin)) },
+				captionContent = { Text(trialCaption) },
+			)
+		}
+		item {
+			SearchTextInput(query = code, onQueryChange = { code = UnlockCode.normalize(it) }, onQuerySubmit = {})
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_redeem_unlock_code)) },
+				onClick = {
+					scope.launch {
+						val result = trialRepository.redeem(code)
+						Toast.makeText(
+							context,
+							if (result.ok && result.status == "unlocked") R.string.msg_unlock_success else R.string.msg_unlock_failed,
+							Toast.LENGTH_LONG,
+						).show()
+					}
+				},
+				modifier = Modifier.focusKey("redeem_code"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_who_watching_on_launch)) },
+				trailingContent = { Checkbox(checked = whoWatchingEnabled) },
+				onClick = {
+					whoWatchingEnabled = !whoWatchingEnabled
+					whoWatchingStore.setEnabled(whoWatchingEnabled)
+				},
+				modifier = Modifier.focusKey("who_watching_toggle"),
+			)
+		}
+		item {
+			SearchTextInput(query = pin, onQueryChange = { if (it.length <= 4) pin = it.filter(Char::isDigit) }, onQuerySubmit = {})
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_set_profile_pin)) },
+				onClick = {
+					val userId = userRepository.currentUser.value?.id?.toString() ?: return@ListButton
+					if (!ProfilePinHasher.isValidPin(pin)) {
+						Toast.makeText(context, R.string.msg_pin_must_be_4_digits, Toast.LENGTH_LONG).show()
+						return@ListButton
+					}
+					whoWatchingStore.setPin(userId, pin)
+					Toast.makeText(context, R.string.msg_pin_saved, Toast.LENGTH_LONG).show()
+				},
+				modifier = Modifier.focusKey("set_pin"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_clear_profile_pin)) },
+				onClick = {
+					val userId = userRepository.currentUser.value?.id?.toString() ?: return@ListButton
+					whoWatchingStore.setPin(userId, null)
+					Toast.makeText(context, R.string.msg_pin_cleared, Toast.LENGTH_LONG).show()
+				},
+				modifier = Modifier.focusKey("clear_pin"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_customize_home_rows)) },
+				onClick = { router.push(Routes.CUSTOMIZE_HOME_ROWS) },
+				modifier = Modifier.focusKey(Routes.CUSTOMIZE_HOME_ROWS),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_report_problem)) },
+				onClick = { router.push(Routes.FEEDBACK) },
+				modifier = Modifier.focusKey(Routes.FEEDBACK),
+			)
+		}
+	}
+}

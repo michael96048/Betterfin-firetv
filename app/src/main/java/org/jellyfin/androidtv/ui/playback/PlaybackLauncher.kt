@@ -60,7 +60,11 @@ class PlaybackLauncher(
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,
 		skipJumpPrompt: Boolean = true,
+		isShowShuffle: Boolean = false,
 	) {
+		if (isShowShuffle) org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.begin()
+		else org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.end()
+		val position = if (isShowShuffle) 0 else position
 		val isAudio = items.any { it.mediaType == MediaType.AUDIO }
 
 		if (isAudio) {

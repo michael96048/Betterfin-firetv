@@ -2,6 +2,46 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name_release" translatable="false" tools:ignore="UnusedResources">Betterfin</string>
     <string name="app_name_debug" translatable="false" tools:ignore="UnusedResources">Betterfin Debug</string>
+    <string name="lbl_betterfin">Betterfin</string>
+    <string name="lbl_who_watching">Who\'s watching?</string>
+    <string name="lbl_add_profile">Add Profile / Sign In</string>
+    <string name="lbl_manage_profiles">Manage Profiles</string>
+    <string name="lbl_done">Done</string>
+    <string name="lbl_remove_from_who_watching">Remove %1$s from Who\'s watching</string>
+    <string name="lbl_enter_profile_pin">Enter PIN for %1$s</string>
+    <string name="lbl_unlock">Unlock</string>
+    <string name="msg_incorrect_pin">Incorrect PIN.</string>
+    <string name="lbl_unlock_betterfin">Unlock Betterfin</string>
+    <string name="msg_unlock_code_hint">Enter your unlock code (BF-XXXX-XXXX).</string>
+    <string name="lbl_redeem_unlock_code">Redeem Unlock Code</string>
+    <string name="msg_unlock_success">Betterfin is unlocked.</string>
+    <string name="msg_unlock_failed">Unable to redeem that unlock code.</string>
+    <string name="msg_amazon_purchase_coming">A one-time Amazon Appstore purchase is coming in v1.0.0.</string>
+    <string name="lbl_betterfin_unlocked">Betterfin is unlocked.</string>
+    <string name="lbl_free_trial_remaining">Free Trial: %1$d days remaining</string>
+    <string name="lbl_trial_expired">Your free trial has ended.</string>
+    <string name="lbl_who_watching_on_launch">Show Who\'s watching on launch</string>
+    <string name="lbl_set_profile_pin">Set 4-digit profile PIN</string>
+    <string name="lbl_clear_profile_pin">Clear profile PIN</string>
+    <string name="msg_pin_must_be_4_digits">PIN must be 4 digits.</string>
+    <string name="msg_pin_saved">Profile PIN saved on this device.</string>
+    <string name="msg_pin_cleared">Profile PIN cleared.</string>
+    <string name="lbl_customize_home_rows">Customize Home Rows</string>
+    <string name="lbl_shown">Shown</string>
+    <string name="lbl_move_up">Move Up</string>
+    <string name="lbl_move_down">Move Down</string>
+    <string name="lbl_report_problem">Report a Problem / Suggest a Feature</string>
+    <string name="lbl_feedback_bug">Bug / Crash Report</string>
+    <string name="lbl_feedback_feature">Feature Suggestion</string>
+    <string name="lbl_voice_input">Voice input</string>
+    <string name="lbl_attach_diagnostics">Attach safe diagnostics</string>
+    <string name="msg_attach_diagnostics">Includes app version, OS version, device model, and error code only.</string>
+    <string name="lbl_send_feedback">Send</string>
+    <string name="msg_feedback_privacy_notice">No personal information, server details, or watch history will ever be transmitted.</string>
+    <string name="msg_feedback_sent">Thanks. Your message was sent.</string>
+    <string name="msg_feedback_failed">Unable to send your message right now.</string>
+    <string name="lbl_skip_intro">Skip Intro</string>
+    <string name="lbl_skip_recap">Skip Recap</string>
     <string name="video_error_unknown_error">Failed to load video</string>
     <string name="loading">Loading…</string>
     <string name="btn_cancel">Cancel</string>

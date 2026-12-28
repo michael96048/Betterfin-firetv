@@ -223,7 +223,17 @@ private fun PlaybackController.addSkipAction(mediaSegment: MediaSegmentDto) {
 private fun PlaybackController.addAskToSkipAction(mediaSegment: MediaSegmentDto) {
 	mVideoManager.mExoPlayer
 		.createMessage { _, _ ->
-			fragment?.askToSkip(mediaSegment.end)
+			val label = when (mediaSegment.type) {
+				org.jellyfin.sdk.model.api.MediaSegmentType.INTRO -> fragment?.getString(org.jellyfin.androidtv.R.string.lbl_skip_intro)
+				org.jellyfin.sdk.model.api.MediaSegmentType.RECAP -> fragment?.getString(org.jellyfin.androidtv.R.string.lbl_skip_recap)
+				org.jellyfin.sdk.model.api.MediaSegmentType.OUTRO -> fragment?.getString(org.jellyfin.androidtv.R.string.lbl_next_episode)
+				else -> fragment?.getString(org.jellyfin.androidtv.R.string.segment_action_skip)
+			}
+			fragment?.askToSkip(
+				mediaSegment.end,
+				label,
+				mediaSegment.type == org.jellyfin.sdk.model.api.MediaSegmentType.OUTRO,
+			)
 		}
 		// Segments at position 0 will never be hit by ExoPlayer so we need to add a minimum value
 		.setPosition(mediaSegment.start.inWholeMilliseconds.coerceAtLeast(1))

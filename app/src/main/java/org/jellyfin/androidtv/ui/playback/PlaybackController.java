@@ -910,6 +910,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mFragment.closePlayer();
         }
         stop();
+        org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.end();
         org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class).onPlaybackEnded();
         if (mVideoManager != null)
             mVideoManager.destroy();
@@ -944,7 +945,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             Timber.i("Moving to index: %d out of %d total items.", mCurrentIndex, mItems.size());
             spinnerOff = false;
-            play(0);
+            play(org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive() ? 0 : 0);
         }
     }
 

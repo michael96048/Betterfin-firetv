@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.betterfin.BetterfinConstants
 import org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences
+import org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleHistoryStore
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.exception.ApiClientException
@@ -24,6 +25,7 @@ import java.util.UUID
 class ShowPlaylistRepository(
 	private val api: ApiClient,
 	private val displayPreferences: BetterfinDisplayPreferences,
+	private val shuffleHistoryStore: ShowShuffleHistoryStore,
 ) {
 	suspend fun getSeriesIds(playlistId: UUID): List<String> {
 		val serverIds = displayPreferences.readShowPlaylistIds(playlistId.toString())
@@ -239,6 +241,6 @@ class ShowPlaylistRepository(
 		id = id.toString(),
 		seriesId = seriesId?.toString().orEmpty(),
 		seasonNumber = parentIndexNumber,
-		lastPlayedEpochSeconds = userData?.lastPlayedDate?.atZone(java.time.ZoneOffset.UTC)?.toEpochSecond() ?: 0L,
+		lastPlayedEpochSeconds = shuffleHistoryStore.lastShuffledEpochSeconds(id.toString()),
 	)
 }

@@ -150,7 +150,12 @@ val appModule = module {
 	single<NavigationRepository> { NavigationRepositoryImpl(Destinations.home) }
 	single<SearchRepository> { SearchRepositoryImpl(get()) }
 	single { org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences(get()) }
-	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleHistoryStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.api.BetterfinApiClient() }
+	single { org.jellyfin.androidtv.betterfin.trial.TrialRepository(androidContext(), get()) }
+	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
 	single {
 		org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository(
@@ -186,7 +191,7 @@ val appModule = module {
 	single { MarkdownRenderer(get()) }
 	single { ItemLauncher() }
 	single { KeyProcessor() }
-	single { ReportingHelper(get(), get()) }
+	single { ReportingHelper(get(), get(), get()) }
 	single<PlaybackHelper> { SdkPlaybackHelper(get(), get(), get(), get()) }
 
 	factory { (context: Context) -> SearchFragmentDelegate(context, get(), get()) }

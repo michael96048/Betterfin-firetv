@@ -177,7 +177,7 @@ object BetterfinActions {
 				Toast.makeText(context, R.string.msg_show_shuffle_empty, Toast.LENGTH_LONG).show()
 				return@launch
 			}
-			launcher.launchInternal(context, queue, 0, false, 0, false, skipJumpPrompt = true)
+			launcher.launchInternal(context, queue, 0, false, 0, false, skipJumpPrompt = true, isShowShuffle = true)
 		}
 	}
 
