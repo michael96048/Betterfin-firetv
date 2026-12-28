@@ -105,6 +105,7 @@ object Routes {
 	const val PLAYBACK_ADVANCED = "/playback/advanced"
 	const val PLAYBACK_RESUME_SUBTRACT_DURATION = "/playback/resume-subtract-duration"
 	const val PLAYBACK_MAX_BITRATE = "/playback/max-bitrate"
+	const val PLAYBACK_AUTO_QUALITY_SCOPE = "/playback/auto-quality-scope"
 	const val PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR = "/playback/refresh-rate-switching-behavior"
 	const val PLAYBACK_ZOOM_MODE = "/playback/zoom-mode"
 	const val PLAYBACK_BUFFER_LENGTH = "/playback/buffer-length"
@@ -118,6 +119,9 @@ object Routes {
 	const val TELEMETRY = "/telemetry"
 	const val DEVELOPER = "/developer"
 	const val ABOUT = "/about"
+	const val FEEDBACK = "/feedback"
+	const val CUSTOMIZE_HOME_ROWS = "/home/customize-rows"
+	const val BETTERFIN = "/betterfin"
 	const val LICENSES = "/licenses"
 	const val LICENSE = "/license/{artifactId}"
 }
@@ -262,6 +266,9 @@ val routes = mapOf<String, RouteComposable>(
 	Routes.PLAYBACK_MAX_BITRATE to {
 		SettingsPlaybackMaxBitrateScreen()
 	},
+	Routes.PLAYBACK_AUTO_QUALITY_SCOPE to {
+		org.jellyfin.androidtv.ui.settings.screen.playback.SettingsPlaybackAutoQualityScopeScreen()
+	},
 	Routes.PLAYBACK_REFRESH_RATE_SWITCHING_BEHAVIOR to {
 		SettingsPlaybackRefreshRateSwitchingBehaviorScreen()
 	},
@@ -301,6 +308,15 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.DEVELOPER to {
 		SettingsDeveloperScreen()
+	},
+	Routes.FEEDBACK to {
+		org.jellyfin.androidtv.ui.settings.screen.SettingsFeedbackScreen()
+	},
+	Routes.CUSTOMIZE_HOME_ROWS to {
+		org.jellyfin.androidtv.ui.settings.screen.home.SettingsCustomizeHomeRowsScreen()
+	},
+	Routes.BETTERFIN to {
+		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinScreen()
 	},
 	Routes.ABOUT to { context ->
 		SettingsAboutScreen(context.parameters["fromLogin"] == "true")

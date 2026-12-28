@@ -1,77 +1,49 @@
-<h1 align="center">Jellyfin for Android TV</h1>
-<h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
+<h1 align="center">Betterfin for Fire TV</h1>
+<p align="center">A polished, independent Amazon Fire TV, Fire Stick, Android TV, and Google TV streaming app for self-hosted media servers compatible with Jellyfin.</p>
+<p align="center">Current version: <strong>v0.1.0-beta.7</strong></p>
 
----
+Betterfin for Fire TV is a living-room client for libraries you already host. Connect the app to your own media server, browse movies and TV, and play them with Betterfin’s watch-state, playlist, and home-screen tools.
 
-<p align="center">
-<img alt="Logo banner" src="https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/branding/SVG/banner-logo-solid.svg?sanitize=true"/>
-<br/><br/>
-<a href="https://github.com/jellyfin/jellyfin-androidtv">
-<img alt="GPL 2.0 License" src="https://img.shields.io/github/license/jellyfin/jellyfin-androidtv.svg"/>
-</a>
-<a href="https://github.com/jellyfin/jellyfin-androidtv/releases">
-<img alt="Current Release" src="https://img.shields.io/github/release/jellyfin/jellyfin-androidtv.svg"/>
-</a>
-<a href="https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv/">
-<img alt="Translation Status" src="https://translate.jellyfin.org/widgets/jellyfin-android/-/jellyfin-androidtv/svg-badge.svg"/>
-</a>
-<br/>
-<a href="https://opencollective.com/jellyfin">
-<img alt="Donate" src="https://img.shields.io/opencollective/all/jellyfin.svg?label=backers"/>
-</a>
-<a href="https://features.jellyfin.org">
-<img alt="Feature Requests" src="https://img.shields.io/badge/fider-vote%20on%20features-success.svg"/>
-</a>
-<a href="https://matrix.to/#/+jellyfin:matrix.org">
-<img alt="Chat on Matrix" src="https://img.shields.io/matrix/jellyfin:matrix.org.svg?logo=matrix"/>
-</a>
-<br/>
-<a href="https://play.google.com/store/apps/details?id=org.jellyfin.androidtv">
-<img width="153" alt="Jellyfin on Google Play" src="https://jellyfin.org/images/store-icons/google-play.png"/>
-</a>
-<a href="https://www.amazon.com/gp/aw/d/B07TX7Z725">
-<img width="153" alt="Jellyfin on Amazon Appstore" src="https://jellyfin.org/images/store-icons/amazon.png"/>
-</a>
-<a href="https://f-droid.org/en/packages/org.jellyfin.androidtv/">
-<img width="153" alt="Jellyfin on F-Droid" src="https://jellyfin.org/images/store-icons/fdroid.png"/>
-</a>
-<br/>
-<a href="https://repo.jellyfin.org/releases/client/androidtv/">Download archive</a>
-</p>
+The application id is `org.betterfin.androidtv`, so Betterfin installs alongside other clients on the same device.
 
-Jellyfin for Android TV is a Jellyfin client for Android TV, Nvidia Shield, and Amazon Fire TV devices. We welcome all contributions and pull
-requests! If you have a larger feature in mind please open an issue so we can discuss the implementation before you start. 
+## Features
+
+- **Show-Shuffle playlists:** add TV series without expanding every episode, then shuffle-play with equal odds per show. Playback skips Season 0, applies a 30-day recently-played cooldown, and keeps its own watch state so regular Continue Watching stays untouched. Show membership syncs across Betterfin clients, including Roku.
+- **Smart Continue Watching and Next Up:** remove items without marking them watched. Jumping forward or backward by two or more episodes prompts you to move the watch point and can mark prior episodes played.
+- **Series Rewatch Reset:** mark a series unwatched and clear resume progress from series Options.
+- **Who's watching?:** a per-device profile switcher with optional 4-digit PINs, plus customizable Home rows for each signed-in user.
+- **Recommended For You:** a per-user Home row built from stock server recommendation and similar-item endpoints. No custom server plugin is required.
+- **Forgiving Movies and TV search:** typo- and punctuation-tolerant matching, including multi-word mixed-case titles. Fire TV Select opens the on-screen keyboard.
+- **Separate Anime and Animation genre filters:** Anime is its own filter. Animation excludes Anime titles unless Anime is also selected.
+- **Skip Intro and Credits:** playback uses the server Media Segments API to offer Skip Intro, Skip Recap, and Next Episode.
+- **Session-only Auto Quality:** steps the current playback session down the bandwidth ladder when the connection stalls, and can be toggled without changing the saved bitrate.
+- **Movie and TV details:** Trailer playback, Parents Guide, Rotten Tomatoes critic scores, and CAM/low-quality warnings with **Remind When Full Quality** upgrade reminders in Recommended For You.
+- **In-app Feedback:** send a problem report or feature idea. No personal information, server details, or watch history is transmitted.
+- **7-day free trial:** Friends & Family unlock codes can unlock Betterfin after the trial.
+
+## Privacy and Terms
+
+Betterfin ships with no personal server URL, credentials, or telemetry. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
 
 ## Building
 
-The app uses Gradle and requires the Android SDK. We recommend using Android Studio, which includes all required dependencies, for
-development and building. For manual building without Android Studio make sure a compatible JDK and Android SDK are installed and in your
-PATH, then use the Gradle wrapper (`./gradlew`) to build the project with the `assembleDebug` Gradle task to generate an apk file:
+Install JDK 21 and the Android SDK, then:
 
 ```shell
-./gradlew assembleDebug
+./gradlew test assembleDebug assembleRelease
 ```
 
-The task will create an APK file in the `/app/build/outputs/apk/debug` directory. This APK file uses a different app-id from our stable
-builds and can be manually installed to your device.
+The debug APK is written to `app/build/outputs/apk/debug/`.
+The release APK is written to `app/build/outputs/apk/release/`.
 
-## Branching
+## Sideloading
 
-The `master` branch is the primary development branch and the target for all pull requests. It is **unstable** and may contain breaking
-changes or unresolved bugs. For production deployments and forks, always use the latest `release-x.y.z` branch. Do not base production work
-or long-lived forks on `master`.
+1. Enable developer options and ADB on the Fire TV, Fire Stick, Android TV, or Google TV device.
+2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.7-debug.apk`.
+3. Launch **Betterfin** and connect to your own media server.
 
-Release branches are created at the start of a beta cycle and are kept up to date with each published release. Maintainers will cherry-pick
-selected changes into release branches as needed for backports. These branches are reused for subsequent patch releases.
+## Attribution and disclaimer
 
-## Translating
+Betterfin is a GPL-2.0 fork of [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv). Upstream copyright remains with that project and its contributors. See [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
 
-Translations can be improved very easily from our [Weblate](https://translate.jellyfin.org/projects/jellyfin-android/jellyfin-androidtv)
-instance. Look through the following graphic to see if your native language could use some work! We cannot accept changes to translation
-files via pull requests.
-
-<p align="center">
-<a href="https://translate.jellyfin.org/engage/jellyfin-android/">
-<img alt="Detailed Translation Status" src="https://translate.jellyfin.org/widgets/jellyfin-android/-/jellyfin-androidtv/multi-auto.svg"/>
-</a>
-</p>
+Betterfin is an independent, unofficial third-party app. It is not affiliated with, endorsed by, or sponsored by the Jellyfin project. Jellyfin is used only to describe server compatibility. Each user connects to a media server they configure at runtime. This repository does not ship a server URL, credentials, or personal library data.

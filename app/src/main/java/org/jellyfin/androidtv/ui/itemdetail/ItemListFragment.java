@@ -275,6 +275,19 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 return true;
             }
         });
+        if (mBaseItem.getType() == BaseItemKind.PLAYLIST
+                && (row.getItem().getType() == BaseItemKind.SERIES || row.getItem().getType() == BaseItemKind.MOVIE)) {
+            MenuItem removeItem = menu.getMenu().add(0, 3, order++, R.string.lbl_remove_from_playlist);
+            removeItem.setOnMenuItemClickListener(item -> {
+                org.jellyfin.androidtv.betterfin.ui.BetterfinActions.removeFromPlaylist(
+                        ItemListFragment.this,
+                        mBaseItem.getId(),
+                        row.getItem(),
+                        () -> refreshPlaylistItems()
+                );
+                return true;
+            });
+        }
         if (row.getItem().getType() == BaseItemKind.AUDIO) {
             MenuItem queue = menu.getMenu().add(0, 2, order++, R.string.lbl_add_to_queue);
             queue.setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
@@ -307,7 +320,13 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         InfoLayoutHelper.addInfoRow(requireContext(), item, mainInfoRow, false);
         addGenres(mGenreRow);
         addButtons(BUTTON_SIZE);
-        mSummary.setText(mBaseItem.getOverview());
+        if (mBaseItem.getType() == BaseItemKind.PLAYLIST) {
+            String overview = mBaseItem.getOverview();
+            String shuffleHelp = getString(R.string.lbl_shuffle_shows_description);
+            mSummary.setText(overview == null || overview.isEmpty() ? shuffleHelp : overview + "\n\n" + shuffleHelp);
+        } else {
+            mSummary.setText(mBaseItem.getOverview());
+        }
 
         Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
         String primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(item, null, ImageHelper.MAX_PRIMARY_IMAGE_HEIGHT);
@@ -323,22 +342,33 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             // scale down the title so more will fit
             mTitle.setTextSize(32);
         }
+        mItemList.clear();
+        mItems = new ArrayList<>();
+        mCurrentRow = null;
+        boolean isPlaylist = mBaseItem.getType() == BaseItemKind.PLAYLIST;
+        int i = 0;
+        for (BaseItemDto item : items) {
+            mItemList.addItem(item, i++, isPlaylist && (item.getType() == BaseItemKind.SERIES || item.getType() == BaseItemKind.MOVIE), row -> {
+                showMenu(row, row.getItem().getType() != BaseItemKind.AUDIO);
+            });
+            mItems.add(item);
+        }
+        if (!items.isEmpty() && mediaManager.getValue().isPlayingAudio()) {
+            //update our status
+            mAudioEventListener.onPlaybackStateChange(PlaybackController.PlaybackState.PLAYING, mediaManager.getValue().getCurrentAudioItem());
+        }
         if (!items.isEmpty()) {
-            mItems = new ArrayList<>();
-            int i = 0;
-            for (BaseItemDto item : items) {
-                mItemList.addItem(item, i++);
-                mItems.add(item);
-            }
-            if (mediaManager.getValue().isPlayingAudio()) {
-                //update our status
-                mAudioEventListener.onPlaybackStateChange(PlaybackController.PlaybackState.PLAYING, mediaManager.getValue().getCurrentAudioItem());
-            }
-
             updateBackdrop();
         }
         return null;
     };
+
+    private void refreshPlaylistItems() {
+        mItemList.clear();
+        mItems = new ArrayList<>();
+        mCurrentRow = null;
+        ItemListFragmentHelperKt.getPlaylist(ItemListFragment.this, mBaseItem, itemResponse);
+    }
 
     private void addGenres(TextView textView) {
         List<String> genres = mBaseItem.getGenres();
@@ -405,7 +435,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             }
 
             if (mBaseItem.isFolder()) {
-                TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
+                boolean isPlaylist = mBaseItem.getType() == BaseItemKind.PLAYLIST;
+                TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(isPlaylist ? R.string.lbl_shuffle : R.string.lbl_shuffle_all), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         if (!mItems.isEmpty()) {
@@ -420,6 +451,28 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 shuffle.setOnFocusChangeListener((v, hasFocus) -> {
                     if (hasFocus) mScrollView.smoothScrollTo(0, 0);
                 });
+
+                if (isPlaylist) {
+                    TextUnderButton shuffleShows = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_shows), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            org.jellyfin.androidtv.betterfin.ui.BetterfinActions.shuffleShows(ItemListFragment.this, mBaseItem);
+                        }
+                    });
+                    mButtonRow.addView(shuffleShows);
+                    shuffleShows.setContentDescription(getString(R.string.lbl_shuffle_shows_description));
+                    shuffleShows.setOnFocusChangeListener((v, hasFocus) -> {
+                        if (hasFocus) mScrollView.smoothScrollTo(0, 0);
+                    });
+
+                    TextUnderButton pin = TextUnderButton.create(requireContext(), R.drawable.ic_heart, buttonSize, 2, getString(R.string.lbl_pin_to_home), new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            org.jellyfin.androidtv.betterfin.ui.BetterfinActions.togglePin(ItemListFragment.this, mBaseItem);
+                        }
+                    });
+                    mButtonRow.addView(pin);
+                }
             }
         }
 

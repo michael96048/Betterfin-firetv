@@ -7,6 +7,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import org.jellyfin.androidtv.databinding.ItemListBinding;
 import org.jellyfin.sdk.model.api.BaseItemDto;
 
@@ -47,8 +50,20 @@ public class ItemListView extends FrameLayout {
     }
 
     public void addItem(BaseItemDto item, int ndx) {
-        mList.addView(new ItemRowView(mContext, item, ndx, mRowSelectedListener, mRowClickedListener));
+        addItem(item, ndx, false, null);
+    }
+
+    public void addItem(@NonNull BaseItemDto item, int ndx, boolean showPlaylistOptions, @Nullable PlaylistOptionsListener optionsListener) {
+        ItemRowView row = new ItemRowView(mContext, item, ndx, mRowSelectedListener, mRowClickedListener);
+        row.setPlaylistOptionsVisible(showPlaylistOptions, v -> {
+            if (optionsListener != null) optionsListener.onPlaylistOptions(row);
+        });
+        mList.addView(row);
         mItemIds.add(item.getId());
+    }
+
+    public interface PlaylistOptionsListener {
+        void onPlaylistOptions(@NonNull ItemRowView row);
     }
 
     public ItemRowView updatePlaying(UUID id) {

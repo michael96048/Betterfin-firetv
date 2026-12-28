@@ -294,6 +294,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         });
 
         int startPos = getArguments().getInt("Position", 0);
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) startPos = 0;
 
         // start playing
         playbackControllerContainer.getValue().getPlaybackController().play(startPos);
@@ -491,7 +492,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
                     // Hide with seek
                     if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                        playbackControllerContainer.getValue().getPlaybackController().seek(binding.skipOverlay.getTargetPositionMs(), true);
+                        if (binding.skipOverlay.getAdvanceOnSelect()
+                                && playbackControllerContainer.getValue().getPlaybackController().hasNextItem()) {
+                            playbackControllerContainer.getValue().getPlaybackController().next();
+                        } else {
+                            playbackControllerContainer.getValue().getPlaybackController().seek(binding.skipOverlay.getTargetPositionMs(), true);
+                        }
                         leanbackOverlayFragment.setShouldShowOverlay(false);
                         if (binding != null) clearSkipOverlay();
                         return true;

@@ -106,23 +106,36 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			// Check for coroutine cancellation
 			if (!isActive) return@launch
 
-			// Actually add the sections
-			for (section in homesections) when (section) {
-				HomeSectionType.LATEST_MEDIA -> rows.add(helper.loadRecentlyAdded(userViewsRepository.views.first()))
-				HomeSectionType.LIBRARY_TILES_SMALL -> rows.add(HomeFragmentViewsRow(small = false))
-				HomeSectionType.LIBRARY_BUTTONS -> rows.add(HomeFragmentViewsRow(small = true))
-				HomeSectionType.RESUME -> rows.add(helper.loadResumeVideo())
-				HomeSectionType.RESUME_AUDIO -> rows.add(helper.loadResumeAudio())
-				HomeSectionType.RESUME_BOOK -> Unit // Books are not (yet) supported
-				HomeSectionType.ACTIVE_RECORDINGS -> rows.add(helper.loadLatestLiveTvRecordings())
-				HomeSectionType.NEXT_UP -> rows.add(helper.loadNextUp())
-				HomeSectionType.LIVE_TV -> if (currentUser.policy?.enableLiveTvAccess == true) {
-					rows.add(HomeFragmentLiveTVRow(requireActivity(), userRepository))
-					rows.add(helper.loadOnNow())
+			val homeRowStore = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore>(
+				org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore::class.java
+			)
+			val homePrefs = homeRowStore.load(currentUser.id.toString())
+			for (pref in homePrefs) {
+				if (!pref.visible) continue
+				when (pref.id) {
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.PINNED_PLAYLISTS ->
+						rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentPinnedPlaylistsRow(lifecycleScope))
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.RECOMMENDED ->
+						if (userPreferences[org.jellyfin.androidtv.preference.UserPreferences.recommendedForYouEnabled]) {
+							rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentRecommendedRow(lifecycleScope))
+						}
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.CONTINUE_WATCHING ->
+						rows.add(helper.loadResumeVideo())
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.NEXT_UP ->
+						rows.add(helper.loadNextUp())
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.LIBRARIES ->
+						rows.add(HomeFragmentViewsRow(small = false))
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.LATEST ->
+						rows.add(helper.loadRecentlyAdded(userViewsRepository.views.first()))
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.LIVE_TV ->
+						if (currentUser.policy?.enableLiveTvAccess == true) {
+							rows.add(HomeFragmentLiveTVRow(requireActivity(), userRepository))
+							rows.add(helper.loadOnNow())
+						}
 				}
-
-				HomeSectionType.NONE -> Unit
 			}
+			@Suppress("UNUSED_VARIABLE")
+			val unusedHomeSections = homesections
 
 			// Add sections to layout
 			withContext(Dispatchers.Main) {

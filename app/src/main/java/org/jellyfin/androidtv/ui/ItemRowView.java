@@ -8,8 +8,11 @@ import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.databinding.ItemRowBinding;
@@ -28,6 +31,7 @@ public class ItemRowView extends FrameLayout {
     TextView mExtraName;
     TextView mRunTime;
     TextView mWatchedMark;
+    ImageButton mPlaylistOptions;
     Drawable normalBackground;
 
     int ourIndex;
@@ -73,8 +77,11 @@ public class ItemRowView extends FrameLayout {
         mExtraName = binding.artistName;
         mRunTime = binding.runTime;
         mWatchedMark = binding.watchedMark;
+        mPlaylistOptions = binding.playlistOptions;
         normalBackground = mWholeRow.getBackground();
         setFocusable(true);
+        setId(generateViewId());
+        if (mPlaylistOptions.getId() == View.NO_ID) mPlaylistOptions.setId(generateViewId());
     }
 
     @Override
@@ -114,8 +121,11 @@ public class ItemRowView extends FrameLayout {
                 updateWatched();
                 break;
         }
-        formattedTime = TimeUtils.formatMillis(item.getRunTimeTicks() != null ? item.getRunTimeTicks()/10000 : 0);
+        long runtimeTicks = item.getRunTimeTicks() != null ? item.getRunTimeTicks() : 0;
+        boolean hideRuntime = item.getType() == org.jellyfin.sdk.model.api.BaseItemKind.SERIES || runtimeTicks <= 0;
+        formattedTime = hideRuntime ? "" : TimeUtils.formatMillis(runtimeTicks / 10000);
         mRunTime.setText(formattedTime);
+        mRunTime.setVisibility(hideRuntime ? GONE : VISIBLE);
     }
 
     public void updateWatched() {
@@ -133,6 +143,37 @@ public class ItemRowView extends FrameLayout {
         } else {
             mRunTime.setText(TimeUtils.formatMillis(pos) + " / "+ formattedTime);
         }
+    }
+
+    public void setPlaylistOptionsVisible(boolean visible, @Nullable OnClickListener listener) {
+        if (mPlaylistOptions == null) return;
+        mPlaylistOptions.setVisibility(visible ? VISIBLE : GONE);
+        mPlaylistOptions.setOnClickListener(visible ? listener : null);
+        mPlaylistOptions.setFocusable(visible);
+        if (visible) {
+            setNextFocusRightId(mPlaylistOptions.getId());
+            mPlaylistOptions.setNextFocusLeftId(getId());
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                && mPlaylistOptions != null
+                && mPlaylistOptions.getVisibility() == VISIBLE
+                && !mPlaylistOptions.isFocused()) {
+            mPlaylistOptions.requestFocus();
+            return true;
+        }
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                && mPlaylistOptions != null
+                && mPlaylistOptions.isFocused()) {
+            requestFocus();
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     public BaseItemDto getItem() { return mBaseItem; }

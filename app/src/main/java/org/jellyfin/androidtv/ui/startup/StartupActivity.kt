@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -53,7 +54,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
 import java.util.UUID
 
-class StartupActivity : FragmentActivity() {
+class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.WhoWatchingHost, org.jellyfin.androidtv.betterfin.ui.UnlockBetterfinHost {
 	companion object {
 		const val EXTRA_ITEM_ID = "ItemId"
 		const val EXTRA_ITEM_IS_USER_VIEW = "ItemIsUserView"
@@ -68,6 +69,13 @@ class StartupActivity : FragmentActivity() {
 	private val navigationRepository: NavigationRepository by inject()
 	private val workManager: WorkManager by inject()
 	private val socketListener: SocketHandler by inject()
+	private val trialRepository: org.jellyfin.androidtv.betterfin.trial.TrialRepository by inject()
+	private val whoWatchingStore: org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore by inject()
+	private val serverUserRepository: org.jellyfin.androidtv.auth.repository.ServerUserRepository by inject()
+	private val serverRepository: org.jellyfin.androidtv.auth.repository.ServerRepository by inject()
+	private val authenticationRepository: org.jellyfin.androidtv.auth.repository.AuthenticationRepository by inject()
+	private var whoWatchingCompleted = false
+	private var trialGateCompleted = false
 
 	private lateinit var binding: ActivityStartupBinding
 
@@ -122,6 +130,19 @@ class StartupActivity : FragmentActivity() {
 				Timber.i("CurrentUser changed to ${currentUser?.id} while waiting for startup.")
 
 				lifecycleScope.launch {
+					when (trialRepository.refreshStatus()) {
+						org.jellyfin.androidtv.betterfin.trial.TrialAccess.Expired -> {
+							if (!trialGateCompleted) {
+								showUnlockGate()
+								return@launch
+							}
+						}
+						else -> trialGateCompleted = true
+					}
+					if (shouldShowWhoWatching()) {
+						showWhoWatching()
+						return@launch
+					}
 					openNextActivity()
 				}
 			} else {
@@ -205,6 +226,45 @@ class StartupActivity : FragmentActivity() {
 				putString(ServerFragment.ARG_SERVER_ID, id.toString())
 			}
 		)
+	}
+
+	private fun shouldShowWhoWatching(): Boolean {
+		if (whoWatchingCompleted || !whoWatchingStore.isEnabled()) return false
+		val count = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
+		return count >= 2
+	}
+
+	private fun showWhoWatching() = supportFragmentManager.commit {
+		replace<org.jellyfin.androidtv.betterfin.ui.WhoWatchingFragment>(R.id.content_view)
+	}
+
+	private fun showUnlockGate() = supportFragmentManager.commit {
+		replace<org.jellyfin.androidtv.betterfin.ui.UnlockBetterfinFragment>(R.id.content_view)
+	}
+
+	override fun onWhoWatchingProfileChosen(user: org.jellyfin.androidtv.auth.model.PrivateUser) {
+		whoWatchingCompleted = true
+		lifecycleScope.launch {
+			val server = serverRepository.storedServers.value.firstOrNull { it.id == user.serverId } ?: return@launch
+			authenticationRepository.authenticate(server, org.jellyfin.androidtv.auth.model.AutomaticAuthenticateMethod(user)).collect { state ->
+				if (state is org.jellyfin.androidtv.auth.model.AuthenticatedState) {
+					openNextActivity()
+				}
+			}
+		}
+	}
+
+	override fun onWhoWatchingAddProfile() {
+		whoWatchingCompleted = true
+		showServerSelection()
+	}
+
+	override fun onBetterfinUnlocked() {
+		trialGateCompleted = true
+		lifecycleScope.launch {
+			if (shouldShowWhoWatching()) showWhoWatching()
+			else openNextActivity()
+		}
 	}
 
 	private fun showServerSelection() = supportFragmentManager.commit {

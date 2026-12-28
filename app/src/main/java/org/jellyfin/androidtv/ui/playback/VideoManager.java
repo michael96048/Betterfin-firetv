@@ -38,6 +38,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter;
 import androidx.media3.exoplayer.util.EventLogger;
 import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.extractor.ExtractorsFactory;
@@ -152,6 +153,7 @@ public class VideoManager {
                     if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onPrepared();
                     startProgressLoop();
                     _helper.setScreensaverLock(true);
+                    org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class).onPlaybackStarted();
                 } else {
                     stopProgressLoop();
                     _helper.setScreensaverLock(false);
@@ -160,13 +162,24 @@ public class VideoManager {
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
+                org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor monitor = org.koin.java.KoinJavaComponent.get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class);
+                try {
+                    long estimate = DefaultBandwidthMeter.getSingletonInstance(mActivity).getBitrateEstimate();
+                    if (estimate > 0 && estimate < Integer.MAX_VALUE) monitor.onMeasuredBandwidth((int) estimate);
+                } catch (Exception ignored) {
+                }
                 if (playbackState == Player.STATE_BUFFERING) {
                     Timber.d("Player is buffering");
+                    monitor.onBuffering();
+                }
+                if (playbackState == Player.STATE_READY) {
+                    monitor.onReady();
                 }
 
                 if (playbackState == Player.STATE_ENDED) {
                     if (mPlaybackControllerNotifiable != null) mPlaybackControllerNotifiable.onCompletion();
                     stopProgressLoop();
+                    monitor.onPlaybackEnded();
                 }
             }
 
@@ -193,6 +206,11 @@ public class VideoManager {
             @Override
             public void onTracksChanged(Tracks tracks) {
                 Timber.d("Tracks changed");
+                Format videoFormat = mExoPlayer.getVideoFormat();
+                if (videoFormat != null && videoFormat.bitrate > 0) {
+                    org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class)
+                            .onBitrateKnown(videoFormat.bitrate);
+                }
             }
         });
     }

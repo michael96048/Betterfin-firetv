@@ -7,7 +7,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.base.Text
-import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 /**
  * A community rating item in the [BaseItemInfoRow].
@@ -42,7 +42,7 @@ fun InfoRowCriticRating(criticRating: Float) {
 		iconTint = Color.Unspecified,
 		contentDescription = stringResource(R.string.lbl_critic_rating),
 	) {
-		Text(NumberFormat.getPercentInstance().format(criticRating))
+		Text("${(criticRating * 100f).roundToInt()}%")
 	}
 }
 

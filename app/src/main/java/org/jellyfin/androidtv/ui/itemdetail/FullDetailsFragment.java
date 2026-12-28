@@ -503,6 +503,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 );
             }
             new BuildDorTask().execute(item);
+            FullDetailsFragmentHelperKt.maybeShowLowQualityPrompt(this, mBaseItem);
         }
     }
 
@@ -764,6 +765,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     TextUnderButton moreButton;
     TextUnderButton playButton = null;
     TextUnderButton trailerButton = null;
+    TextUnderButton parentsGuideButton = null;
+    String lowQualityPromptItemId = null;
 
     private void addButtons(int buttonSize) {
         BaseItemDto baseItem = mBaseItem;
@@ -796,6 +799,16 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 }
             });
             mDetailsOverviewRow.addAction(playButton);
+
+            if (baseItem.getType() == BaseItemKind.MOVIE && TrailerUtils.hasPlayableTrailers(mBaseItem)) {
+                trailerButton = TextUnderButton.create(requireContext(), R.drawable.ic_trailer, buttonSize, 0, getString(R.string.lbl_trailer_action), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        FullDetailsFragmentHelperKt.playTrailers(FullDetailsFragment.this);
+                    }
+                });
+                mDetailsOverviewRow.addAction(trailerButton);
+            }
 
             if (isSeries && !isStarted) {
                 FullDetailsFragmentHelperKt.getNextUpEpisode(this, nextUpEpisode -> {
@@ -831,6 +844,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mDetailsOverviewRow.addAction(shuffleButton);
             }
 
+            if (baseItem.getType() == BaseItemKind.SERIES) {
+                TextUnderButton addShow = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_add_show_to_playlist), v ->
+                        org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addShowToPlaylist(FullDetailsFragment.this, mBaseItem));
+                mDetailsOverviewRow.addAction(addShow);
+            }
+
             if (baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
                 TextUnderButton imix = TextUnderButton.create(requireContext(), R.drawable.ic_mix, buttonSize, 0, getString(R.string.lbl_instant_mix), new View.OnClickListener() {
                     @Override
@@ -848,8 +867,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(mVersionsButton);
         }
 
-        if (TrailerUtils.hasPlayableTrailers(requireContext(), mBaseItem)) {
-            trailerButton = TextUnderButton.create(requireContext(), R.drawable.ic_trailer, buttonSize, 0, getString(R.string.lbl_play_trailers), new View.OnClickListener() {
+        if (trailerButton == null && TrailerUtils.hasPlayableTrailers(mBaseItem)) {
+            trailerButton = TextUnderButton.create(requireContext(), R.drawable.ic_trailer, buttonSize, 0, getString(R.string.lbl_trailer_action), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     FullDetailsFragmentHelperKt.playTrailers(FullDetailsFragment.this);
@@ -857,6 +876,16 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             });
 
             mDetailsOverviewRow.addAction(trailerButton);
+        }
+
+        if (mBaseItem.getType() == BaseItemKind.MOVIE || mBaseItem.getType() == BaseItemKind.SERIES) {
+            parentsGuideButton = TextUnderButton.create(requireContext(), R.drawable.ic_info, buttonSize, 0, getString(R.string.lbl_parents_guide), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    FullDetailsFragmentHelperKt.showParentsGuide(FullDetailsFragment.this);
+                }
+            });
+            mDetailsOverviewRow.addAction(parentsGuideButton);
         }
 
         if (mProgramInfo != null && Utils.canManageRecordings(KoinJavaComponent.<UserRepository>get(UserRepository.class).getCurrentUser().getValue())) {
@@ -1120,6 +1149,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         // added in order of priority (should match res/menu/menu_details_more.xml)
         if (queueButton != null) actionsList.add(queueButton);
         if (trailerButton != null) actionsList.add(trailerButton);
+        if (parentsGuideButton != null) actionsList.add(parentsGuideButton);
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);

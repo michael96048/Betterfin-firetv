@@ -76,6 +76,15 @@ fun SettingsMainScreen() {
 
 		item {
 			ListButton(
+				leadingContent = { Icon(painterResource(R.drawable.ic_adjust), contentDescription = null) },
+				headingContent = { Text(stringResource(R.string.lbl_betterfin)) },
+				onClick = { router.push(Routes.BETTERFIN) },
+				modifier = Modifier.focusKey(Routes.BETTERFIN),
+			)
+		}
+
+		item {
+			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_jellyfin), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_about_title)) },
 				onClick = { router.push(Routes.ABOUT) },

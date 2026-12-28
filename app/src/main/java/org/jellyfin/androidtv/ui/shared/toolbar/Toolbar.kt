@@ -28,7 +28,7 @@ fun Logo(modifier: Modifier = Modifier) {
 	Image(
 		painter = painterResource(R.drawable.app_logo),
 		contentDescription = stringResource(R.string.app_name),
-		modifier = modifier,
+		modifier = modifier.height(36.dp),
 	)
 }
 

@@ -159,6 +159,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void init(@NonNull VideoManager mgr, @NonNull CustomPlaybackOverlayFragment fragment) {
         mVideoManager = mgr;
         mVideoManager.subscribe(this);
+        org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class)
+                .attach(fragment.requireContext(), this);
         mVideoManager.setZoom(userPreferences.getValue().get(UserPreferences.Companion.getPlayerZoomMode()));
         mFragment = fragment;
         directStreamLiveTv = userPreferences.getValue().get(UserPreferences.Companion.getLiveTvDirectPlayEnabled());
@@ -630,6 +632,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mStartPosition = position;
         mCurrentStreamInfo = response;
         mCurrentOptions.setMediaSourceId(response.getMediaSource().getId());
+        if (response.getMediaSource() != null && response.getMediaSource().getBitrate() != null) {
+            org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class)
+                    .onMediaBitrateKnown(response.getMediaSource().getBitrate());
+        }
 
         if (response.getMediaUrl() == null) {
             // If baking subtitles doesn't work (e.g. no permissions to transcode), disable them
@@ -904,6 +910,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mFragment.closePlayer();
         }
         stop();
+        org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.end();
+        org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor>get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class).onPlaybackEnded();
         if (mVideoManager != null)
             mVideoManager.destroy();
         mFragment = null;
@@ -937,7 +945,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             Timber.i("Moving to index: %d out of %d total items.", mCurrentIndex, mItems.size());
             spinnerOff = false;
-            play(0);
+            play(org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive() ? 0 : 0);
         }
     }
 

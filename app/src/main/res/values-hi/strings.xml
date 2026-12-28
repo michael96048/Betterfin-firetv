@@ -328,7 +328,7 @@
     <string name="pref_telemetry_description">क्रैश रिपोर्ट भेजें, लॉग शामिल करें</string>
     <string name="pref_crash_reports_enabled">क्रैश रिपोर्ट आपके अंतिम उपयोग किए गए सर्वर पर भेजी जाएंगी</string>
     <string name="server_setup_incomplete">इस सर्वर का सेटअप अभी पूरा नहीं हुआ है। साइन इन करने से पहले सेटअप पूरा करने के लिए वेब ब्राउज़र में जेलीफ़िन खोलें।</string>
-    <string name="app_notification_beta">ऐप को %1$s में अपडेट किया गया\nजेलीफ़िन बीटा प्रोग्राम में भाग लेने के लिए धन्यवाद।</string>
+    <string name="app_notification_beta">ऐप को %1$s में अपडेट किया गया\nBetterfin बीटा प्रोग्राम में भाग लेने के लिए धन्यवाद।</string>
     <string name="pref_subtitles_bold">बोल्ड टेक्स्ट</string>
     <string name="pref_watched_indicator">देखे गए संकेतक दिखाएँ</string>
     <string name="image_size_large">बड़ा</string>
@@ -377,7 +377,7 @@
     <string name="lbl_server">सर्वर</string>
     <string name="pref_developer_link">डेवलपर विकल्प</string>
     <string name="lbl_switch_user">दूसरे खाते में स्विच करें</string>
-    <string name="welcome_title">जेलीफिन में आपका स्वागत है!</string>
+    <string name="welcome_title">Betterfin में आपका स्वागत है!</string>
     <string name="lbl_on_channel">%1$s पर</string>
     <string name="lbl_name_date">%1$s (%2$s)</string>
     <string name="action_login">साइन इन</string>

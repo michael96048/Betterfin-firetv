@@ -39,6 +39,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun SkipOverlayComposable(
 	visible: Boolean,
+	label: String,
 ) {
 	Box(
 		contentAlignment = Alignment.BottomEnd,
@@ -60,7 +61,7 @@ fun SkipOverlayComposable(
 				)
 
 				Text(
-					text = stringResource(R.string.segment_action_skip),
+					text = label,
 					color = colorResource(R.color.button_default_normal_text),
 					fontSize = 18.sp,
 				)
@@ -77,6 +78,8 @@ class SkipOverlayView @JvmOverloads constructor(
 	private val _currentPosition = MutableStateFlow(Duration.ZERO)
 	private val _targetPosition = MutableStateFlow<Duration?>(null)
 	private val _skipUiEnabled = MutableStateFlow(true)
+	private val _skipLabel = MutableStateFlow("")
+	private val _advanceOnSelect = MutableStateFlow(false)
 
 	var currentPosition: Duration
 		get() = _currentPosition.value
@@ -102,6 +105,18 @@ class SkipOverlayView @JvmOverloads constructor(
 			_targetPosition.value = value?.milliseconds
 		}
 
+	var skipLabel: String
+		get() = _skipLabel.value
+		set(value) {
+			_skipLabel.value = value
+		}
+
+	var advanceOnSelect: Boolean
+		get() = _advanceOnSelect.value
+		set(value) {
+			_advanceOnSelect.value = value
+		}
+
 	var skipUiEnabled: Boolean
 		get() = _skipUiEnabled.value
 		set(value) {
@@ -122,6 +137,8 @@ class SkipOverlayView @JvmOverloads constructor(
 		val skipUiEnabled by _skipUiEnabled.collectAsState()
 		val currentPosition by _currentPosition.collectAsState()
 		val targetPosition by _targetPosition.collectAsState()
+		val skipLabel by _skipLabel.collectAsState()
+		val fallback = stringResource(R.string.segment_action_skip)
 
 		val visible by remember(skipUiEnabled, currentPosition, targetPosition) {
 			derivedStateOf { visible }
@@ -133,6 +150,6 @@ class SkipOverlayView @JvmOverloads constructor(
 			_targetPosition.value = null
 		}
 
-		SkipOverlayComposable(visible)
+		SkipOverlayComposable(visible, skipLabel.ifBlank { fallback })
 	}
 }

@@ -6,6 +6,7 @@ import org.jellyfin.androidtv.preference.UserPreferences.Companion.screensaverIn
 import org.jellyfin.androidtv.preference.constant.AVCLevel
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.androidtv.preference.constant.AudioBehavior
+import org.jellyfin.androidtv.preference.constant.AutoQualityScope
 import org.jellyfin.androidtv.preference.constant.BackdropBehavior
 import org.jellyfin.androidtv.preference.constant.BitstreamAudioMode
 import org.jellyfin.androidtv.preference.constant.BufferLength
@@ -55,6 +56,21 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		 * Maximum bitrate in megabit for playback.
 		 */
 		var maxBitrate = stringPreference("pref_max_bitrate", "100")
+
+		/**
+		 * Session-only auto quality. Never overwrites [maxBitrate].
+		 */
+		var autoQualityEnabled = booleanPreference("pref_auto_quality_enabled", true)
+
+		/**
+		 * Where auto quality is allowed to step down.
+		 */
+		var autoQualityScope = enumPreference("pref_auto_quality_scope", AutoQualityScope.REMOTE_ONLY)
+
+		/**
+		 * Show the Recommended For You home row.
+		 */
+		var recommendedForYouEnabled = booleanPreference("pref_recommended_for_you", true)
 
 		/**
 		 * Auto-play next item
@@ -284,6 +300,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 			key = "media_segment_actions",
 			defaultValue = mapOf(
 				MediaSegmentType.INTRO to MediaSegmentAction.ASK_TO_SKIP,
+				MediaSegmentType.RECAP to MediaSegmentAction.ASK_TO_SKIP,
 				MediaSegmentType.OUTRO to MediaSegmentAction.ASK_TO_SKIP,
 			).toMediaSegmentActionsString()
 		)
