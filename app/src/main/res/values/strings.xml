@@ -196,8 +196,6 @@
     <string name="lbl_empty">Empty</string>
     <string name="lbl_tv_queuing">Play next episode automatically</string>
     <string name="lbl_search_hint">Search text (select for keyboard)</string>
-    <string name="lbl_search_movies_tv">Search movies &amp; TV shows…</string>
-    <string name="lbl_feedback_message_hint">Describe the problem or feature idea…</string>
     <string name="lbl_play_first_unwatched">Play first unwatched</string>
     <string name="lbl_mark_unplayed">Mark unplayed</string>
     <string name="lbl_mark_played">Mark played</string>
