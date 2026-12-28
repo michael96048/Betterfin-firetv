@@ -25,6 +25,8 @@ object PlaybackQualityOptions {
 	fun matchCurrent(maxBitrate: String, autoQualityEnabled: Boolean): String {
 		if (autoQualityEnabled && (maxBitrate == "100" || maxBitrate == AUTO)) return AUTO
 		return choices.firstOrNull { it.id != AUTO && it.maxBitrate == maxBitrate }?.id
-			?: if (maxBitrate.toDoubleOrNull()?.let { it >= 100.0 } == true) ORIGINAL else AUTO
+			?: if (maxBitrate.toDoubleOrNull()?.let { it >= ORIGINAL_BITRATE_MBPS } == true) ORIGINAL else AUTO
 	}
+
+	private const val ORIGINAL_BITRATE_MBPS = 100.0
 }

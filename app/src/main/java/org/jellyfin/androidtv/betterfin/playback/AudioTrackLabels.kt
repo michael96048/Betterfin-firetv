@@ -39,7 +39,7 @@ object AudioTrackLabels {
 
 	fun languageCode(language: String?): String? {
 		val raw = language?.trim()?.lowercase().orEmpty()
-		if (raw.isEmpty() || raw == "und" || raw == "unknown" || raw == "mis") return null
+		if (isMissingLanguage(raw)) return null
 		val primary = raw.substringBefore('-').substringBefore('_')
 		languageCodes[primary]?.let { return it }
 		if (primary.length >= 2 && primary.all { it.isLetter() }) {
@@ -47,4 +47,7 @@ object AudioTrackLabels {
 		}
 		return null
 	}
+
+	private fun isMissingLanguage(raw: String): Boolean =
+		raw.isEmpty() || raw == "und" || raw == "unknown" || raw == "mis"
 }

@@ -68,7 +68,7 @@ class PlaybackOptionsAction(
 		videoPlayerAdapter: VideoPlayerAdapter,
 		context: Context,
 	) {
-		val labels = PlaybackQualityOptions.choices.map { it.label }.toMutableList()
+		val labels = PlaybackQualityOptions.choices.map { qualityLabel(context, it.id) }.toMutableList()
 		val autoEnabled = userPreferences[UserPreferences.autoQualityEnabled]
 		labels += context.getString(R.string.lbl_auto_quality_downgrade) + ": " +
 			context.getString(if (autoEnabled) R.string.lbl_on else R.string.lbl_off).trim()
@@ -105,8 +105,8 @@ class PlaybackOptionsAction(
 			.filter { it.type == MediaStreamType.SUBTITLE }
 		val labels = mutableListOf(context.getString(R.string.lbl_none))
 		labels += streams.map { it.displayTitle ?: context.getString(R.string.lbl_subtitle_track) }
-		labels += context.getString(R.string.lbl_subtitle_offset_up)
-		labels += context.getString(R.string.lbl_subtitle_offset_down)
+		labels += context.getString(R.string.lbl_subtitle_offset) + ": " + context.getString(R.string.lbl_subtitle_offset_up)
+		labels += context.getString(R.string.lbl_subtitle_offset) + ": " + context.getString(R.string.lbl_subtitle_offset_down)
 		val current = playbackController.subtitleStreamIndex
 		val checked = if (current < 0) 0 else streams.indexOfFirst { it.index == current } + 1
 
@@ -116,8 +116,8 @@ class PlaybackOptionsAction(
 				when {
 					which == 0 -> playbackController.setSubtitleIndex(-1)
 					which <= streams.size -> playbackController.setSubtitleIndex(streams[which - 1].index)
-					which == streams.size + 1 -> adjustSubtitleOffset(playbackController, 0.04f)
-					else -> adjustSubtitleOffset(playbackController, -0.04f)
+					which == streams.size + 1 -> adjustSubtitleOffset(playbackController, SUBTITLE_OFFSET_STEP)
+					else -> adjustSubtitleOffset(playbackController, -SUBTITLE_OFFSET_STEP)
 				}
 				dialog.dismiss()
 				videoPlayerAdapter.leanbackOverlayFragment.setFading(true)
@@ -127,7 +127,7 @@ class PlaybackOptionsAction(
 	}
 
 	private fun adjustSubtitleOffset(playbackController: PlaybackController, delta: Float) {
-		val next = (userPreferences[UserPreferences.subtitlesOffsetPosition] + delta).coerceIn(0f, 0.8f)
+		val next = (userPreferences[UserPreferences.subtitlesOffsetPosition] + delta).coerceIn(0f, MAX_SUBTITLE_OFFSET)
 		userPreferences[UserPreferences.subtitlesOffsetPosition] = next
 		playbackController.setSubtitleOffset(next)
 	}
@@ -158,7 +158,7 @@ class PlaybackOptionsAction(
 		context: Context,
 	) {
 		val speedController = VideoSpeedController(playbackController)
-		val speeds = VideoSpeedController.SpeedSteps.entries.filter { it.speed >= 0.5f }
+		val speeds = VideoSpeedController.SpeedSteps.entries.filter { it.speed >= MIN_OVERFLOW_SPEED }
 		val labels = speeds.map { String.format(java.util.Locale.US, "%.2fx", it.speed) }.toTypedArray()
 		val checked = speeds.indexOf(speedController.currentSpeed).coerceAtLeast(0)
 		AlertDialog.Builder(context)
@@ -206,6 +206,16 @@ class PlaybackOptionsAction(
 			.handleClickAction(playbackController, videoPlayerAdapter, context, view)
 	}
 
+	private fun qualityLabel(context: Context, id: String): String = context.getString(
+		when (id) {
+			PlaybackQualityOptions.ORIGINAL -> R.string.lbl_quality_original
+			PlaybackQualityOptions.P1080 -> R.string.lbl_quality_1080p
+			PlaybackQualityOptions.P720 -> R.string.lbl_quality_720p
+			PlaybackQualityOptions.P480 -> R.string.lbl_quality_480p
+			else -> R.string.lbl_quality_auto
+		}
+	)
+
 	private fun buildPlaybackInfo(playbackController: PlaybackController, context: Context): String {
 		val streamInfo: StreamInfo? = playbackController.currentStreamInfo
 		val mediaSource = playbackController.currentMediaSource
@@ -214,33 +224,56 @@ class PlaybackOptionsAction(
 			it.type == MediaStreamType.AUDIO && it.index == playbackController.audioStreamIndex
 		} ?: mediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.AUDIO }
 
-		val method = when (streamInfo?.playMethod) {
-			PlayMethod.DIRECT_STREAM -> context.getString(R.string.playback_info_direct_stream)
-			PlayMethod.TRANSCODE -> context.getString(R.string.playback_info_transcoding)
-			else -> context.getString(R.string.playback_info_direct_play)
-		}
-
 		return buildString {
-			appendLine(context.getString(R.string.playback_info_play_method, method))
+			appendLine(context.getString(R.string.playback_info_play_method, playMethodLabel(streamInfo, context)))
 			mediaSource?.container?.let { appendLine(context.getString(R.string.playback_info_container, it.uppercase())) }
-			if (video != null) {
-				appendLine()
-				appendLine(context.getString(R.string.playback_info_video_title))
-				video.codec?.let { appendLine(context.getString(R.string.playback_info_codec, it.uppercase())) }
-				if ((video.width ?: 0) > 0 && (video.height ?: 0) > 0) {
-					appendLine(context.getString(R.string.playback_info_resolution, video.width, video.height))
-				}
-				video.bitRate?.takeIf { it > 0 }?.let {
-					appendLine(context.getString(R.string.playback_info_bitrate, "${it / 1000} kbps"))
-				}
-			}
-			if (audio != null) {
-				appendLine()
-				appendLine(context.getString(R.string.playback_info_audio_title))
-				audio.codec?.let { appendLine(context.getString(R.string.playback_info_codec, it.uppercase())) }
-				audio.channels?.let { appendLine(context.getString(R.string.playback_info_channels, it)) }
-				audio.language?.let { appendLine(it) }
-			}
+			appendVideoInfo(this, video, context)
+			appendAudioInfo(this, audio, context)
 		}.trim()
+	}
+
+	private fun playMethodLabel(streamInfo: StreamInfo?, context: Context): String = when (streamInfo?.playMethod) {
+		PlayMethod.DIRECT_STREAM -> context.getString(R.string.playback_info_direct_stream)
+		PlayMethod.TRANSCODE -> context.getString(R.string.playback_info_transcoding)
+		else -> context.getString(R.string.playback_info_direct_play)
+	}
+
+	private fun appendVideoInfo(
+		builder: StringBuilder,
+		video: org.jellyfin.sdk.model.api.MediaStream?,
+		context: Context,
+	) {
+		if (video == null) return
+		builder.appendLine()
+		builder.appendLine(context.getString(R.string.playback_info_video_title))
+		video.codec?.let { builder.appendLine(context.getString(R.string.playback_info_codec, it.uppercase())) }
+		val width = video.width ?: 0
+		val height = video.height ?: 0
+		if (width > 0 && height > 0) {
+			builder.appendLine("${context.getString(R.string.playback_info_video_title)}: ${width}x${height}")
+		}
+		video.bitRate?.takeIf { it > 0 }?.let {
+			builder.appendLine(context.getString(R.string.playback_info_bitrate, "${it / BITS_PER_KILOBIT} kbps"))
+		}
+	}
+
+	private fun appendAudioInfo(
+		builder: StringBuilder,
+		audio: org.jellyfin.sdk.model.api.MediaStream?,
+		context: Context,
+	) {
+		if (audio == null) return
+		builder.appendLine()
+		builder.appendLine(context.getString(R.string.playback_info_audio_title))
+		audio.codec?.let { builder.appendLine(context.getString(R.string.playback_info_codec, it.uppercase())) }
+		audio.channels?.let { builder.appendLine(context.getString(R.string.playback_info_channels, it)) }
+		audio.language?.let { builder.appendLine(it) }
+	}
+
+	companion object {
+		private const val SUBTITLE_OFFSET_STEP = 0.04f
+		private const val MAX_SUBTITLE_OFFSET = 0.8f
+		private const val MIN_OVERFLOW_SPEED = 0.5f
+		private const val BITS_PER_KILOBIT = 1000
 	}
 }
