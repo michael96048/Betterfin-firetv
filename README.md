@@ -1,29 +1,29 @@
 <h1 align="center">Betterfin for Fire TV</h1>
-<h3 align="center">Unofficial Jellyfin client for Amazon Fire TV, Fire Stick, Android TV, and Google TV</h3>
+<p align="center">A polished, independent Amazon Fire TV, Fire Stick, Android TV, and Google TV streaming app for self-hosted media servers compatible with Jellyfin.</p>
+<p align="center">Current version: <strong>v0.1.0-beta.7</strong></p>
 
-Betterfin `0.1.0-beta.7` is a sideloadable Fire OS / Android TV client. It installs
-alongside official Jellyfin because it uses the application id `org.betterfin.androidtv`.
+Betterfin for Fire TV is a living-room client for libraries you already host. Connect the app to your own media server, browse movies and TV, and play them with Betterfin’s watch-state, playlist, and home-screen tools.
 
-This repository is a GPL-2.0 fork of [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv).
-The upstream `LICENSE` is unchanged. See `NOTICE.md` for attribution.
+The application id is `org.betterfin.androidtv`, so Betterfin installs alongside other clients on the same device.
 
-## Features in 0.1.0-beta.7
+## Features
 
-- Betterfin branding, launcher icon, and Fire TV banner
-- Show-shuffle playlists with equal odds per show, Season 0 skipped, and a 30-day recently-played cooldown
-- Shared show-playlist metadata with Betterfin Roku (`DisplayPreferences` id `betterfinshowplaylists`, client `Betterfin`)
-- Movies and TV show search that ignores punctuation and small typos, including multi-word mixed-case titles
-- Remove a movie or TV show from a playlist with the item Options action
-- Remove from Continue Watching / Next Up, episode-jump prompts, and series rewatch reset
-- Session-only Auto Quality with a Settings toggle
-- Per-user Recommended For You home row
-- Playlist row Options focus, Show-Shuffle watch-state isolation, skip intro/credits, Who's watching, customizable Home rows, feedback, and a 7-day trial with unlock codes
-- Compose Search and Feedback text fields that open the Fire TV keyboard on Select
-- Separate Anime and Animation genre filters
-- Low-quality CAM movie warning, upgrade reminders, and Recommended For You pinning
-- Movie details Trailer button for local Jellyfin trailers and remote trailer links
-- Parents Guide on Movie and TV Show details, using Jellyfin ratings, genres, tags, and an IMDb parental guide link
-- Rotten Tomatoes critic scores on Movie and TV Show details, with Fresh or Rotten icons beside the community rating
+- **Show-Shuffle playlists:** add TV series without expanding every episode, then shuffle-play with equal odds per show. Playback skips Season 0, applies a 30-day recently-played cooldown, and keeps its own watch state so regular Continue Watching stays untouched. Show membership syncs across Betterfin clients, including Roku.
+- **Smart Continue Watching and Next Up:** remove items without marking them watched. Jumping forward or backward by two or more episodes prompts you to move the watch point and can mark prior episodes played.
+- **Series Rewatch Reset:** mark a series unwatched and clear resume progress from series Options.
+- **Who's watching?:** a per-device profile switcher with optional 4-digit PINs, plus customizable Home rows for each signed-in user.
+- **Recommended For You:** a per-user Home row built from stock server recommendation and similar-item endpoints. No custom server plugin is required.
+- **Forgiving Movies and TV search:** typo- and punctuation-tolerant matching, including multi-word mixed-case titles. Fire TV Select opens the on-screen keyboard.
+- **Separate Anime and Animation genre filters:** Anime is its own filter. Animation excludes Anime titles unless Anime is also selected.
+- **Skip Intro and Credits:** playback uses the server Media Segments API to offer Skip Intro, Skip Recap, and Next Episode.
+- **Session-only Auto Quality:** steps the current playback session down the bandwidth ladder when the connection stalls, and can be toggled without changing the saved bitrate.
+- **Movie and TV details:** Trailer playback, Parents Guide, Rotten Tomatoes critic scores, and CAM/low-quality warnings with **Remind When Full Quality** upgrade reminders in Recommended For You.
+- **In-app Feedback:** send a problem report or feature idea. No personal information, server details, or watch history is transmitted.
+- **7-day free trial:** Friends & Family unlock codes can unlock Betterfin after the trial.
+
+## Privacy and Terms
+
+Betterfin ships with no personal server URL, credentials, or telemetry. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
 
 ## Building
 
@@ -38,8 +38,12 @@ The release APK is written to `app/build/outputs/apk/release/`.
 
 ## Sideloading
 
-1. Enable developer options and ADB on the Fire TV or Android TV device.
+1. Enable developer options and ADB on the Fire TV, Fire Stick, Android TV, or Google TV device.
 2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.7-debug.apk`.
-3. Launch **Betterfin** and connect to your own Jellyfin server.
+3. Launch **Betterfin** and connect to your own media server.
 
-Betterfin is not affiliated with or endorsed by the Jellyfin project.
+## Attribution and disclaimer
+
+Betterfin is a GPL-2.0 fork of [jellyfin/jellyfin-androidtv](https://github.com/jellyfin/jellyfin-androidtv). Upstream copyright remains with that project and its contributors. See [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
+
+Betterfin is an independent, unofficial third-party app. It is not affiliated with, endorsed by, or sponsored by the Jellyfin project. Jellyfin is used only to describe server compatibility. Each user connects to a media server they configure at runtime. This repository does not ship a server URL, credentials, or personal library data.
