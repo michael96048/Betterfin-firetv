@@ -7,7 +7,7 @@
 - Recommended For You falls back to unwatched titles from recently watched genres.
 - Profile avatars without an image show two-letter initials.
 - Player audio language labels sit on the speaker glyph baseline.
-- Optional sanitized automatic error reports, default off.
+- Sanitized automatic error reports are on by default during beta and can be turned off anytime.
 - Low Bandwidth Mode manual toggle, default off.
 - Larger Coil image cache for Fire TV browsing.
 

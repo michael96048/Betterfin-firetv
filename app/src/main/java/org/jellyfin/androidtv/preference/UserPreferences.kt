@@ -40,6 +40,8 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 	sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
 ) {
 	companion object {
+		const val AUTO_SEND_ERROR_REPORTS_DEFAULT = true
+
 		/* Display */
 		/**
 		 * Select the app theme
@@ -78,9 +80,9 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var lowBandwidthMode = booleanPreference("pref_low_bandwidth_mode", false)
 
 		/**
-		 * Optional sanitized automatic error reports. Default off.
+		 * Sanitized automatic error reports. On by default during beta; can be turned off anytime.
 		 */
-		var autoSendErrorReports = booleanPreference("pref_auto_error_reports", false)
+		var autoSendErrorReports = booleanPreference("pref_auto_error_reports", AUTO_SEND_ERROR_REPORTS_DEFAULT)
 
 		/**
 		 * Auto-play next item

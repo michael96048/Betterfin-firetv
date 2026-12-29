@@ -19,7 +19,7 @@ The application id is `org.betterfin.androidtv`, so Betterfin installs alongside
 - **Session-only Auto Quality:** steps the current playback session down the bandwidth ladder when the connection stalls, and can be toggled without changing the saved bitrate.
 - **Player audio and options:** the audio button shows a speaker icon with a language or track-number badge, and a 3-dot menu opens quality, subtitles, audio, speed, and playback info.
 - **Faster Home:** Continue Watching and Recommended For You render from on-device snapshots, then refresh in the background. Recommended falls back to unwatched titles from recently watched genres.
-- **Low Bandwidth Mode** and optional sanitized automatic error reports are available in Betterfin settings. Both are off by default.
+- **Low Bandwidth Mode** is off by default. Sanitized automatic error reports are on by default during beta and can be turned off anytime.
 - **Movie and TV details:** Trailer playback, Parents Guide, Rotten Tomatoes critic scores, and CAM/low-quality warnings with **Remind When Full Quality** upgrade reminders in Recommended For You.
 - **In-app Feedback:** send a problem report or feature idea. No personal information, server details, or watch history is transmitted.
 - **7-day free trial:** Friends & Family unlock codes can unlock Betterfin after the trial.

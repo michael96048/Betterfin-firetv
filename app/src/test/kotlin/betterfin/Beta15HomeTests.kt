@@ -75,6 +75,10 @@ class Beta15HomeTests : FunSpec({
 		sanitized.contains("10.0.0.8") shouldBe false
 	}
 
+	test("automatic error reports default on during beta") {
+		org.jellyfin.androidtv.preference.UserPreferences.AUTO_SEND_ERROR_REPORTS_DEFAULT shouldBe true
+	}
+
 	test("low bandwidth mode caps bitrate only when enabled") {
 		LowBandwidthStore.active = false
 		LowBandwidthStore.applyBitrate(8_000_000) shouldBe 8_000_000
