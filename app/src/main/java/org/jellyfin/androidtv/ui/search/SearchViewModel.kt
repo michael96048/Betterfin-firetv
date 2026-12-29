@@ -23,8 +23,6 @@ class SearchViewModel(
 		private val groups = mapOf(
 			R.string.lbl_movies to setOf(BaseItemKind.MOVIE),
 			R.string.lbl_series to setOf(BaseItemKind.SERIES),
-			R.string.lbl_playlists to setOf(BaseItemKind.PLAYLIST),
-			R.string.lbl_collections to setOf(BaseItemKind.BOX_SET),
 		)
 	}
 

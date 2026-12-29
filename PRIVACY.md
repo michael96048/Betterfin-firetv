@@ -24,11 +24,11 @@ Show-shuffle playlist membership (which TV series belong to a playlist) is store
 
 ## Automatic error reports
 
-Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. When enabled, Betterfin sends a sanitized error summary and stack trace to the Betterfin API. Reports omit server addresses, usernames, tokens, IPs, and watch history.
+Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. When enabled, Betterfin sends a sanitized error summary and stack trace to the Betterfin API. Reports omit server addresses, usernames, passwords or tokens, IPs, and watch history. Betterfin never collects or sends passwords.
 
 ## Optional feedback and unlock verification
 
-If you choose **Report a Problem / Suggest a Feature**, Betterfin sends only the message you type or dictate, the selected report type, and the platform name `firetv`. You may optionally attach non-personal diagnostics: app version, OS version, device model, and an error code. No personal information, server details, or watch history will ever be transmitted.
+If you choose **Report a Problem / Suggest a Feature**, Betterfin sends only the message you type or dictate, the selected report type, and the platform name `firetv`. You may optionally attach non-personal diagnostics: app version, OS version, device model, and an error code. These reports do not include server addresses, usernames, passwords or tokens, IP addresses, or watch history. Betterfin never collects or sends passwords.
 
 Betterfin may also send a one-way anonymous SHA-256 device hash to verify a 7-day free trial or redeem a single-use unlock code. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload.
 

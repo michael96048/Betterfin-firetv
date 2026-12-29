@@ -26,7 +26,7 @@ class PlaybackOptionsAction(
 	private val qualityController = VideoQualityController(userPreferences[UserPreferences.maxBitrate], userPreferences)
 
 	init {
-		initializeWithIcon(R.drawable.ic_more_vert)
+		initializeWithIcon(R.drawable.ic_settings)
 	}
 
 	override fun handleClickAction(

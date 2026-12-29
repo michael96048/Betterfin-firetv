@@ -10,6 +10,12 @@
 - Sanitized automatic error reports are on by default during beta and can be turned off anytime.
 - Low Bandwidth Mode manual toggle, default off.
 - Larger Coil image cache for Fire TV browsing.
+- Report a Problem uses side-by-side type buttons, Send, and Cancel.
+- Search returns Movies and TV Series only.
+- Low Bandwidth Mode caps playback at 3 Mbps.
+- Library cards open Betterfin options from the Menu key.
+- Player options open from the Menu key or a labeled Options button.
+- Launcher icons use the full Option 4 Chrome blue horizon fin artwork.
 
 ## v0.1.0-beta.8
 - Matched the Roku Chrome blue horizon fin launcher and banner artwork.

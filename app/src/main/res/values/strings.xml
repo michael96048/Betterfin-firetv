@@ -205,7 +205,7 @@
     <string name="msg_remove_continue_watching_failed">Could not remove from Continue Watching. Try again.</string>
     <string name="msg_mark_watched_failed">Could not update watched state. Try again.</string>
     <string name="pref_low_bandwidth_mode">Low Bandwidth Mode</string>
-    <string name="pref_low_bandwidth_mode_summary">Cap playback bitrate and image sizes on this device.</string>
+    <string name="pref_low_bandwidth_mode_summary">Cap playback bitrate to 3 Mbps and request smaller images on this device.</string>
     <string name="pref_auto_error_reports">Send automatic error reports</string>
     <string name="pref_auto_error_reports_summary">Automatically send sanitized crash and error reports during beta. You can turn this off anytime. No server URL, username, or library data is included.</string>
     <string name="lbl_remove_favorite">Remove favorite</string>
@@ -330,6 +330,7 @@
     <string name="lbl_quality_profile">Quality profile</string>
     <string name="lbl_subtitle_track">Select subtitle track</string>
     <string name="lbl_playback_options">Playback options</string>
+    <string name="lbl_options">Options</string>
     <string name="lbl_quality_auto">Auto</string>
     <string name="lbl_quality_original">Original</string>
     <string name="lbl_quality_1080p">1080p</string>

@@ -1,7 +1,7 @@
 package org.jellyfin.androidtv.betterfin.bandwidth
 
 object LowBandwidthStore {
-	const val DEFAULT_MAX_BITRATE_BPS = 1_500_000
+	const val DEFAULT_MAX_BITRATE_BPS = 3_000_000
 	const val IMAGE_MAX_WIDTH = 320
 
 	@Volatile

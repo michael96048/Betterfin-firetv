@@ -2,9 +2,12 @@ package org.jellyfin.androidtv.ui.settings.screen.about
 
 import android.content.ClipData
 import android.os.Build
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
@@ -39,7 +42,13 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 			val heading = "Betterfin app version"
 			val caption = "Betterfin v${BuildConfig.VERSION_NAME}"
 			ListButton(
-				leadingContent = { Icon(painterResource(R.drawable.ic_jellyfin), contentDescription = null) },
+				leadingContent = {
+					Image(
+						painter = painterResource(R.drawable.app_icon_foreground),
+						contentDescription = null,
+						modifier = Modifier.size(32.dp),
+					)
+				},
 				headingContent = { Text(heading) },
 				captionContent = { Text(caption) },
 				onClick = copyAction(ClipData.newPlainText(heading, caption)),

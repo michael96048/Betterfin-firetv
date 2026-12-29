@@ -158,8 +158,16 @@ public class KeyProcessor {
                             case PLAYLIST:
                             case AUDIO:
                             case TRAILER:
-                                // generate a standard item menu
-                                createItemMenu(rowItem, item.getUserData(), activity);
+                                if (rowItem instanceof AudioQueueBaseRowItem) {
+                                    createItemMenu(rowItem, item.getUserData(), activity);
+                                } else {
+                                    org.jellyfin.androidtv.betterfin.ui.HomeCardOptions.INSTANCE.show(
+                                            activity,
+                                            rowItem,
+                                            null,
+                                            false
+                                    );
+                                }
                                 break;
                         }
                         break;

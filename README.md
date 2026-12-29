@@ -26,7 +26,7 @@ The application id is `org.betterfin.androidtv`, so Betterfin installs alongside
 
 ## Privacy and Terms
 
-Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, tokens, IPs, and watch history, and they are sent to the Betterfin API, a Cloudflare Worker. Otherwise Betterfin talks only to the Jellyfin server you configure. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
+Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, passwords or tokens, IPs, and watch history, and they are sent to the Betterfin API, a Cloudflare Worker. Betterfin never collects or sends passwords. Otherwise Betterfin talks only to the Jellyfin server you configure. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
 
 ## Building
 

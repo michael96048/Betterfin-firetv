@@ -207,7 +207,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         chapterAction = new ChapterAction(context, this);
         chapterAction.setLabels(new String[]{context.getString(R.string.lbl_chapters)});
         playbackOptionsAction = new PlaybackOptionsAction(context, this);
-        playbackOptionsAction.setLabels(new String[]{context.getString(R.string.lbl_playback_options)});
+        playbackOptionsAction.setLabels(new String[]{context.getString(R.string.lbl_options)});
 
         previousLiveTvChannelAction = new PreviousLiveTvChannelAction(context, this);
         previousLiveTvChannelAction.setLabels(new String[]{context.getString(R.string.lbl_prev_item)});
@@ -396,6 +396,10 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         }
         if (playerAdapter.hasMultiAudio() && keyCode == KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK) {
             selectAudioAction.handleClickAction(playbackController, getPlayerAdapter(), getContext(), v);
+        }
+        if (!playerAdapter.isLiveTv() && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_Y)) {
+            playbackOptionsAction.handleClickAction(playbackController, getPlayerAdapter(), getContext(), v);
+            return true;
         }
         return super.onKey(v, keyCode, event);
     }

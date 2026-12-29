@@ -145,7 +145,7 @@ fun Navigation() {
 		NavigationButton(
 			onClick = {},
 			prefix = {
-				Icon(painterResource(R.drawable.ic_more), contentDescription = null)
+				Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
 			},
 			modifier = Modifier.focusKey("more"),
 		) {

@@ -75,7 +75,7 @@
         android:background="@drawable/jellyfin_button"
         android:contentDescription="@string/lbl_playlist_item_options"
         android:focusable="true"
-        android:src="@drawable/ic_more"
+        android:src="@drawable/ic_settings"
         android:visibility="gone"
         tools:visibility="visible" />
 
