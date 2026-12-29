@@ -4,22 +4,27 @@ Betterfin is a Fire TV / Android TV client that you point at a Jellyfin server y
 
 ## What Betterfin does not do
 
-- Betterfin does not include telemetry, analytics, advertising, or third-party tracking.
-- Betterfin does not send your library, playback history, credentials, or device identifiers to the Betterfin developers.
+- Betterfin does not include advertising or third-party analytics tracking.
+- Betterfin does not send your library, playback history, credentials, or Jellyfin server URL to the Betterfin developers except for the sanitized automatic error reports described below, and only while that setting is on.
 - Betterfin does not operate a cloud account, proxy, or hosted Jellyfin server.
 
 ## What Betterfin does communicate
 
-Betterfin communicates only with:
+Betterfin communicates with:
 
 1. The Jellyfin server URL that you enter or select on your Fire TV, Fire Stick, Android TV, or Google TV device.
 2. Standard Fire TV / Android TV platform services required to run an app (for example, the device itself). Betterfin does not add extra tracking on top of those platform services.
+3. The Betterfin API, a Cloudflare Worker, for automatic sanitized error reports, optional feedback, and anonymous trial or unlock checks.
+
+Otherwise Betterfin talks only to the Jellyfin server you configure.
 
 The server URL, login credentials, and session tokens are stored on the device so the app can reconnect to **your** server. That data is sent only to the Jellyfin server you configured.
 
 Show-shuffle playlist membership (which TV series belong to a playlist) is stored on your Jellyfin server as user display preferences for the Betterfin client. That data stays between your device and your Jellyfin server.
 
-If crash reporting is enabled in Settings, crash reports are sent only to the Jellyfin server you configured. Those reports are not sent to the Betterfin developers or to any third-party analytics service.
+## Automatic error reports
+
+Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. When enabled, Betterfin sends a sanitized error summary and stack trace to the Betterfin API. Reports omit server addresses, usernames, tokens, IPs, and watch history.
 
 ## Optional feedback and unlock verification
 
