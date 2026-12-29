@@ -79,6 +79,14 @@ class Beta15HomeTests : FunSpec({
 		org.jellyfin.androidtv.preference.UserPreferences.AUTO_SEND_ERROR_REPORTS_DEFAULT shouldBe true
 	}
 
+	test("text fields release d-pad focus at the field edge") {
+		org.jellyfin.androidtv.ui.search.composable.TextInputFocus.shouldLeaveField(true, true, 0, 1) shouldBe true
+		org.jellyfin.androidtv.ui.search.composable.TextInputFocus.shouldLeaveField(false, false, 0, 3) shouldBe true
+		org.jellyfin.androidtv.ui.search.composable.TextInputFocus.shouldLeaveField(false, true, 2, 3) shouldBe true
+		org.jellyfin.androidtv.ui.search.composable.TextInputFocus.shouldLeaveField(false, true, 1, 3) shouldBe false
+		org.jellyfin.androidtv.ui.search.composable.TextInputFocus.shouldLeaveField(false, false, 1, 3) shouldBe false
+	}
+
 	test("low bandwidth mode caps bitrate only when enabled") {
 		LowBandwidthStore.active = false
 		LowBandwidthStore.applyBitrate(8_000_000) shouldBe 8_000_000

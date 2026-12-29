@@ -19,8 +19,8 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		// beta.15 was already signed/archived as 10015; keep the name and bump the code.
-		versionCode = 10017
+		// Keep the beta.15 name and bump the code for each signed build.
+		versionCode = 10018
 	}
 
 	buildFeatures {

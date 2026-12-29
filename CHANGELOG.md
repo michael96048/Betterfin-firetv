@@ -16,6 +16,7 @@
 - Library cards open Betterfin options from the Menu key.
 - Player options open from the Menu key or a labeled Options button.
 - Launcher icons use the full Option 4 Chrome blue horizon fin artwork.
+- Text fields let the remote move focus up and down to the next control.
 
 ## v0.1.0-beta.8
 - Matched the Roku Chrome blue horizon fin launcher and banner artwork.
