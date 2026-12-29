@@ -314,7 +314,9 @@ private fun CardViewHolderContent(
 					AsyncImage(
 						url = image.getUrl(
 							api,
-							maxWidth = with(localDensity) { size.width.roundToPx() },
+							maxWidth = org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.applyImageWidth(
+								with(localDensity) { size.width.roundToPx() },
+							),
 							maxHeight = with(localDensity) { size.height.roundToPx() },
 						),
 						blurHash = image.blurHash,

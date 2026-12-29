@@ -200,6 +200,14 @@
     <string name="lbl_play_first_unwatched">Play first unwatched</string>
     <string name="lbl_mark_unplayed">Mark unplayed</string>
     <string name="lbl_mark_played">Mark played</string>
+    <string name="lbl_mark_watched">Mark as Watched</string>
+    <string name="lbl_mark_unwatched">Mark as Unwatched</string>
+    <string name="msg_remove_continue_watching_failed">Could not remove from Continue Watching. Try again.</string>
+    <string name="msg_mark_watched_failed">Could not update watched state. Try again.</string>
+    <string name="pref_low_bandwidth_mode">Low Bandwidth Mode</string>
+    <string name="pref_low_bandwidth_mode_summary">Cap playback bitrate and image sizes on this device.</string>
+    <string name="pref_auto_error_reports">Send automatic error reports</string>
+    <string name="pref_auto_error_reports_summary">Optionally send sanitized crash reports. Off by default. No server URL, username, or library data is included.</string>
     <string name="lbl_remove_favorite">Remove favorite</string>
     <string name="lbl_add_favorite">Add favorite</string>
     <string name="lbl_now_playing_track">%1$s of %2$s</string>

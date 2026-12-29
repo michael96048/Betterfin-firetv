@@ -42,7 +42,10 @@ fun SettingsBetterfinScreen() {
 	val currentUser by userRepository.currentUser.collectAsState()
 	val scope = rememberCoroutineScope()
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
+	val userPreferences = koinInject<org.jellyfin.androidtv.preference.UserPreferences>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
+	var lowBandwidthMode by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.lowBandwidthMode]) }
+	var autoErrorReports by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.autoSendErrorReports]) }
 	var pin by remember { mutableStateOf("") }
 	var code by remember { mutableStateOf("") }
 
@@ -140,6 +143,31 @@ fun SettingsBetterfinScreen() {
 				headingContent = { Text(stringResource(R.string.lbl_report_problem)) },
 				onClick = { router.push(Routes.FEEDBACK) },
 				modifier = Modifier.focusKey(Routes.FEEDBACK),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_low_bandwidth_mode)) },
+				captionContent = { Text(stringResource(R.string.pref_low_bandwidth_mode_summary)) },
+				trailingContent = { Checkbox(checked = lowBandwidthMode) },
+				onClick = {
+					lowBandwidthMode = !lowBandwidthMode
+					userPreferences[org.jellyfin.androidtv.preference.UserPreferences.lowBandwidthMode] = lowBandwidthMode
+					org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.active = lowBandwidthMode
+				},
+				modifier = Modifier.focusKey("low_bandwidth_toggle"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_auto_error_reports)) },
+				captionContent = { Text(stringResource(R.string.pref_auto_error_reports_summary)) },
+				trailingContent = { Checkbox(checked = autoErrorReports) },
+				onClick = {
+					autoErrorReports = !autoErrorReports
+					userPreferences[org.jellyfin.androidtv.preference.UserPreferences.autoSendErrorReports] = autoErrorReports
+				},
+				modifier = Modifier.focusKey("auto_error_reports_toggle"),
 			)
 		}
 	}

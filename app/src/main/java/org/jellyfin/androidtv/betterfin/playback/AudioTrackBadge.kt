@@ -27,6 +27,7 @@ object AudioTrackBadge {
 	private const val BADGE_HEIGHT_FRACTION = 0.38f
 	private const val BADGE_CORNER_DP = 4f
 	private const val BADGE_COLOR = "#CC0B3A6E"
+	private const val SPEAKER_GLYPH_BOTTOM_FRACTION = 20f / 24f
 
 	fun create(context: Context, label: String): Drawable {
 		val density = context.resources.displayMetrics.density
@@ -55,15 +56,17 @@ object AudioTrackBadge {
 		val badgeWidth = max(size * MIN_BADGE_WIDTH_FRACTION, textPaint.measureText(label) + BADGE_HORIZONTAL_PADDING_DP * density)
 		val badgeHeight = size * BADGE_HEIGHT_FRACTION
 		val left = size - badgeWidth
-		val top = size - badgeHeight
+		// Speaker glyph bottom is y=20 in a 24 viewport; pin the label baseline to that edge.
+		val glyphBottom = size * SPEAKER_GLYPH_BOTTOM_FRACTION
+		val top = (glyphBottom - badgeHeight).coerceAtLeast(0f)
 		canvas.drawRoundRect(
-			RectF(left, top, size.toFloat(), size.toFloat()),
+			RectF(left, top, size.toFloat(), glyphBottom),
 			BADGE_CORNER_DP * density,
 			BADGE_CORNER_DP * density,
 			badgePaint,
 		)
 
-		val textY = top + badgeHeight / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
+		val textY = glyphBottom - textPaint.descent()
 		canvas.drawText(label, left + badgeWidth / 2f, textY, textPaint)
 
 		return bitmap.toDrawable(context.resources)

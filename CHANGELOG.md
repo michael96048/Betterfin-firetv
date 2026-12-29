@@ -1,0 +1,18 @@
+# Changelog
+
+## v0.1.0-beta.15
+- Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.
+- Fire TV Menu on a focused card opens Mark as Watched / Mark as Unwatched, plus Remove from Continue Watching on that row. Removal asks once and does not mark the item watched.
+- Home loads Continue Watching and Recommended from on-device snapshots, then refreshes in the background. Row failures stay isolated, and Recommended times out after 20 seconds.
+- Recommended For You falls back to unwatched titles from recently watched genres.
+- Profile avatars without an image show two-letter initials.
+- Player audio language labels sit on the speaker glyph baseline.
+- Optional sanitized automatic error reports, default off.
+- Low Bandwidth Mode manual toggle, default off.
+- Larger Coil image cache for Fire TV browsing.
+
+## v0.1.0-beta.8
+- Matched the Roku Chrome blue horizon fin launcher and banner artwork.
+- Next Up cards use series or movie cover art.
+- Continue Watching removal from details and Home card Options.
+- Player audio badge and 3-dot playback options menu.

@@ -13,10 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.vectorResource
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import org.jellyfin.androidtv.R
 
 @Composable
 fun ProfilePicture(
@@ -24,6 +22,7 @@ fun ProfilePicture(
 	modifier: Modifier = Modifier,
 	contentDescription: String? = null,
 	iconPadding: PaddingValues = PaddingValues.Zero,
+	displayName: String? = null,
 ) {
 	Box(
 		modifier = modifier
@@ -33,13 +32,9 @@ fun ProfilePicture(
 		val userImageVisible = userImageState is AsyncImagePainter.State.Success
 
 		if (!userImageVisible) {
-			Icon(
-				imageVector = ImageVector.vectorResource(R.drawable.ic_user),
-				contentDescription = contentDescription,
-				modifier = Modifier
-					.align(Alignment.Center)
-					.padding(iconPadding)
-					.fillMaxSize()
+			Text(
+				text = org.jellyfin.androidtv.betterfin.profile.UserInitials.from(displayName),
+				modifier = Modifier.align(Alignment.Center),
 			)
 		} else {
 			Image(

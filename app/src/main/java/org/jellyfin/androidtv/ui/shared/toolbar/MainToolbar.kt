@@ -66,6 +66,7 @@ fun MainToolbar(
 
 	MainToolbar(
 		userImage = userImage,
+		userName = currentUser?.name,
 		activeButton = activeButton,
 	)
 }
@@ -73,6 +74,7 @@ fun MainToolbar(
 @Composable
 private fun MainToolbar(
 	userImage: String? = null,
+	userName: String? = null,
 	activeButton: MainToolbarActiveButton,
 ) {
 	val focusRequester = remember { FocusRequester() }
@@ -113,6 +115,7 @@ private fun MainToolbar(
 					ProfilePicture(
 						url = userImage,
 						contentDescription = stringResource(R.string.lbl_switch_user),
+						displayName = userName,
 						modifier = Modifier
 							.aspectRatio(1f)
 							.clip(IconButtonDefaults.Shape)

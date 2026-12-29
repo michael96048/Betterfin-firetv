@@ -97,6 +97,7 @@ class RecommendationRepository(
 						val seeds = RecommendationEngine.preferFeatureLengthMovieSeeds(loadSeeds())
 						collectedFast.clear()
 						collectedFast.addAll(loadSimilarCandidates(seeds.take(FAST_SEED_LIMIT)))
+						if (collectedFast.isEmpty()) collectedFast.addAll(loadGenreFallback(seeds, resumeIds))
 						shapeRecommendations(collectedFast, resumeIds)
 					} catch (error: ApiClientException) {
 						Timber.e(error, "Unable to load fast recommendations")
@@ -266,7 +267,7 @@ class RecommendationRepository(
 				sortBy = setOf(ItemSortBy.DATE_PLAYED),
 				sortOrder = setOf(SortOrder.DESCENDING),
 				limit = limit,
-				fields = recommendationFields,
+				fields = recommendationFields + ItemFields.GENRES,
 				enableImageTypes = setOf(ImageType.PRIMARY, ImageType.BACKDROP, ImageType.THUMB),
 				imageTypeLimit = 1,
 				enableTotalRecordCount = false,
@@ -320,6 +321,49 @@ class RecommendationRepository(
 			)
 		}
 		return RecommendationEngine.seriesSeedsFromPlayedEpisodes(refs, seriesById)
+	}
+
+	private suspend fun loadGenreFallback(
+		seeds: List<RecommendationSeed>,
+		resumeIds: Set<String>,
+	): List<Pair<BaseItemDto, RecommendationCandidate>> {
+		val genres = recentSeedGenres()
+		if (genres.isEmpty()) return emptyList()
+		val items = runCatching {
+			withContext(Dispatchers.IO) {
+				api.itemsApi.getItems(
+					includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+					recursive = true,
+					filters = setOf(ItemFilter.IS_UNPLAYED),
+					genres = genres,
+					fields = recommendationFields + ItemFields.GENRES,
+					limit = 18,
+					enableTotalRecordCount = false,
+				).content.items
+			}
+		}.getOrDefault(emptyList())
+		val seedName = seeds.firstOrNull()?.name ?: genres.first()
+		return items.mapNotNull { item ->
+			val id = item.id.toString().lowercase()
+			if (item.userData?.played == true || id in resumeIds) return@mapNotNull null
+			item to item.toCandidate(
+				RecommendationEngine.reasonForRecommendationType("SimilarToRecentlyPlayed", seedName),
+				RecommendationEngine.seedKey(seedName, item.id.toString()),
+			)
+		}
+	}
+
+	private suspend fun recentSeedGenres(): List<String> {
+		val movies = loadPlayedOrFavorite(BaseItemKind.MOVIE, ItemFilter.IS_PLAYED, 8)
+		val series = loadPlayedOrFavorite(BaseItemKind.SERIES, ItemFilter.IS_PLAYED, 8)
+		return (movies + series)
+			.flatMap { it.genres.orEmpty() }
+			.groupingBy { it }
+			.eachCount()
+			.entries
+			.sortedByDescending { it.value }
+			.map { it.key }
+			.take(3)
 	}
 
 	private fun BaseItemDto.toCandidate(reason: String, seedKey: String) = RecommendationCandidate(

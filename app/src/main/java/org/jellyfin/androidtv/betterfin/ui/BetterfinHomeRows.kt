@@ -29,6 +29,12 @@ class HomeFragmentRecommendedRow(
 		rowsAdapter.add(row)
 
 		scope.launch {
+			val sessionRepository = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.auth.repository.SessionRepository>(
+				org.jellyfin.androidtv.auth.repository.SessionRepository::class.java,
+			)
+			val snapshots = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore>(
+				org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore::class.java,
+			)
 			fun show(items: List<org.jellyfin.androidtv.betterfin.recommendations.RecommendedItem>) {
 				adapter.replaceAll(
 					items.map { RecommendedRowItem(it.item, it.reason) },
@@ -43,18 +49,45 @@ class HomeFragmentRecommendedRow(
 				)
 			}
 
+			val session = sessionRepository.currentSession.value
+			val snapshotItems = session?.let {
+				org.jellyfin.androidtv.betterfin.home.HomeSnapshotHydration.safeApply(
+					continueJson = null,
+					recommendedJson = snapshots.readRecommended(it.serverId.toString(), it.userId.toString()),
+				).recommended.map { item ->
+					org.jellyfin.androidtv.betterfin.recommendations.RecommendedItem(item, "")
+				}
+			}.orEmpty()
 			val cached = withContext(Dispatchers.IO) {
-				recommendations.applyQualityUpgradePins(recommendations.loadCachedRecommendations())
+				recommendations.applyQualityUpgradePins(
+					snapshotItems.ifEmpty { recommendations.loadCachedRecommendations() },
+				)
 			}
 			if (cached.isNotEmpty()) show(cached)
 
 			var latest = cached
 			withContext(Dispatchers.IO) {
-				recommendations.loadRecommendationsProgressively { result ->
-					latest = recommendations.applyQualityUpgradePins(result.items)
-					withContext(Dispatchers.Main) {
-						if (latest.isNotEmpty()) show(latest)
+				runCatching {
+					kotlinx.coroutines.withTimeout(20_000L) {
+						recommendations.loadRecommendationsProgressively { result ->
+							latest = recommendations.applyQualityUpgradePins(result.items)
+							withContext(Dispatchers.Main) {
+								if (latest.isNotEmpty()) show(latest)
+							}
+						}
 					}
+				}
+			}
+			session?.let {
+				if (latest.isNotEmpty()) {
+					snapshots.writeRecommended(
+						it.serverId.toString(),
+						it.userId.toString(),
+						org.jellyfin.androidtv.betterfin.home.HomeRowSnapshot.encode(
+							latest.map { item -> item.item },
+							latest.associate { item -> item.item.id.toString() to item.reason },
+						),
+					)
 				}
 			}
 			if (latest.isEmpty()) {

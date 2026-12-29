@@ -153,6 +153,7 @@ class UserCardView @JvmOverloads constructor(
 			image = {
 				ProfilePicture(
 					url = image,
+					displayName = name,
 					iconPadding = PaddingValues(24.dp),
 					modifier = Modifier.fillMaxSize()
 				)

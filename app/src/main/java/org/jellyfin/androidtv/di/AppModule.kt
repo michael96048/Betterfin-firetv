@@ -11,6 +11,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
 import coil3.util.Logger
+import okio.Path.Companion.toPath
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
@@ -126,6 +127,17 @@ val appModule = module {
 		ImageLoader.Builder(androidContext()).apply {
 			serviceLoaderEnabled(false)
 			logger(CoilTimberLogger(if (BuildConfig.DEBUG) Logger.Level.Warn else Logger.Level.Error))
+			memoryCache {
+				coil3.memory.MemoryCache.Builder()
+					.maxSizePercent(androidContext(), 0.25)
+					.build()
+			}
+			diskCache {
+				coil3.disk.DiskCache.Builder()
+					.directory(androidContext().cacheDir.resolve("betterfin_image_cache").absolutePath.toPath())
+					.maxSizeBytes(200L * 1024L * 1024L)
+					.build()
+			}
 
 			components {
 				add(get<NetworkFetcher.Factory>())
@@ -156,6 +168,9 @@ val appModule = module {
 	single { org.jellyfin.androidtv.betterfin.trial.TrialRepository(androidContext(), get()) }
 	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository(get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.errors.AutoErrorReporter(get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
 	single {
 		org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository(

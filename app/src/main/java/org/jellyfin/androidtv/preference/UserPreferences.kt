@@ -73,6 +73,16 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var recommendedForYouEnabled = booleanPreference("pref_recommended_for_you", true)
 
 		/**
+		 * Manual low bandwidth mode. Caps bitrate and image sizes. No cellular logic.
+		 */
+		var lowBandwidthMode = booleanPreference("pref_low_bandwidth_mode", false)
+
+		/**
+		 * Optional sanitized automatic error reports. Default off.
+		 */
+		var autoSendErrorReports = booleanPreference("pref_auto_error_reports", false)
+
+		/**
 		 * Auto-play next item
 		 */
 		var mediaQueuingEnabled = booleanPreference("pref_enable_tv_queuing", true)
