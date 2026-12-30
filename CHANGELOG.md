@@ -4,6 +4,8 @@
 - Search waits for two characters and a 300 ms pause, cancels the previous request, and ignores stale results.
 - An on-device Movies and Series title cache shows local matches immediately, then merges server results.
 - The title cache syncs added, changed, and removed items, and can be cleared and rebuilt from Settings.
+- Resume sync fetches only titles changed since the last sync, and removal checks run at most once a day.
+- The first title-cache sync requests fewer fields and larger pages, and search can show partial local matches while that sync is still running.
 
 ## v0.1.0-beta.15
 - Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.

@@ -19,7 +19,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10019
+		versionCode = 10020
 	}
 
 	buildFeatures {

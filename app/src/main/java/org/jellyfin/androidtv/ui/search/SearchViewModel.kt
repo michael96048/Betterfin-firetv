@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -53,29 +54,24 @@ class SearchViewModel(
 		}
 
 		searchJob = viewModelScope.launch {
-			delay(debounce)
-			if (generation != searchGeneration) return@launch
+			try {
+				delay(debounce)
+				if (generation != searchGeneration) return@launch
 
-			publish(generation, localGroups(trimmed))
+				publish(generation, localGroups(trimmed))
 
-			val serverGroups = groups.map { (stringRes, itemKinds) ->
-				async {
-					val result = searchRepository.search(trimmed, itemKinds)
-					stringRes to result.getOrNull().orEmpty()
-				}
-			}.awaitAll()
+				val serverGroups = groups.map { (stringRes, itemKinds) ->
+					async {
+						val result = searchRepository.search(trimmed, itemKinds)
+						stringRes to result.getOrNull().orEmpty()
+					}
+				}.awaitAll()
 
-			if (generation != searchGeneration) return@launch
-
-			val merged = groups.keys.map { stringRes ->
-				val kinds = groups.getValue(stringRes)
-				val local = localGroups(trimmed).firstOrNull { it.labelRes == stringRes }?.items.orEmpty().toList()
-				val server = serverGroups.firstOrNull { it.first == stringRes }?.second.orEmpty()
-				SearchResultGroup(stringRes, SearchIndexMerge.mergeResults(local, server, trimmed))
-			}.filter { group ->
-				group.items.any { item -> item.type in groups.getValue(group.labelRes) }
+				if (generation != searchGeneration) return@launch
+				publish(generation, mergedGroups(trimmed, serverGroups))
+			} catch (cancelled: CancellationException) {
+				throw cancelled
 			}
-			publish(generation, merged)
 		}
 
 		return true
@@ -86,6 +82,15 @@ class SearchViewModel(
 		return groups.map { (stringRes, kinds) ->
 			SearchResultGroup(stringRes, local.filter { it.type in kinds })
 		}
+	}
+
+	private fun mergedGroups(
+		query: String,
+		serverGroups: List<Pair<Int, List<org.jellyfin.sdk.model.api.BaseItemDto>>>,
+	): List<SearchResultGroup> = groups.keys.map { stringRes ->
+		val local = localGroups(query).firstOrNull { it.labelRes == stringRes }?.items.orEmpty().toList()
+		val server = serverGroups.firstOrNull { it.first == stringRes }?.second.orEmpty()
+		SearchResultGroup(stringRes, SearchIndexMerge.mergeResults(local, server, query))
 	}
 
 	private fun publish(generation: Int, groups: Collection<SearchResultGroup>) {

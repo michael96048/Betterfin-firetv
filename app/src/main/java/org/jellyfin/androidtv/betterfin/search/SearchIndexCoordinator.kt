@@ -3,11 +3,13 @@ package org.jellyfin.androidtv.betterfin.search
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.sdk.api.client.ApiClient
@@ -38,7 +40,10 @@ class SearchIndexCoordinator(
 				val switched = lastSessionKey != null && lastSessionKey != key
 				lastSessionKey = key
 				runCatching { index.sync(session.serverId.toString(), session.userId.toString(), forceFull = switched) }
-					.onFailure { Timber.w(it, "Search index sync failed") }
+					.onFailure { error ->
+						if (error is CancellationException && !isActive) throw error
+						if (error !is CancellationException) Timber.w(error, "Search index sync failed")
+					}
 				libraryJob = scope.launch {
 					api.webSocket.subscribe<LibraryChangedMessage>().collect { message ->
 						val data = message.data ?: return@collect
@@ -49,7 +54,10 @@ class SearchIndexCoordinator(
 								addedOrUpdated = data.itemsAdded.orEmpty() + data.itemsUpdated.orEmpty(),
 								removed = data.itemsRemoved.orEmpty(),
 							)
-						}.onFailure { Timber.w(it, "Search index library update failed") }
+						}.onFailure { error ->
+							if (error is CancellationException) throw error
+							Timber.w(error, "Search index library update failed")
+						}
 					}
 				}
 			}
@@ -61,7 +69,10 @@ class SearchIndexCoordinator(
 		scope.launch {
 			runCatching {
 				index.sync(session.serverId.toString(), session.userId.toString(), forceFull = false)
-			}.onFailure { Timber.w(it, "Search index resume sync failed") }
+			}.onFailure { error ->
+				if (error is CancellationException && !isActive) throw error
+				if (error !is CancellationException) Timber.w(error, "Search index resume sync failed")
+			}
 		}
 	}
 }

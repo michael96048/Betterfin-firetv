@@ -1,6 +1,8 @@
 package org.jellyfin.androidtv.betterfin.search
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -11,43 +13,78 @@ import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
 import org.jellyfin.sdk.model.api.ItemFields
 import timber.log.Timber
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.coroutineContext
 
 class SearchIndexRepository(
 	private val api: ApiClient,
 	private val store: SearchIndexStore,
 ) {
 	private val mutex = Mutex()
-	private var snapshot: SearchIndexSnapshot? = null
+	private val snapshot = AtomicReference<SearchIndexSnapshot?>(null)
+	private val syncGeneration = AtomicInteger(0)
 
-	fun currentEntries(): List<SearchIndexEntry> = snapshot?.entries.orEmpty()
+	fun currentEntries(): List<SearchIndexEntry> = snapshot.get()?.entries.orEmpty()
 
 	fun localSearch(query: String): List<BaseItemDto> =
 		SearchIndexMerge.localMatches(currentEntries(), query).mapNotNull { it.toBaseItem() }
 
+	fun cancelSync() {
+		syncGeneration.incrementAndGet()
+	}
+
 	suspend fun sync(serverId: String, userId: String, forceFull: Boolean) = mutex.withLock {
-		val existing = snapshot?.takeIf { it.serverId == serverId && it.userId == userId }
-			?: store.read(serverId, userId)
-		val needsFull = forceFull || existing == null || existing.lastSyncEpochMs <= 0L
-		val startedAt = System.currentTimeMillis()
-		val nextEntries = if (needsFull) {
-			fetchAll()
-		} else {
-			val since = LocalDateTime.ofInstant(
-				Instant.ofEpochMilli((existing.lastSyncEpochMs - OVERLAP_MS).coerceAtLeast(0L)),
-				ZoneOffset.UTC,
-			)
-			val changed = fetchChangedSince(since)
-			val merged = SearchIndexMerge.applyChanges(existing.entries, changed, emptyList())
-			val liveIds = fetchLiveIds()
-			SearchIndexMerge.dropMissing(merged, liveIds)
+		val generation = syncGeneration.incrementAndGet()
+		val meta = store.readMeta(serverId, userId)
+		val existingEntries = snapshot.get()
+			?.takeIf { it.serverId == serverId && it.userId == userId }
+			?.entries
+			?: store.readEntries(serverId, userId)
+		if (existingEntries.isNotEmpty()) {
+			snapshot.set(SearchIndexSnapshot(serverId, userId, meta?.lastSyncEpochMs ?: 0L, existingEntries))
 		}
-		val next = SearchIndexSnapshot(serverId, userId, startedAt, nextEntries)
-		snapshot = next
-		store.write(next)
+
+		val needsFull = forceFull || meta == null || meta.lastSyncEpochMs <= 0L || existingEntries.isEmpty()
+		val startedAt = System.currentTimeMillis()
+		if (needsFull) {
+			store.clear(serverId, userId)
+			snapshot.set(SearchIndexSnapshot(serverId, userId, 0L, emptyList()))
+			val collected = mutableListOf<SearchIndexEntry>()
+			pageItems(minDateLastSaved = null, idsOnly = false) { page ->
+				ensureCurrent(generation)
+				collected += page
+				store.upsertBatch(serverId, userId, page)
+				snapshot.set(SearchIndexSnapshot(serverId, userId, 0L, collected.toList()))
+			}
+			ensureCurrent(generation)
+			val nextMeta = SearchIndexMeta(serverId, userId, startedAt, startedAt)
+			store.writeMeta(nextMeta)
+			snapshot.set(SearchIndexSnapshot(serverId, userId, startedAt, collected))
+			return@withLock
+		}
+
+		val since = SearchSyncClock.minDateLastSaved((meta.lastSyncEpochMs - OVERLAP_MS).coerceAtLeast(0L))
+		val changed = mutableListOf<SearchIndexEntry>()
+		pageItems(minDateLastSaved = since, idsOnly = false) { page ->
+			ensureCurrent(generation)
+			changed += page
+		}
+		var merged = SearchIndexMerge.applyChanges(existingEntries, changed, emptyList())
+		var removalCheckedAt = meta.lastRemovalCheckEpochMs
+		if (startedAt - meta.lastRemovalCheckEpochMs >= REMOVAL_CHECK_INTERVAL_MS) {
+			val liveIds = mutableSetOf<String>()
+			pageItems(minDateLastSaved = null, idsOnly = true) { page ->
+				ensureCurrent(generation)
+				page.forEach { liveIds += it.id }
+			}
+			merged = SearchIndexMerge.dropMissing(merged, liveIds)
+			removalCheckedAt = startedAt
+		}
+		ensureCurrent(generation)
+		store.replaceAll(serverId, userId, merged, SearchIndexMeta(serverId, userId, startedAt, removalCheckedAt))
+		snapshot.set(SearchIndexSnapshot(serverId, userId, startedAt, merged))
 	}
 
 	suspend fun applyLibraryChange(
@@ -57,42 +94,43 @@ class SearchIndexRepository(
 		removed: Collection<String>,
 	) {
 		mutex.withLock {
-		val current = snapshot?.takeIf { it.serverId == serverId && it.userId == userId } ?: return@withLock
-		val upserts = fetchByIds(addedOrUpdated)
-		val next = current.copy(
-			entries = SearchIndexMerge.applyChanges(current.entries, upserts, removed),
-		)
-		snapshot = next
-		store.write(next)
+			val current = snapshot.get()?.takeIf { it.serverId == serverId && it.userId == userId } ?: return@withLock
+			val upserts = fetchByIds(addedOrUpdated)
+			val nextEntries = SearchIndexMerge.applyChanges(current.entries, upserts, removed)
+			store.deleteIds(serverId, userId, removed)
+			store.upsertBatch(serverId, userId, upserts)
+			snapshot.set(current.copy(entries = nextEntries))
 		}
 	}
 
 	suspend fun clearAndRebuild(serverId: String, userId: String) {
+		cancelSync()
 		mutex.withLock {
 			store.clear(serverId, userId)
-			snapshot = null
+			snapshot.set(null)
 		}
 		sync(serverId, userId, forceFull = true)
 	}
 
 	fun clearAll() {
-		snapshot = null
+		cancelSync()
+		snapshot.set(null)
 		store.clearAll()
 	}
 
-	fun unload() {
-		snapshot = null
+	private suspend fun ensureCurrent(generation: Int) {
+		coroutineContext.ensureActive()
+		if (generation != syncGeneration.get()) throw CancellationException("Search index sync was replaced")
 	}
 
-	private suspend fun fetchAll(): List<SearchIndexEntry> = pageItems(minDateLastSaved = null)
-
-	private suspend fun fetchChangedSince(since: LocalDateTime): List<SearchIndexEntry> =
-		pageItems(minDateLastSaved = since)
-
-	private suspend fun pageItems(minDateLastSaved: LocalDateTime?): List<SearchIndexEntry> {
-		val entries = mutableListOf<SearchIndexEntry>()
+	private suspend fun pageItems(
+		minDateLastSaved: java.time.LocalDateTime?,
+		idsOnly: Boolean,
+		onPage: suspend (List<SearchIndexEntry>) -> Unit,
+	) {
 		var start = 0
 		while (true) {
+			coroutineContext.ensureActive()
 			val page = withContext(Dispatchers.IO) {
 				api.itemsApi.getItems(
 					includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
@@ -100,58 +138,50 @@ class SearchIndexRepository(
 					startIndex = start,
 					limit = PAGE_SIZE,
 					minDateLastSaved = minDateLastSaved,
-					fields = setOf(ItemFields.SORT_NAME),
-					enableImageTypes = setOf(ImageType.PRIMARY),
-					imageTypeLimit = 1,
+					fields = if (idsOnly) emptySet() else setOf(ItemFields.SORT_NAME),
+					enableUserData = false,
+					enableImages = !idsOnly,
+					enableImageTypes = if (idsOnly) emptySet() else setOf(ImageType.PRIMARY),
+					imageTypeLimit = if (idsOnly) 0 else 1,
 					enableTotalRecordCount = false,
 				).content.items
 			}
-			page.mapNotNull { it.toSearchIndexEntry() }.forEach { entries += it }
-			if (page.size < PAGE_SIZE) break
-			start += page.size
-		}
-		return entries
-	}
-
-	private suspend fun fetchLiveIds(): Set<String> {
-		val ids = mutableSetOf<String>()
-		var start = 0
-		while (true) {
-			val page = withContext(Dispatchers.IO) {
-				api.itemsApi.getItems(
-					includeItemTypes = setOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
-					recursive = true,
-					startIndex = start,
-					limit = PAGE_SIZE,
-					enableImages = false,
-					enableTotalRecordCount = false,
-				).content.items
+			val entries = if (idsOnly) {
+				page.map { SearchIndexEntry(it.id.toString(), "", type = "Movie") }
+			} else {
+				page.mapNotNull { it.toSearchIndexEntry() }
 			}
-			page.forEach { ids += it.id.toString() }
+			onPage(entries)
 			if (page.size < PAGE_SIZE) break
 			start += page.size
 		}
-		return ids
 	}
 
 	private suspend fun fetchByIds(ids: Collection<String>): List<SearchIndexEntry> {
 		val uuids = ids.mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }
 		if (uuids.isEmpty()) return emptyList()
-		return runCatching {
+		return try {
 			withContext(Dispatchers.IO) {
 				api.itemsApi.getItems(
 					ids = uuids,
 					fields = setOf(ItemFields.SORT_NAME),
+					enableUserData = false,
 					enableImageTypes = setOf(ImageType.PRIMARY),
 					imageTypeLimit = 1,
 					enableTotalRecordCount = false,
 				).content.items.mapNotNull { it.toSearchIndexEntry() }
 			}
-		}.onFailure { Timber.w(it, "Unable to refresh search index items") }.getOrDefault(emptyList())
+		} catch (cancelled: CancellationException) {
+			throw cancelled
+		} catch (error: Exception) {
+			Timber.w(error, "Unable to refresh search index items")
+			emptyList()
+		}
 	}
 
 	companion object {
-		private const val PAGE_SIZE = 200
+		private const val PAGE_SIZE = 1500
 		private const val OVERLAP_MS = 60_000L
+		private const val REMOVAL_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
 	}
 }

@@ -57,6 +57,15 @@ class SearchIndexTests : FunSpec({
 		reconciled.single().name shouldBe "New Title"
 	}
 
+	test("incremental sync timestamp stays on the real instant in a non-UTC zone") {
+		val zone = java.time.ZoneId.of("-06:00")
+		val instant = java.time.Instant.parse("2026-12-30T07:52:38.756Z")
+		val local = org.jellyfin.androidtv.betterfin.search.SearchSyncClock.minDateLastSaved(instant.toEpochMilli(), zone)
+		local.atZone(zone).toInstant() shouldBe instant
+		val utcWallTime = java.time.LocalDateTime.ofInstant(instant, java.time.ZoneOffset.UTC)
+		(utcWallTime.atZone(zone).toInstant() == instant) shouldBe false
+	}
+
 	test("local and server results merge without duplicate ids") {
 		val localId = UUID.fromString("11111111-1111-1111-1111-111111111111")
 		val serverId = UUID.fromString("22222222-2222-2222-2222-222222222222")
