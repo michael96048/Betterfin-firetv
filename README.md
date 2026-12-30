@@ -1,6 +1,6 @@
 <h1 align="center">Betterfin for Fire TV</h1>
 <p align="center">A polished, independent Amazon Fire TV, Fire Stick, Android TV, and Google TV streaming app for self-hosted media servers compatible with Jellyfin.</p>
-<p align="center">Current version: <strong>v0.1.0-beta.15</strong></p>
+<p align="center">Current version: <strong>v0.1.0-beta.16</strong></p>
 
 Betterfin for Fire TV is a living-room client for libraries you already host. Connect the app to your own media server, browse movies and TV, and play them with Betterfin’s watch-state, playlist, and home-screen tools.
 
@@ -13,7 +13,7 @@ The application id is `org.betterfin.androidtv`, so Betterfin installs alongside
 - **Series Rewatch Reset:** mark a series unwatched and clear resume progress from series Options.
 - **Who's watching?:** a per-device profile switcher with optional 4-digit PINs, plus customizable Home rows for each signed-in user.
 - **Recommended For You:** a per-user Home row built from stock server recommendation and similar-item endpoints. No custom server plugin is required.
-- **Forgiving Movies and TV search:** typo- and punctuation-tolerant matching, including multi-word mixed-case titles. Fire TV Select opens the on-screen keyboard.
+- **Forgiving Movies and TV search:** typo- and punctuation-tolerant matching, including multi-word mixed-case titles. Search waits for two characters and a short pause, shows on-device title matches immediately, then merges server results. Fire TV Select opens the on-screen keyboard.
 - **Separate Anime and Animation genre filters:** Anime is its own filter. Animation excludes Anime titles unless Anime is also selected.
 - **Skip Intro and Credits:** playback uses the server Media Segments API to offer Skip Intro, Skip Recap, and Next Episode.
 - **Session-only Auto Quality:** steps the current playback session down the bandwidth ladder when the connection stalls, and can be toggled without changing the saved bitrate.
@@ -26,7 +26,7 @@ The application id is `org.betterfin.androidtv`, so Betterfin installs alongside
 
 ## Privacy and Terms
 
-Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, passwords or tokens, IPs, and watch history, and they are sent to the Betterfin API, a Cloudflare Worker. Betterfin never collects or sends passwords. Otherwise Betterfin talks only to the Jellyfin server you configure. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
+Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, passwords or tokens, IPs, and watch history, and they are sent to the Betterfin API, a Cloudflare Worker. Betterfin never collects or sends passwords. Otherwise Betterfin talks only to the Jellyfin server you configure. An on-device Movies and TV title cache stays in app private storage for faster search and is cleared on sign-out. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
 
 ## Building
 
@@ -42,7 +42,7 @@ The release APK is written to `app/build/outputs/apk/release/`.
 ## Sideloading
 
 1. Enable developer options and ADB on the Fire TV, Fire Stick, Android TV, or Google TV device.
-2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.15-debug.apk`.
+2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-firetv-v0.1.0-beta.16-debug.apk`.
 3. Launch **Betterfin** and connect to your own media server.
 
 ## Attribution and disclaimer

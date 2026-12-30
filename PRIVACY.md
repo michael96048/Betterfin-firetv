@@ -22,6 +22,8 @@ The server URL, login credentials, and session tokens are stored on the device s
 
 Show-shuffle playlist membership (which TV series belong to a playlist) is stored on your Jellyfin server as user display preferences for the Betterfin client. That data stays between your device and your Jellyfin server.
 
+Betterfin keeps an on-device title cache of Movies and TV Series names, years, and image tags so search can show local matches quickly. That cache stays in app private storage for the signed-in server and user. It is not sent to the Betterfin developers. You can clear and rebuild it in Betterfin Settings, and Betterfin clears it when you sign out.
+
 ## Automatic error reports
 
 Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. When enabled, Betterfin sends a sanitized error summary and stack trace to the Betterfin API. Reports omit server addresses, usernames, passwords or tokens, IPs, and watch history. Betterfin never collects or sends passwords.

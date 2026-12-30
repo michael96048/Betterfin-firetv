@@ -10,15 +10,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.search.SearchDebounce
+import org.jellyfin.androidtv.betterfin.search.SearchIndexMerge
+import org.jellyfin.androidtv.betterfin.search.SearchIndexRepository
 import org.jellyfin.sdk.model.api.BaseItemKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 class SearchViewModel(
-	private val searchRepository: SearchRepository
+	private val searchRepository: SearchRepository,
+	private val searchIndexRepository: SearchIndexRepository,
 ) : ViewModel() {
 	companion object {
-		private val debounceDuration = 600.milliseconds
+		private val debounceDuration = SearchDebounce.PAUSE_MS.milliseconds
 
 		private val groups = mapOf(
 			R.string.lbl_movies to setOf(BaseItemKind.MOVIE),
@@ -27,7 +31,7 @@ class SearchViewModel(
 	}
 
 	private var searchJob: Job? = null
-
+	private var searchGeneration = 0
 	private var previousQuery: String? = null
 
 	private val _searchResultsFlow = MutableStateFlow<Collection<SearchResultGroup>>(emptyList())
@@ -40,26 +44,52 @@ class SearchViewModel(
 		if (trimmed == previousQuery) return false
 		previousQuery = trimmed
 
+		val generation = ++searchGeneration
 		searchJob?.cancel()
 
-		if (trimmed.isBlank()) {
+		if (!SearchDebounce.shouldSearch(trimmed)) {
 			_searchResultsFlow.value = emptyList()
 			return true
 		}
 
 		searchJob = viewModelScope.launch {
 			delay(debounce)
+			if (generation != searchGeneration) return@launch
 
-			_searchResultsFlow.value = groups.map { (stringRes, itemKinds) ->
+			publish(generation, localGroups(trimmed))
+
+			val serverGroups = groups.map { (stringRes, itemKinds) ->
 				async {
 					val result = searchRepository.search(trimmed, itemKinds)
-					val items = result.getOrNull().orEmpty()
-
-					SearchResultGroup(stringRes, items)
+					stringRes to result.getOrNull().orEmpty()
 				}
 			}.awaitAll()
+
+			if (generation != searchGeneration) return@launch
+
+			val merged = groups.keys.map { stringRes ->
+				val kinds = groups.getValue(stringRes)
+				val local = localGroups(trimmed).firstOrNull { it.labelRes == stringRes }?.items.orEmpty().toList()
+				val server = serverGroups.firstOrNull { it.first == stringRes }?.second.orEmpty()
+				SearchResultGroup(stringRes, SearchIndexMerge.mergeResults(local, server, trimmed))
+			}.filter { group ->
+				group.items.any { item -> item.type in groups.getValue(group.labelRes) }
+			}
+			publish(generation, merged)
 		}
 
 		return true
+	}
+
+	private fun localGroups(query: String): List<SearchResultGroup> {
+		val local = searchIndexRepository.localSearch(query)
+		return groups.map { (stringRes, kinds) ->
+			SearchResultGroup(stringRes, local.filter { it.type in kinds })
+		}
+	}
+
+	private fun publish(generation: Int, groups: Collection<SearchResultGroup>) {
+		if (generation != searchGeneration) return
+		_searchResultsFlow.value = groups.filter { it.items.isNotEmpty() }
 	}
 }

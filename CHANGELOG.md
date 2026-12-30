@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.0-beta.16
+- Search waits for two characters and a 300 ms pause, cancels the previous request, and ignores stale results.
+- An on-device Movies and Series title cache shows local matches immediately, then merges server results.
+- The title cache syncs added, changed, and removed items, and can be cleared and rebuilt from Settings.
+
 ## v0.1.0-beta.15
 - Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.
 - Fire TV Menu on a focused card opens Mark as Watched / Mark as Unwatched, plus Remove from Continue Watching on that row. Removal asks once and does not mark the item watched.

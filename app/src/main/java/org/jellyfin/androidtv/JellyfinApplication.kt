@@ -21,6 +21,9 @@ class JellyfinApplication : Application() {
 			val preferences = GlobalContext.getOrNull()?.get<UserPreferences>() ?: return@runCatching
 			LowBandwidthStore.active = preferences[UserPreferences.lowBandwidthMode]
 		}
+		runCatching {
+			getKoin().get<org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator>().start()
+		}
 		val previous = Thread.getDefaultUncaughtExceptionHandler()
 		Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
 			runCatching {

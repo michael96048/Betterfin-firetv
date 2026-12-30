@@ -161,6 +161,9 @@ val appModule = module {
 	single<CustomMessageRepository> { CustomMessageRepositoryImpl() }
 	single<NavigationRepository> { NavigationRepositoryImpl(Destinations.home) }
 	single<SearchRepository> { SearchRepositoryImpl(get()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexRepository(get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences(get()) }
 	single { org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleHistoryStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get(), get()) }
@@ -196,7 +199,7 @@ val appModule = module {
 	viewModel { NextUpViewModel(get(), get(), get()) }
 	viewModel { StillWatchingViewModel(get(), get(), get(), get()) }
 	viewModel { PhotoPlayerViewModel(get(), get()) }
-	viewModel { SearchViewModel(get()) }
+	viewModel { SearchViewModel(get(), get()) }
 	viewModel { DreamViewModel(get(), get(), get(), get(), get()) }
 	viewModel { SettingsViewModel() }
 	viewModel { SettingsLibrariesScreenViewModel(get()) }

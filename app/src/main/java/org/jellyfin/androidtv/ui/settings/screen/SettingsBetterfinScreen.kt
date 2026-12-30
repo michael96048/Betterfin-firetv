@@ -43,6 +43,8 @@ fun SettingsBetterfinScreen() {
 	val scope = rememberCoroutineScope()
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
 	val userPreferences = koinInject<org.jellyfin.androidtv.preference.UserPreferences>()
+	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexRepository>()
+	val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
 	var lowBandwidthMode by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.lowBandwidthMode]) }
 	var autoErrorReports by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.autoSendErrorReports]) }
@@ -156,6 +158,20 @@ fun SettingsBetterfinScreen() {
 					org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.active = lowBandwidthMode
 				},
 				modifier = Modifier.focusKey("low_bandwidth_toggle"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_rebuild_search_cache)) },
+				captionContent = { Text(stringResource(R.string.pref_rebuild_search_cache_summary)) },
+				onClick = {
+					val session = sessionRepository.currentSession.value ?: return@ListButton
+					scope.launch {
+						searchIndex.clearAndRebuild(session.serverId.toString(), session.userId.toString())
+						Toast.makeText(context, R.string.msg_search_cache_rebuilt, Toast.LENGTH_LONG).show()
+					}
+				},
+				modifier = Modifier.focusKey("rebuild_search_cache"),
 			)
 		}
 		item {
