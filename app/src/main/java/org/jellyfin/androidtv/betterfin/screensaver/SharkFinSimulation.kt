@@ -35,7 +35,11 @@ class SharkFinSimulation(
 		private set
 	var widthScale = 1f
 		private set
-	var mirrorBlend = 0f
+	var mirrored = false
+		private set
+	var turning = false
+		private set
+	var narrowPhaseMs = 0f
 		private set
 	var targetId = -1
 		private set
@@ -61,6 +65,10 @@ class SharkFinSimulation(
 	private var fadeAge = 0f
 	private var activeVisitSlot = -1
 	private var smoothedVx = 0f
+	private var turnAge = 0f
+	private var turnFromWidth = 1f
+	private var turnTargetMirror = false
+	private var mirrorReady = false
 	private val slotTitles = mutableMapOf<Int, String>()
 	private val replacedThisLoop = mutableSetOf<Int>()
 
@@ -98,11 +106,15 @@ class SharkFinSimulation(
 		slotTitles.clear()
 		replacedThisLoop.clear()
 		wake.clear()
+		turning = false
+		turnAge = 0f
+		mirrorReady = false
+		narrowPhaseMs = 0f
 		placeLayoutTitles()
 		applyPose(currentLayout(), 0.016f)
 	}
 
-	fun mirroredFin(): Boolean = mirrorBlend >= 0.5f
+	fun mirroredFin(): Boolean = mirrored
 
 	fun step(dt: Float) {
 		val routes = book ?: return
@@ -147,7 +159,12 @@ class SharkFinSimulation(
 		activeVisitSlot = -1
 		highlight = 0f
 		targetId = -1
-		mirrorBlend = 0f
+		mirrored = false
+		turning = false
+		turnAge = 0f
+		turnFromWidth = 1f
+		mirrorReady = false
+		narrowPhaseMs = 0f
 		smoothedVx = 0f
 		placeLayoutTitles()
 		applyPose(currentLayout(), 0.016f)
@@ -172,13 +189,48 @@ class SharkFinSimulation(
 		velocityY = sin(headingAngle) * pose.speed
 		turnRate = if (dt <= 0f) 0f else abs(wrap(headingAngle - previous)) / dt
 		smoothedVx += (pose.vx - smoothedVx) * (dt / 0.12f).coerceIn(0f, 1f)
-		widthScale = SharkFinRoutes.widthScale(smoothedVx, pose.speed, routes.narrowFloor)
-		val targetMirror = SharkFinRoutes.mirrorTarget(pose.vx)
-		val blendStep = (dt / MIRROR_BLEND_SECONDS).coerceIn(0f, 1f)
-		mirrorBlend += (targetMirror - mirrorBlend) * blendStep
-		if (abs(targetMirror - mirrorBlend) < 0.02f) mirrorBlend = targetMirror
+		val normalWidth = SharkFinRoutes.widthScale(smoothedVx, pose.speed, routes.narrowFloor)
+		if (!mirrorReady) {
+			mirrored = pose.vx >= 0f
+			mirrorReady = true
+		}
+		val wantsMirror = when {
+			pose.vx > 12f -> true
+			pose.vx < -12f -> false
+			else -> mirrored
+		}
+		if (!turning && wantsMirror != mirrored) {
+			turning = true
+			turnAge = 0f
+			turnFromWidth = widthScale.coerceAtLeast(normalWidth)
+			turnTargetMirror = wantsMirror
+		}
+		if (turning) {
+			turnAge += dt
+			val u = (turnAge / TURN_SECONDS).coerceIn(0f, 1f)
+			widthScale = if (u < 0.5f) {
+				val e = smooth(u * 2f)
+				turnFromWidth + (TURN_NARROW - turnFromWidth) * e
+			} else {
+				val e = smooth((u - 0.5f) * 2f)
+				TURN_NARROW + (normalWidth - TURN_NARROW) * e
+			}
+			if (u >= 0.5f) mirrored = turnTargetMirror
+			if (u >= 1f) {
+				turning = false
+				widthScale = normalWidth
+			}
+		} else {
+			widthScale = normalWidth
+		}
+		if (widthScale < routes.narrowFloor) narrowPhaseMs += dt * 1000f else narrowPhaseMs = 0f
 		finWidth = SharkFinLook.finWidth(finY, height)
 		finHeight = SharkFinLook.finHeight(finWidth)
+	}
+
+	private fun smooth(value: Float): Float {
+		val x = value.coerceIn(0f, 1f)
+		return x * x * (3f - 2f * x)
 	}
 
 	private fun updateHighlight(layout: SharkFinRouteLayout) {
@@ -361,7 +413,13 @@ class SharkFinSimulation(
 	}
 
 	private fun recordWake() {
-		wake.addLast(FinPoint(finX, finY))
+		val back = finWidth * widthScale * 0.34f
+		wake.addLast(
+			FinPoint(
+				finX - cos(headingAngle) * back,
+				finY - sin(headingAngle) * back * 0.35f,
+			),
+		)
 		val keep = if (highlight > 0.2f) 36 else 64
 		while (wake.size > keep) wake.removeFirst()
 	}
@@ -391,7 +449,8 @@ class SharkFinSimulation(
 	companion object {
 		const val LOOPS_BEFORE_FADE = 3
 		const val FADE_SECONDS = 1.6f
-		const val MIRROR_BLEND_SECONDS = 0.18f
+		const val TURN_SECONDS = 0.30f
+		const val TURN_NARROW = 0.25f
 		const val MAX_DRIFT = 2f
 	}
 }

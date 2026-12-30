@@ -99,7 +99,13 @@ class SharkFinScreensaverTests : FunSpec({
 				simulation.step(1f / 60f)
 				val here = FinPoint(simulation.finX, simulation.finY)
 				(hypot(here.x - previous.x, here.y - previous.y) < 12f) shouldBe true
-				(simulation.widthScale >= 0.55f) shouldBe true
+				if (simulation.turning) {
+					(simulation.widthScale >= 0.25f) shouldBe true
+				} else {
+					(simulation.widthScale >= 0.55f) shouldBe true
+				}
+				SharkFinLook.finDraw(simulation).spriteCount shouldBe 1
+				(simulation.narrowPhaseMs <= 400f) shouldBe true
 				val names = simulation.titles.map { it.source }
 				names.distinct().size shouldBe names.size
 				simulation.titles.forEach { slot ->
@@ -141,6 +147,26 @@ class SharkFinScreensaverTests : FunSpec({
 			}
 			litSlots shouldBe layout.visits.map { it.slot }.toSet()
 		}
+	}
+
+	test("a turn draws one fin and the narrow phase stays under 400 ms") {
+		val routes = SharkFinRoutes.parse(sharedRoutes())
+		val simulation = SharkFinSimulation(Random(8), routes)
+		simulation.resize(1920f, 1080f, interMeasure())
+		simulation.setRoutes(routes)
+		simulation.showLayout(0)
+		var longestNarrow = 0f
+		var sawTurn = false
+		repeat(1800) {
+			simulation.step(1f / 60f)
+			SharkFinLook.finDraw(simulation).spriteCount shouldBe 1
+			if (simulation.turning) sawTurn = true
+			longestNarrow = maxOf(longestNarrow, simulation.narrowPhaseMs)
+			if (!simulation.turning) (simulation.widthScale >= 0.55f) shouldBe true
+		}
+		sawTurn shouldBe true
+		(longestNarrow <= 400f) shouldBe true
+		(longestNarrow > 0f) shouldBe true
 	}
 
 	test("titles too long for a narrow slot move to a wider slot or are skipped") {

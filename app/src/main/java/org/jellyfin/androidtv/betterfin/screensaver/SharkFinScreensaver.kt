@@ -232,21 +232,22 @@ internal class SharkFinScene(
 		val scaleY = SharkFinLook.scaleY(height.toFloat())
 		val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 			style = Paint.Style.STROKE
-			strokeCap = Paint.Cap.ROUND
+			strokeCap = Paint.Cap.BUTT
 			strokeJoin = Paint.Join.ROUND
-			maskFilter = BlurMaskFilter(10f * scaleY, BlurMaskFilter.Blur.NORMAL)
+			maskFilter = BlurMaskFilter(12f * scaleY, BlurMaskFilter.Blur.NORMAL)
 		}
+		val span = (points.size - start).coerceAtLeast(1)
 		for (index in start until points.size) {
 			val point = points[index]
 			if (simulation.titles.any { simulation.wakeHitsTitle(point, it) }) continue
 			val previous = points[index - 1]
 			if (simulation.titles.any { simulation.wakeHitsTitle(previous, it) }) continue
-			val age = (points.size - 1 - index) / 30f
-			val fade = ((1f - age / 2.2f).coerceIn(0f, 1f))
-			val alpha = (70f * fade * fade).toInt().coerceIn(0, 255)
-			if (alpha < 6) continue
+			val along = (index - start).toFloat() / span
+			val fade = along * along * (3f - 2f * along)
+			val alpha = (84f * fade).toInt().coerceIn(0, 255)
+			if (alpha < 2) continue
 			glow.color = (alpha shl 24) or 0x0041AFFA
-			glow.strokeWidth = (10f + age * 10f) * scaleY
+			glow.strokeWidth = (1.4f + 13f * fade) * scaleY
 			canvas.drawLine(previous.x, previous.y + 3f, point.x, point.y + 3f, glow)
 		}
 		glow.maskFilter = null
@@ -254,7 +255,7 @@ internal class SharkFinScene(
 			val u = (simulation.time / 2f + k / 3f) % 1f
 			val rx = simulation.finWidth * (0.36f + 0.34f * u)
 			val ry = (4f + 14f * u) * scaleY
-			val alpha = (70f * Math.pow((1f - u).toDouble(), 1.4).toFloat()).toInt()
+			val alpha = (48f * Math.pow((1f - u).toDouble(), 1.4).toFloat()).toInt()
 			linePaint.strokeWidth = 2f * scaleY
 			linePaint.color = (alpha shl 24) or 0x0041AFFA
 			canvas.drawOval(
@@ -327,13 +328,13 @@ internal class SharkFinScene(
 		val source = finSource ?: return
 		val key = simulation.finWidth.toInt().coerceAtLeast(20)
 		val sprite = finCache.getOrPut(key) { buildFinSprite(source, key) }
-		val squash = simulation.widthScale.coerceAtLeast(SharkFinRoutes.WIDTH_FLOOR)
-		val blend = simulation.mirrorBlend.coerceIn(0f, 1f)
-		val drawWidth = sprite.fin.width * squash
+		val plan = SharkFinLook.finDraw(simulation)
+		val drawWidth = sprite.fin.width * plan.squash
 		val baseY = simulation.finY + 1.0f * sin(SharkFinLook.TAU * simulation.time / 3f) * SharkFinLook.scaleY(height.toFloat())
 		val cy = baseY - sprite.fin.height * (SharkFinLook.FIN_ANCHOR - 0.5f)
-		if (blend < 0.98f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = false, alpha = 1f - blend)
-		if (blend > 0.02f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = true, alpha = blend)
+		repeat(plan.spriteCount) {
+			drawFinSprite(canvas, sprite, simulation.finX, cy, plan.squash, mirrored = plan.mirrored, alpha = 1f)
+		}
 		drawWaterline(canvas, simulation.finX, baseY, drawWidth)
 	}
 

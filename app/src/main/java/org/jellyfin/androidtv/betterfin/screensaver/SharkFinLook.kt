@@ -155,6 +155,15 @@ object SharkFinLook {
 
 	fun finHeight(finWidth: Float): Float = finWidth * FIN_ASPECT
 
+	fun finDraw(simulation: SharkFinSimulation): FinDraw {
+		val floor = if (simulation.turning) SharkFinSimulation.TURN_NARROW else SharkFinRoutes.WIDTH_FLOOR
+		return FinDraw(
+			squash = simulation.widthScale.coerceAtLeast(floor),
+			mirrored = simulation.mirroredFin(),
+			spriteCount = 1,
+		)
+	}
+
 	fun depth(y: Float, height: Float): Float {
 		val horizon = horizonY(height)
 		return ((y - horizon) / (height - horizon)).coerceIn(0f, 1f)
@@ -238,3 +247,9 @@ object SharkFinLook {
 		return x * x * (3f - 2f * x)
 	}
 }
+
+data class FinDraw(
+	val squash: Float,
+	val mirrored: Boolean,
+	val spriteCount: Int,
+)
