@@ -23,6 +23,7 @@ data class TitleSlot(
 	val alpha: Float,
 	val highlight: Float,
 	val anchorIndex: Int,
+	val maxHighlightScale: Float = 99f,
 )
 
 data class FinBounds(
@@ -123,7 +124,7 @@ object SharkFinMotion {
 			left = center.x - finWidth / 2f,
 			top = top,
 			right = center.x + finWidth / 2f,
-			bottom = center.y + finHeight * 0.42f,
+			bottom = center.y + finHeight * (1f - SharkFinLook.FIN_ANCHOR),
 		)
 	}
 

@@ -1,51 +1,57 @@
 package org.jellyfin.androidtv.betterfin.screensaver
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.atan2
 import kotlin.math.hypot
 
-/**
- * Compact timed-route file shared by the TV clients.
- *
- * Coordinates are authored at [SharkFinRouteBook.refWidth] x [SharkFinRouteBook.refHeight].
- * Each layout is a closed loop of timed waypoints. A visit lights one slot from start until end.
- */
-@Serializable
 data class SharkFinRouteBook(
-	val refWidth: Float = 1920f,
-	val refHeight: Float = 1080f,
+	val canvasWidth: Float,
+	val canvasHeight: Float,
+	val playbackRate: Float,
+	val narrowFloor: Float,
 	val layouts: List<SharkFinRouteLayout>,
 )
 
-@Serializable
 data class SharkFinRouteLayout(
-	val slots: List<SharkFinRouteSlot>,
-	val waypoints: List<SharkFinWaypoint>,
-	val visits: List<SharkFinVisit>,
-	val duration: Float = 0f,
-)
-
-@Serializable
-data class SharkFinRouteSlot(
 	val id: Int,
+	val name: String,
+	val durationMs: Int,
+	val sampleHz: Int,
+	val slots: List<SharkFinRouteSlot>,
+	val visits: List<SharkFinVisit>,
+	val waypoints: List<SharkFinWaypoint>,
+)
+
+data class SharkFinRouteSlot(
+	val index: Int,
 	val x: Float,
 	val y: Float,
+	val fontSize: Float,
 	val maxWidth: Float,
+	val lines: Int,
+	val target: Boolean,
+	val highlightBox: List<Float>,
 )
 
-@Serializable
 data class SharkFinWaypoint(
-	val t: Float,
 	val x: Float,
 	val y: Float,
 )
 
-@Serializable
 data class SharkFinVisit(
 	val slot: Int,
-	val start: Float,
-	val end: Float,
+	val orbitStartMs: Int,
+	val orbitEndMs: Int,
+	val brightenMs: Int,
+	val dimMs: Int,
+	val replaceMs: Int,
 )
 
 data class RoutePose(
@@ -53,79 +59,124 @@ data class RoutePose(
 	val y: Float,
 	val heading: Float,
 	val speed: Float,
+	val vx: Float,
 )
 
 object SharkFinRoutes {
 	const val ASSET_PATH = "betterfin/screensaver_routes.json"
 	const val WIDTH_FLOOR = 0.55f
 
-	private val json = Json {
-		ignoreUnknownKeys = true
-		isLenient = false
-	}
+	private val json = Json { ignoreUnknownKeys = true }
 
 	fun parse(raw: String): SharkFinRouteBook {
-		val book = json.decodeFromString(SharkFinRouteBook.serializer(), raw)
-		require(book.layouts.isNotEmpty()) { "routes file has no layouts" }
-		book.layouts.forEach { layout ->
-			require(layout.slots.isNotEmpty()) { "layout has no slots" }
-			require(layout.waypoints.size >= 4) { "layout needs at least 4 waypoints" }
-			require(layout.visits.isNotEmpty()) { "layout has no visits" }
-		}
-		return book
+		val root = json.parseToJsonElement(raw).jsonObject
+		val canvas = root.getValue("canvas").jsonObject
+		val fin = root.getValue("fin").jsonObject
+		val layouts = root.getValue("layouts").jsonArray.map { parseLayout(it.jsonObject) }
+		require(layouts.isNotEmpty()) { "routes file has no layouts" }
+		return SharkFinRouteBook(
+			canvasWidth = canvas.getValue("width").jsonPrimitive.float,
+			canvasHeight = canvas.getValue("height").jsonPrimitive.float,
+			playbackRate = root["playbackRate"]?.jsonPrimitive?.float ?: 0.75f,
+			narrowFloor = fin["narrowFloor"]?.jsonPrimitive?.float ?: WIDTH_FLOOR,
+			layouts = layouts,
+		)
 	}
 
-	fun duration(layout: SharkFinRouteLayout): Float {
-		if (layout.duration > 0f) return layout.duration
-		return layout.waypoints.maxOf { it.t }.coerceAtLeast(0.001f)
+	fun durationMs(layout: SharkFinRouteLayout): Int {
+		if (layout.durationMs > 0) return layout.durationMs
+		return ((layout.waypoints.size * 1000f) / layout.sampleHz.coerceAtLeast(1)).toInt().coerceAtLeast(1)
 	}
 
-	fun poseAt(layout: SharkFinRouteLayout, time: Float, scaleX: Float, scaleY: Float): RoutePose {
-		val duration = duration(layout)
-		val t = ((time % duration) + duration) % duration
+	fun poseAt(layout: SharkFinRouteLayout, timeMs: Float, scaleX: Float, scaleY: Float): RoutePose {
 		val points = layout.waypoints
 		val count = points.size
-		var index = 0
-		while (index < count - 1 && points[index + 1].t <= t) index += 1
-		val start = points[index]
-		val end = if (index == count - 1) points[0].copy(t = duration) else points[index + 1]
-		val span = (end.t - start.t).coerceAtLeast(0.0001f)
-		val u = ((t - start.t) / span).coerceIn(0f, 1f)
+		val duration = durationMs(layout).toFloat()
+		val wrapped = ((timeMs % duration) + duration) % duration
+		val u = wrapped * layout.sampleHz / 1000f
+		val index = kotlin.math.floor(u.toDouble()).toInt().mod(count)
+		val f = u - kotlin.math.floor(u.toDouble()).toFloat()
 		val p0 = points[(index - 1 + count) % count]
-		val p1 = start
+		val p1 = points[index]
 		val p2 = points[(index + 1) % count]
 		val p3 = points[(index + 2) % count]
-		val x = catmull(p0.x, p1.x, p2.x, p3.x, u) * scaleX
-		val y = catmull(p0.y, p1.y, p2.y, p3.y, u) * scaleY
-		val dx = catmullDerivative(p0.x, p1.x, p2.x, p3.x, u) * scaleX / span
-		val dy = catmullDerivative(p0.y, p1.y, p2.y, p3.y, u) * scaleY / span
+		val x = catmull(p0.x, p1.x, p2.x, p3.x, f) * scaleX
+		val y = catmull(p0.y, p1.y, p2.y, p3.y, f) * scaleY
+		// Derivative is per waypoint step. sampleHz steps happen each second.
+		val dx = catmullDerivative(p0.x, p1.x, p2.x, p3.x, f) * scaleX * layout.sampleHz
+		val dy = catmullDerivative(p0.y, p1.y, p2.y, p3.y, f) * scaleY * layout.sampleHz
 		val speed = hypot(dx, dy)
 		val heading = if (speed < 0.001f) 0f else atan2(dy, dx)
-		return RoutePose(x, y, heading, speed)
+		return RoutePose(x, y, heading, speed, dx)
 	}
 
-	fun visitAt(layout: SharkFinRouteLayout, time: Float): SharkFinVisit? {
-		val duration = duration(layout)
-		val t = ((time % duration) + duration) % duration
-		return layout.visits.firstOrNull { t >= it.start && t < it.end }
+	fun visitAt(layout: SharkFinRouteLayout, timeMs: Float): SharkFinVisit? {
+		val duration = durationMs(layout).toFloat()
+		val t = ((timeMs % duration) + duration) % duration
+		return layout.visits.firstOrNull { t >= it.brightenMs && t < it.dimMs }
 	}
 
-	fun highlightAmount(visit: SharkFinVisit, time: Float, duration: Float): Float {
-		val t = ((time % duration) + duration) % duration
-		if (t < visit.start || t >= visit.end) return 0f
-		val fade = 0.45f
-		val rise = ((t - visit.start) / fade).coerceIn(0f, 1f)
-		val fall = ((visit.end - t) / fade).coerceIn(0f, 1f)
+	fun highlightAmount(visit: SharkFinVisit, timeMs: Float, durationMs: Int): Float {
+		val t = ((timeMs % durationMs) + durationMs) % durationMs
+		if (t < visit.brightenMs || t >= visit.dimMs) return 0f
+		val fade = 420f
+		val rise = ((t - visit.brightenMs) / fade).coerceIn(0f, 1f)
+		val fall = ((visit.dimMs - t) / fade).coerceIn(0f, 1f)
 		return minOf(rise, fall)
 	}
 
-	fun widthScale(facing: Float): Float {
-		return maxOf(WIDTH_FLOOR, kotlin.math.abs(facing))
+	fun widthScale(vx: Float, speed: Float, floor: Float = WIDTH_FLOOR): Float {
+		if (speed < 0.001f) return floor
+		return (floor + (1f - floor) * (kotlin.math.abs(vx) / speed)).coerceIn(floor, 1f)
 	}
 
-	fun mirrorTarget(heading: Float): Float {
-		// Unmirrored art swims left. Mirror when the tangent points right.
-		return if (kotlin.math.cos(heading) > 0f) 1f else 0f
+	fun mirrorTarget(vx: Float): Float {
+		// Unmirrored art swims left. Mirror when horizontal travel is to the right.
+		return if (vx > 0f) 1f else 0f
+	}
+
+	private fun parseLayout(obj: JsonObject): SharkFinRouteLayout {
+		val slots = obj.getValue("slots").jsonArray.mapIndexed { index, element ->
+			val slot = element.jsonObject
+			SharkFinRouteSlot(
+				index = index,
+				x = slot.getValue("x").jsonPrimitive.float,
+				y = slot.getValue("y").jsonPrimitive.float,
+				fontSize = slot.getValue("fontSize").jsonPrimitive.float,
+				maxWidth = slot.getValue("maxWidth").jsonPrimitive.float,
+				lines = slot.getValue("lines").jsonPrimitive.int,
+				target = slot.getValue("target").jsonPrimitive.int == 1,
+				highlightBox = slot.getValue("highlight").jsonArray.map { it.jsonPrimitive.float },
+			)
+		}
+		val visits = obj.getValue("visits").jsonArray.map { element ->
+			val visit = element.jsonObject
+			SharkFinVisit(
+				slot = visit.getValue("slot").jsonPrimitive.int,
+				orbitStartMs = visit.getValue("orbitStartMs").jsonPrimitive.int,
+				orbitEndMs = visit.getValue("orbitEndMs").jsonPrimitive.int,
+				brightenMs = visit.getValue("brightenMs").jsonPrimitive.int,
+				dimMs = visit.getValue("dimMs").jsonPrimitive.int,
+				replaceMs = visit.getValue("replaceMs").jsonPrimitive.int,
+			)
+		}
+		val waypoints = obj.getValue("waypoints").jsonArray.map { element ->
+			val pair = element.jsonArray
+			SharkFinWaypoint(
+				x = pair[0].jsonPrimitive.float,
+				y = pair[1].jsonPrimitive.float,
+			)
+		}
+		require(waypoints.size >= 4) { "layout needs at least 4 waypoints" }
+		return SharkFinRouteLayout(
+			id = obj.getValue("id").jsonPrimitive.int,
+			name = obj.getValue("name").jsonPrimitive.content,
+			durationMs = obj.getValue("durationMs").jsonPrimitive.int,
+			sampleHz = obj.getValue("sampleHz").jsonPrimitive.int,
+			slots = slots,
+			visits = visits,
+			waypoints = waypoints,
+		)
 	}
 
 	private fun catmull(p0: Float, p1: Float, p2: Float, p3: Float, t: Float): Float {

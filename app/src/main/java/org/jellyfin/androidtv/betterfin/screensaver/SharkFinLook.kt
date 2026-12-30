@@ -148,8 +148,9 @@ object SharkFinLook {
 
 	fun finWidth(y: Float, height: Float): Float {
 		val yRef = y / scaleY(height)
-		val depth = ((yRef - 200f) / 850f).coerceIn(0f, 1f)
-		return (176f + depth * 44f) * scaleY(height)
+		val depth = ((yRef - 190f) / (1026f - 190f)).coerceIn(0f, 1f)
+		val scale = 0.6f + 0.4f * depth
+		return 210f * scale * scaleY(height)
 	}
 
 	fun finHeight(finWidth: Float): Float = finWidth * FIN_ASPECT
@@ -173,8 +174,8 @@ object SharkFinLook {
 		return maxOf(baseSize * 1.38f, 54f * scaleY(height))
 	}
 
-	fun titleScale(highlight: Float, baseSize: Float, height: Float): Float {
-		val target = highlightSize(baseSize, height) / baseSize.coerceAtLeast(1f)
+	fun titleScale(highlight: Float, baseSize: Float, height: Float, maxScale: Float = 99f): Float {
+		val target = minOf(highlightSize(baseSize, height) / baseSize.coerceAtLeast(1f), maxScale.coerceAtLeast(1f))
 		return 1f + highlight.coerceIn(0f, 1f) * (target - 1f)
 	}
 

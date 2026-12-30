@@ -7,7 +7,7 @@ import kotlin.random.Random
 
 class SharkFinSimulation(
 	private val random: Random = Random.Default,
-	routes: SharkFinRouteBook = SharkFinRoutes.parse(SAMPLE_ROUTES),
+	routes: SharkFinRouteBook? = null,
 ) {
 	var width = 0f
 		private set
@@ -47,6 +47,8 @@ class SharkFinSimulation(
 		private set
 	var layoutAlpha = 1f
 		private set
+	var routeTimeMs = 0f
+		private set
 	val titles = mutableListOf<TitleSlot>()
 	val wake = ArrayDeque<FinPoint>()
 	val visitedTargets = mutableListOf<Int>()
@@ -54,13 +56,13 @@ class SharkFinSimulation(
 	private var book = routes
 	private var pool = SharkFinTitlePool(SharkFinTitles.fallback, random)
 	private var measure: (String, Float) -> Float = { text, size -> text.length * size * 0.52f }
-	private var routeTime = 0f
 	private var loopsOnLayout = 0
 	private var fade = Fade.NONE
 	private var fadeAge = 0f
 	private var activeVisitSlot = -1
-	private val pendingReplace = mutableSetOf<Int>()
+	private var smoothedVx = 0f
 	private val slotTitles = mutableMapOf<Int, String>()
+	private val replacedThisLoop = mutableSetOf<Int>()
 
 	fun resize(
 		width: Float,
@@ -85,41 +87,60 @@ class SharkFinSimulation(
 		if (width > 0f) resetScene()
 	}
 
+	fun showLayout(index: Int) {
+		val routes = book ?: return
+		layoutIndex = index.coerceIn(0, routes.layouts.lastIndex)
+		routeTimeMs = 0f
+		loopsOnLayout = 0
+		fade = Fade.NONE
+		layoutAlpha = 1f
+		activeVisitSlot = -1
+		slotTitles.clear()
+		replacedThisLoop.clear()
+		wake.clear()
+		placeLayoutTitles()
+		applyPose(currentLayout(), 0.016f)
+	}
+
 	fun mirroredFin(): Boolean = mirrorBlend >= 0.5f
 
 	fun step(dt: Float) {
+		val routes = book ?: return
 		if (width <= 0f) return
 		val layout = currentLayout()
-		val duration = SharkFinRoutes.duration(layout)
+		val duration = SharkFinRoutes.durationMs(layout).toFloat()
 		time += dt
-		routeTime += dt
-		if (routeTime >= duration) {
-			routeTime -= duration
+		routeTimeMs += dt * 1000f * routes.playbackRate
+		if (routeTimeMs >= duration) {
+			routeTimeMs -= duration
 			loopsOnLayout += 1
-			if (fade == Fade.NONE && loopsOnLayout >= LOOPS_BEFORE_FADE && book.layouts.size > 1) {
+			replacedThisLoop.clear()
+			if (fade == Fade.NONE && loopsOnLayout >= LOOPS_BEFORE_FADE && routes.layouts.size > 1) {
 				fade = Fade.OUT
 				fadeAge = 0f
 			}
 		}
 		updateFade(dt)
-		applyPose(layout, dt)
-		replaceFinishedTitles()
-		updateHighlight(layout)
+		applyPose(currentLayout(), dt)
+		replaceTitles(currentLayout())
+		updateHighlight(currentLayout())
+		applyDrift()
 		recordWake()
 		pruneWake()
 		labelVisible = highlight > 0.2f
 	}
 
 	private fun resetScene() {
+		val routes = book ?: return
 		titles.clear()
 		wake.clear()
 		visitedTargets.clear()
 		slotTitles.clear()
-		pendingReplace.clear()
+		replacedThisLoop.clear()
 		time = 0f
-		routeTime = 0f
+		routeTimeMs = 0f
 		loopsOnLayout = 0
-		layoutIndex = 0
+		layoutIndex = random.nextInt(routes.layouts.size)
 		layoutAlpha = 1f
 		fade = Fade.NONE
 		fadeAge = 0f
@@ -127,26 +148,32 @@ class SharkFinSimulation(
 		highlight = 0f
 		targetId = -1
 		mirrorBlend = 0f
+		smoothedVx = 0f
 		placeLayoutTitles()
 		applyPose(currentLayout(), 0.016f)
 	}
 
-	private fun currentLayout(): SharkFinRouteLayout = book.layouts[layoutIndex.coerceIn(0, book.layouts.lastIndex)]
+	private fun currentLayout(): SharkFinRouteLayout {
+		val routes = book ?: error("routes missing")
+		return routes.layouts[layoutIndex.coerceIn(0, routes.layouts.lastIndex)]
+	}
 
 	private fun applyPose(layout: SharkFinRouteLayout, dt: Float) {
-		val scaleX = width / book.refWidth
-		val scaleY = height / book.refHeight
-		val pose = SharkFinRoutes.poseAt(layout, routeTime, scaleX, scaleY)
+		val routes = book ?: return
+		val scaleX = width / routes.canvasWidth
+		val scaleY = height / routes.canvasHeight
+		val pose = SharkFinRoutes.poseAt(layout, routeTimeMs, scaleX, scaleY)
 		val previous = headingAngle
 		finX = pose.x
 		finY = pose.y
 		headingAngle = pose.heading
 		facing = -cos(headingAngle)
-		velocityX = cos(headingAngle) * pose.speed
+		velocityX = pose.vx
 		velocityY = sin(headingAngle) * pose.speed
 		turnRate = if (dt <= 0f) 0f else abs(wrap(headingAngle - previous)) / dt
-		widthScale = SharkFinRoutes.widthScale(facing)
-		val targetMirror = SharkFinRoutes.mirrorTarget(headingAngle)
+		smoothedVx += (pose.vx - smoothedVx) * (dt / 0.12f).coerceIn(0f, 1f)
+		widthScale = SharkFinRoutes.widthScale(smoothedVx, pose.speed, routes.narrowFloor)
+		val targetMirror = SharkFinRoutes.mirrorTarget(pose.vx)
 		val blendStep = (dt / MIRROR_BLEND_SECONDS).coerceIn(0f, 1f)
 		mirrorBlend += (targetMirror - mirrorBlend) * blendStep
 		if (abs(targetMirror - mirrorBlend) < 0.02f) mirrorBlend = targetMirror
@@ -155,10 +182,9 @@ class SharkFinSimulation(
 	}
 
 	private fun updateHighlight(layout: SharkFinRouteLayout) {
-		val duration = SharkFinRoutes.duration(layout)
-		val visit = SharkFinRoutes.visitAt(layout, routeTime)
+		val duration = SharkFinRoutes.durationMs(layout)
+		val visit = SharkFinRoutes.visitAt(layout, routeTimeMs)
 		if (visit == null) {
-			if (activeVisitSlot >= 0) pendingReplace += activeVisitSlot
 			activeVisitSlot = -1
 			targetId = -1
 			highlight = 0f
@@ -168,11 +194,10 @@ class SharkFinSimulation(
 			applyTitleAlpha()
 			return
 		}
-		if (activeVisitSlot >= 0 && activeVisitSlot != visit.slot) pendingReplace += activeVisitSlot
 		if (activeVisitSlot != visit.slot) visitedTargets += visit.slot
 		activeVisitSlot = visit.slot
 		targetId = visit.slot
-		highlight = SharkFinRoutes.highlightAmount(visit, routeTime, duration)
+		highlight = SharkFinRoutes.highlightAmount(visit, routeTimeMs, duration)
 		titles.indices.forEach { index ->
 			val slot = titles[index]
 			val glow = if (slot.id == visit.slot) highlight else 0f
@@ -183,8 +208,18 @@ class SharkFinSimulation(
 
 	private fun applyTitleAlpha() {
 		titles.indices.forEach { index ->
+			titles[index] = titles[index].copy(alpha = layoutAlpha)
+		}
+	}
+
+	private fun applyDrift() {
+		val scale = SharkFinLook.scaleY(height)
+		titles.indices.forEach { index ->
 			val slot = titles[index]
-			titles[index] = slot.copy(alpha = layoutAlpha)
+			val phase = SharkFinLook.TAU * time / 9f + slot.id * 1.7f
+			val dx = (2.4f * sin(phase) * scale).coerceIn(-MAX_DRIFT * scale, MAX_DRIFT * scale)
+			val dy = (1.8f * sin(phase * 1.3f) * scale).coerceIn(-MAX_DRIFT * scale, MAX_DRIFT * scale)
+			titles[index] = slot.copy(x = slot.baseX + dx, y = slot.baseY + dy)
 		}
 	}
 
@@ -197,11 +232,13 @@ class SharkFinSimulation(
 		if (fade == Fade.OUT) {
 			layoutAlpha = (1f - fadeAge / FADE_SECONDS).coerceIn(0f, 1f)
 			if (layoutAlpha <= 0f) {
-				layoutIndex = (layoutIndex + 1) % book.layouts.size
+				val routes = book ?: return
+				layoutIndex = (layoutIndex + 1) % routes.layouts.size
 				loopsOnLayout = 0
-				routeTime = 0f
-				pendingReplace.clear()
+				routeTimeMs = 0f
 				activeVisitSlot = -1
+				slotTitles.clear()
+				replacedThisLoop.clear()
 				placeLayoutTitles()
 				fade = Fade.IN
 				fadeAge = 0f
@@ -216,38 +253,37 @@ class SharkFinSimulation(
 		applyTitleAlpha()
 	}
 
-	private fun replaceFinishedTitles() {
-		if (fade != Fade.NONE || pendingReplace.isEmpty()) return
-		val layout = currentLayout()
-		val upcoming = layout.visits.firstOrNull { visit ->
-			val duration = SharkFinRoutes.duration(layout)
-			val t = routeTime
-			(visit.start >= t && visit.start - t < 1.2f) || (visit.start + duration - t < 1.2f)
-		}?.slot
-		val done = pendingReplace.filter { it != activeVisitSlot && it != upcoming }
-		done.forEach { slotId ->
-			pendingReplace.remove(slotId)
+	private fun replaceTitles(layout: SharkFinRouteLayout) {
+		if (fade != Fade.NONE) return
+		var changed = false
+		layout.visits.forEach { visit ->
+			if (routeTimeMs + 0.01f < visit.replaceMs) return@forEach
+			if (visit.slot == activeVisitSlot || visit.slot in replacedThisLoop) return@forEach
+			val current = slotTitles[visit.slot] ?: return@forEach
+			replacedThisLoop += visit.slot
 			val next = pool.next(slotTitles.values.toSet()) ?: return@forEach
-			slotTitles[slotId] = next
+			if (next == current) return@forEach
+			slotTitles[visit.slot] = next
+			changed = true
 		}
-		if (done.isNotEmpty()) placeLayoutTitles()
+		if (changed) placeLayoutTitles()
 	}
 
 	private fun placeLayoutTitles() {
+		val routes = book ?: return
 		val layout = currentLayout()
-		val scaleX = width / book.refWidth
-		val scaleY = height / book.refHeight
+		val scaleX = width / routes.canvasWidth
+		val scaleY = height / routes.canvasHeight
+		assignTitles(layout, scaleX, scaleY)
 		titles.clear()
 		layout.slots.forEach { slot ->
-			val fontSize = SharkFinLook.titleSize(slot.y * scaleY, height)
-			val maxWidth = slot.maxWidth * scaleX
-			val fitted = fitTitle(slot.id, maxWidth, fontSize) ?: return@forEach
-			val source = fitted.first
-			val wrapped = fitted.second
+			val source = slotTitles[slot.index] ?: return@forEach
+			val fontSize = slot.fontSize * scaleY
+			val wrapped = fitText(source, slot, fontSize, scaleX) ?: return@forEach
 			val cx = slot.x * scaleX
 			val cy = slot.y * scaleY
 			titles += TitleSlot(
-				id = slot.id,
+				id = slot.index,
 				text = wrapped.text,
 				source = source,
 				baseX = cx - wrapped.width / 2f,
@@ -260,46 +296,86 @@ class SharkFinSimulation(
 				opacity = SharkFinLook.titleOpacity(cy, height),
 				alpha = layoutAlpha,
 				highlight = 0f,
-				anchorIndex = slot.id,
+				anchorIndex = slot.index,
+				maxHighlightScale = highlightCap(slot, wrapped, scaleY),
 			)
 		}
 	}
 
-	private fun fitTitle(slotId: Int, maxWidth: Float, fontSize: Float): Pair<String, TitleLayout>? {
-		repeat(12) {
-			val source = slotTitles[slotId] ?: pool.next(slotTitles.values.toSet()) ?: return null
-			val wrapped = SharkFinMotion.wrapTitle(
-				text = source,
-				maxWidth = maxWidth,
-				lineHeight = fontSize * 1.15f,
-				measureWidth = { measure(it, fontSize) },
-			)
-			if (wrapped != null && wrapped.text.lines().size <= 2) {
-				slotTitles[slotId] = source
-				return source to wrapped
+	private fun assignTitles(layout: SharkFinRouteLayout, scaleX: Float, scaleY: Float) {
+		val used = slotTitles.values.toMutableSet()
+		val pending = mutableListOf<String>()
+		layout.slots.forEach { slot ->
+			val current = slotTitles[slot.index]
+			if (current != null && fitText(current, slot, slot.fontSize * scaleY, scaleX) != null) return@forEach
+			if (current != null) {
+				used.remove(current)
+				pending += current
+				slotTitles.remove(slot.index)
 			}
-			slotTitles.remove(slotId)
+		}
+		val open = layout.slots.filter { it.index !in slotTitles }.sortedByDescending { it.maxWidth }
+		for (slot in open) {
+			val fontSize = slot.fontSize * scaleY
+			val candidate = pending.firstOrNull { fitText(it, slot, fontSize, scaleX) != null }
+				?: nextFitting(slot, fontSize, scaleX, used)
+			if (candidate == null) continue
+			pending.remove(candidate)
+			slotTitles[slot.index] = candidate
+			used += candidate
+		}
+	}
+
+	private fun nextFitting(
+		slot: SharkFinRouteSlot,
+		fontSize: Float,
+		scaleX: Float,
+		used: Set<String>,
+	): String? {
+		repeat(24) {
+			val next = pool.next(used) ?: return null
+			if (fitText(next, slot, fontSize, scaleX) != null) return next
 		}
 		return null
 	}
 
+	private fun highlightCap(slot: SharkFinRouteSlot, wrapped: TitleLayout, scaleY: Float): Float {
+		if (slot.highlightBox.size < 4) return 99f
+		val boxHeight = (slot.highlightBox[3] - slot.highlightBox[1]) * scaleY
+		val caption = 46f * scaleY
+		val textRoom = (boxHeight - caption).coerceAtLeast(wrapped.height)
+		return (textRoom / wrapped.height.coerceAtLeast(1f)).coerceAtLeast(1f)
+	}
+
+	private fun fitText(text: String, slot: SharkFinRouteSlot, fontSize: Float, scaleX: Float): TitleLayout? {
+		val maxWidth = slot.maxWidth * scaleX
+		val lineHeight = fontSize * 1.15f
+		if (slot.lines <= 1 || slot.target) {
+			val width = measure(text, fontSize)
+			if (width <= maxWidth) return TitleLayout(text, width, lineHeight)
+			return null
+		}
+		val wrapped = SharkFinMotion.wrapTitle(text, maxWidth, lineHeight) { measure(it, fontSize) } ?: return null
+		if (wrapped.text.lines().size > 2) return null
+		return wrapped
+	}
+
 	private fun recordWake() {
 		wake.addLast(FinPoint(finX, finY))
-		val keep = if (highlight > 0.2f) 40 else 78
+		val keep = if (highlight > 0.2f) 36 else 64
 		while (wake.size > keep) wake.removeFirst()
 	}
 
 	private fun pruneWake() {
-		val target = titles.firstOrNull { it.id == targetId && it.highlight > 0.05f } ?: return
-		wake.removeAll { point -> wakeInsideTitle(point, target) }
+		wake.removeAll { point -> titles.any { title -> wakeHitsTitle(point, title) } }
 	}
 
-	private fun wakeInsideTitle(point: FinPoint, target: TitleSlot): Boolean {
-		val scale = SharkFinLook.titleScale(target.highlight, target.fontSize, height)
-		val halfW = target.width * scale / 2f + 12f
-		val halfH = target.height * scale / 2f + 22f
-		val cx = target.x + target.width / 2f
-		val cy = target.y + target.height / 2f
+	fun wakeHitsTitle(point: FinPoint, title: TitleSlot): Boolean {
+		val scale = SharkFinLook.titleScale(title.highlight, title.fontSize, height, title.maxHighlightScale)
+		val halfW = title.width * scale / 2f + 28f * SharkFinLook.scaleX(width)
+		val halfH = title.height * scale / 2f + 36f * SharkFinLook.scaleY(height)
+		val cx = title.x + title.width / 2f
+		val cy = title.y + title.height / 2f
 		return point.x in (cx - halfW)..(cx + halfW) && point.y in (cy - halfH)..(cy + halfH)
 	}
 
@@ -313,14 +389,10 @@ class SharkFinSimulation(
 	private enum class Fade { NONE, OUT, IN }
 
 	companion object {
-		const val LOOPS_BEFORE_FADE = 2
-		const val FADE_SECONDS = 1.2f
+		const val LOOPS_BEFORE_FADE = 3
+		const val FADE_SECONDS = 1.6f
 		const val MIRROR_BLEND_SECONDS = 0.18f
-
-		// Used only until the shared routes asset is loaded by the screensaver.
-		const val SAMPLE_ROUTES = """
-			{"refWidth":1920,"refHeight":1080,"layouts":[{"duration":8,"slots":[{"id":0,"x":420,"y":360,"maxWidth":240},{"id":1,"x":1200,"y":420,"maxWidth":220}],"waypoints":[{"t":0,"x":700,"y":500},{"t":2,"x":1100,"y":500},{"t":4,"x":1100,"y":760},{"t":6,"x":700,"y":760}],"visits":[{"slot":1,"start":1,"end":3.5}]}]}
-		"""
+		const val MAX_DRIFT = 2f
 	}
 }
 

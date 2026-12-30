@@ -30,11 +30,9 @@ import kotlin.math.sin
 fun SharkFinScreensaver(titles: List<String>) {
 	val context = LocalContext.current
 	val simulation = remember {
-		val routes = runCatching {
-			context.assets.open(SharkFinRoutes.ASSET_PATH).bufferedReader().use { reader ->
-				SharkFinRoutes.parse(reader.readText())
-			}
-		}.getOrElse { SharkFinRoutes.parse(SharkFinSimulation.SAMPLE_ROUTES) }
+		val routes = context.assets.open(SharkFinRoutes.ASSET_PATH).bufferedReader().use { reader ->
+			SharkFinRoutes.parse(reader.readText())
+		}
 		SharkFinSimulation(routes = routes)
 	}
 	val frame = remember { mutableLongStateOf(0L) }
@@ -231,7 +229,6 @@ internal class SharkFinScene(
 		val points = simulation.wake.toList()
 		val keep = if (simulation.highlight > 0.2f) 28 else 54
 		val start = (points.size - keep).coerceAtLeast(1)
-		val target = simulation.titles.firstOrNull { it.id == simulation.targetId && it.highlight > 0.05f }
 		val scaleY = SharkFinLook.scaleY(height.toFloat())
 		val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 			style = Paint.Style.STROKE
@@ -241,8 +238,9 @@ internal class SharkFinScene(
 		}
 		for (index in start until points.size) {
 			val point = points[index]
-			if (target != null && wakeHitsTitle(point, target)) continue
+			if (simulation.titles.any { simulation.wakeHitsTitle(point, it) }) continue
 			val previous = points[index - 1]
+			if (simulation.titles.any { simulation.wakeHitsTitle(previous, it) }) continue
 			val age = (points.size - 1 - index) / 30f
 			val fade = ((1f - age / 2.2f).coerceIn(0f, 1f))
 			val alpha = (70f * fade * fade).toInt().coerceIn(0, 255)
@@ -267,7 +265,7 @@ internal class SharkFinScene(
 	}
 
 	private fun wakeHitsTitle(point: FinPoint, target: TitleSlot): Boolean {
-		val scale = SharkFinLook.titleScale(target.highlight, target.fontSize, height.toFloat())
+		val scale = SharkFinLook.titleScale(target.highlight, target.fontSize, height.toFloat(), target.maxHighlightScale)
 		val halfW = target.width * scale / 2f + 18f
 		val halfH = target.height * scale / 2f + 28f
 		val cx = target.x + target.width / 2f
@@ -276,11 +274,12 @@ internal class SharkFinScene(
 	}
 
 	private fun drawTitle(canvas: Canvas, slot: TitleSlot, time: Float) {
-		val sprite = sprites.getOrPut(slot.id) { buildTitleSprite(slot) }
+		val spriteKey = slot.id * 31 + slot.text.hashCode()
+		val sprite = sprites.getOrPut(spriteKey) { buildTitleSprite(slot) }
 		val cx = slot.x + slot.width / 2f
 		val cy = slot.y + slot.height / 2f
 		val opacity = slot.opacity * slot.alpha
-		val highlightScale = SharkFinLook.titleScale(slot.highlight, slot.fontSize, height.toFloat())
+		val highlightScale = SharkFinLook.titleScale(slot.highlight, slot.fontSize, height.toFloat(), slot.maxHighlightScale)
 		val pulse = 0.5f + 0.5f * sin(SharkFinLook.TAU * (time / 1.6f))
 		canvas.save()
 		canvas.scale(highlightScale, highlightScale, cx, cy)
@@ -331,7 +330,7 @@ internal class SharkFinScene(
 		val squash = simulation.widthScale.coerceAtLeast(SharkFinRoutes.WIDTH_FLOOR)
 		val blend = simulation.mirrorBlend.coerceIn(0f, 1f)
 		val drawWidth = sprite.fin.width * squash
-		val baseY = simulation.finY + 2.2f * sin(SharkFinLook.TAU * simulation.time / 3f) * SharkFinLook.scaleY(height.toFloat())
+		val baseY = simulation.finY + 1.0f * sin(SharkFinLook.TAU * simulation.time / 3f) * SharkFinLook.scaleY(height.toFloat())
 		val cy = baseY - sprite.fin.height * (SharkFinLook.FIN_ANCHOR - 0.5f)
 		if (blend < 0.98f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = false, alpha = 1f - blend)
 		if (blend > 0.02f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = true, alpha = blend)
