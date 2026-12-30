@@ -2,9 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.jellyfin.androidtv.betterfin.screensaver.FinPoint
+import org.jellyfin.androidtv.betterfin.screensaver.SharkFinLook
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinMotion
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinSimulation
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinTitlePool
@@ -25,25 +25,17 @@ class SharkFinScreensaverTests : FunSpec({
 		(chosen.size >= SharkFinTitles.DISPLAY_COUNT) shouldBe true
 	}
 
-	test("centripetal Catmull-Rom passes through the segment endpoints") {
-		val start = SharkFinMotion.centripetalCatmullRom(
-			FinPoint(0f, 0f),
-			FinPoint(10f, 0f),
-			FinPoint(20f, 10f),
-			FinPoint(30f, 10f),
-			0f,
+	test("long titles wrap to two lines and are never cut with an ellipsis") {
+		val wrapped = SharkFinMotion.wrapTitle(
+			text = "The Long Library Title",
+			maxWidth = 160f,
+			lineHeight = 32f,
+			measureWidth = { it.length * 12f },
 		)
-		val end = SharkFinMotion.centripetalCatmullRom(
-			FinPoint(0f, 0f),
-			FinPoint(10f, 0f),
-			FinPoint(20f, 10f),
-			FinPoint(30f, 10f),
-			1f,
-		)
-		start.x shouldBe (10f plusOrMinus 0.01f)
-		start.y shouldBe (0f plusOrMinus 0.01f)
-		end.x shouldBe (20f plusOrMinus 0.01f)
-		end.y shouldBe (10f plusOrMinus 0.01f)
+		(wrapped != null) shouldBe true
+		wrapped!!.text.contains("…") shouldBe false
+		wrapped.text.contains('\n') shouldBe true
+		(wrapped.text.replace("\n", " ").contains("Library")) shouldBe true
 	}
 
 	test("title placement stays inside the safe area with no overlaps across random layouts") {
@@ -51,18 +43,18 @@ class SharkFinScreensaverTests : FunSpec({
 			val random = Random(seed)
 			val placed = mutableListOf<TitleSlot>()
 			repeat(SharkFinTitles.DISPLAY_COUNT) { index ->
-				val raw = "A very long library title number $index that should be shortened"
-				val text = SharkFinMotion.ellipsize(raw, SharkFinMotion.maxTitleWidth(1920f)) { it.length * 14f }
-				val width = text.length * 14f
+				val raw = if (index % 3 == 0) "A longer library title $index" else "Title $index"
+				val layout = SharkFinMotion.wrapTitle(raw, SharkFinMotion.maxTitleWidth(1920f), 34f) { it.length * 12f }!!
 				val slot = SharkFinMotion.placeTitle(
 					id = index,
-					text = text,
-					width = width,
-					height = 36f,
+					layout = layout,
+					source = raw,
+					fontSize = 28f,
 					screenWidth = 1920f,
 					screenHeight = 1080f,
 					occupied = placed,
 					preferred = null,
+					usedAnchors = placed.map { it.anchorIndex }.toSet(),
 					random = random,
 				)
 				(slot != null) shouldBe true
@@ -70,6 +62,7 @@ class SharkFinScreensaverTests : FunSpec({
 			}
 			placed.forEach { slot ->
 				SharkFinMotion.insideSafeArea(slot, 1920f, 1080f) shouldBe true
+				slot.text.contains("…") shouldBe false
 			}
 			for (i in placed.indices) {
 				for (j in i + 1 until placed.size) {
@@ -79,67 +72,46 @@ class SharkFinScreensaverTests : FunSpec({
 		}
 	}
 
-	test("visible screensaver titles stay unique while replacements are drawn") {
+	test("visible screensaver titles stay unique and the fin never eats a title") {
 		val simulation = SharkFinSimulation(Random(11))
-		simulation.resize(1920f, 1080f, 280f, 86f) { text -> text.length * 14f to 36f }
+		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
 		simulation.setTitles(SharkFinTitles.fallback)
-		repeat(900) {
+		repeat(1200) {
 			simulation.step(0.05f)
-			val names = simulation.titles.map { it.text }
+			val names = simulation.titles.map { it.source }
 			names.distinct().size shouldBe names.size
+			simulation.titles.forEach { slot ->
+				slot.text.contains("…") shouldBe false
+				(slot.text.isNotBlank()) shouldBe true
+			}
+			(simulation.titles.size >= 10) shouldBe true
 		}
+		(simulation.visitedTargets.distinct().size > 2) shouldBe true
 	}
 
-	test("fin path covers all 12 cells and the fin stays fully visible") {
-		val simulation = SharkFinSimulation(Random(5))
-		val finWidth = 280f
-		val finHeight = 86f
-		simulation.resize(1920f, 1080f, finWidth, finHeight) { text -> text.length * 14f to 36f }
-		simulation.setTitles(SharkFinTitles.fallback)
-		repeat(1600) {
-			simulation.step(0.05f)
-			SharkFinMotion.finFullyVisible(
-				center = FinPoint(simulation.finX, simulation.finY),
-				finWidth = finWidth,
-				finHeight = finHeight,
-				screenWidth = 1920f,
-				screenHeight = 1080f,
-				tiltDegrees = simulation.finTilt,
-			) shouldBe true
-		}
-		simulation.visitedRegions shouldBe (0 until 12).toSet()
-	}
-
-	test("rotated fin bounds stay inside the safe area across long runs and while eating") {
+	test("fin stays in the water safe area and covers the water regions") {
 		val screens = listOf(1920f to 1080f, 1280f to 720f, 960f to 540f)
-		repeat(12) { seed ->
+		repeat(8) { seed ->
 			screens.forEach { (screenWidth, screenHeight) ->
-				val finWidth = screenWidth * 0.16f
-				val finHeight = finWidth * 86f / 280f
-				val simulation = SharkFinSimulation(Random(seed + 20))
-				simulation.resize(screenWidth, screenHeight, finWidth, finHeight) { text -> text.length * 12f to 32f }
+				val simulation = SharkFinSimulation(Random(seed + 4))
+				simulation.resize(screenWidth, screenHeight) { text, size -> text.length * size * 0.5f }
 				simulation.setTitles(SharkFinTitles.fallback)
-				repeat(1200) {
+				repeat(1800) {
 					simulation.step(0.05f)
-					SharkFinMotion.finFullyVisible(
+					SharkFinMotion.finInsideWater(
 						center = FinPoint(simulation.finX, simulation.finY),
-						finWidth = finWidth,
-						finHeight = finHeight,
+						finWidth = simulation.finWidth,
+						finHeight = simulation.finHeight,
 						screenWidth = screenWidth,
 						screenHeight = screenHeight,
-						tiltDegrees = simulation.finTilt,
 					) shouldBe true
+					(simulation.finY > SharkFinLook.horizonY(screenHeight)) shouldBe true
+				}
+				if (screenWidth == 1920f) {
+					simulation.visitedRegions shouldBe (0 until 12).toSet()
 				}
 			}
 		}
-	}
-
-	test("left and right travel at the same slope give mirrored equal tilt") {
-		val right = SharkFinMotion.tiltDegrees(12f, 5f)
-		val left = SharkFinMotion.tiltDegrees(-12f, 5f)
-		right shouldBe (-left plusOrMinus 0.01f)
-		(kotlin.math.abs(right) > 0f) shouldBe true
-		SharkFinMotion.tiltDegrees(12f, -5f) shouldBe (-SharkFinMotion.tiltDegrees(-12f, -5f) plusOrMinus 0.01f)
 	}
 
 	test("title pool does not redraw a title that is already visible") {

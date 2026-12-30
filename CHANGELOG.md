@@ -1,9 +1,9 @@
 # Changelog
 
 ## v0.1.0-beta.17
-- The idle screensaver and the system screensaver show the Betterfin fin hunting movie and series titles.
-- The screensaver fin stays fully visible across the screen, and titles stay unique and do not overlap.
-- The screensaver fin stays inside the screen edges while turning and while eating a title.
+- The idle screensaver and the system screensaver show the Betterfin fin circling movie and series titles on a starry ocean.
+- Screensaver titles stay unique, do not overlap, and wrap instead of being shortened.
+- The screensaver fin stays in the water area and inside the screen edges.
 - About and What's New show the beta.17 version, build number, and build time.
 
 ## v0.1.0-beta.16

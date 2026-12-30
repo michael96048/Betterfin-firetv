@@ -1,53 +1,45 @@
 package org.jellyfin.androidtv.betterfin.screensaver
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.res.ResourcesCompat
 import org.jellyfin.androidtv.R
-
-private val OceanTop = Color(0xFF020814)
-private val OceanMid = Color(0xFF000B22)
-private val OceanDeep = Color(0xFF001433)
-private val Horizon = Color(0xFF1E6FA8)
-private val TitleColor = Color(0xFFD7E6F5)
-private val TargetColor = Color(0xFFFFFFFF)
+import kotlin.math.sin
 
 @Composable
 fun SharkFinScreensaver(titles: List<String>) {
-	val measurer = rememberTextMeasurer()
-	val titleStyle = remember { TextStyle(color = TitleColor, fontSize = 28.sp) }
+	val context = LocalContext.current
 	val simulation = remember { SharkFinSimulation() }
 	val frame = remember { mutableLongStateOf(0L) }
-	val finPainter = painterResource(R.drawable.betterfin_screensaver_fin)
-	val density = LocalDensity.current
-	val finWidth = 280.dp
-	val finHeight = 86.dp
-	val finWidthPx = with(density) { finWidth.toPx() }
-	val finHeightPx = with(density) { finHeight.toPx() }
+	val scene = remember {
+		SharkFinScene(
+			regular = ResourcesCompat.getFont(context, R.font.inter_regular) ?: Typeface.SANS_SERIF,
+			medium = ResourcesCompat.getFont(context, R.font.inter_medium) ?: Typeface.SANS_SERIF,
+		)
+	}
+	val finSource = remember {
+		BitmapFactory.decodeResource(context.resources, R.drawable.betterfin_screensaver_fin)
+	}
 
 	LaunchedEffect(titles) {
 		simulation.setTitles(titles)
@@ -64,107 +56,354 @@ fun SharkFinScreensaver(titles: List<String>) {
 		}
 	}
 
-	Box(
+	Canvas(
 		modifier = Modifier
 			.fillMaxSize()
 			.onSizeChanged { size ->
-				simulation.resize(size.width.toFloat(), size.height.toFloat(), finWidthPx, finHeightPx) { text ->
-					val layout = measurer.measure(text, titleStyle)
-					layout.size.width.toFloat() to layout.size.height.toFloat()
+				scene.resize(size.width, size.height, finSource)
+				simulation.resize(size.width.toFloat(), size.height.toFloat()) { text, fontSize ->
+					scene.measure(text, fontSize)
 				}
 			},
 	) {
-		Canvas(Modifier.fillMaxSize()) {
-			frame.longValue
-			drawRect(
-				brush = Brush.verticalGradient(
-					0f to OceanTop,
-					0.55f to OceanMid,
-					1f to OceanDeep,
-				),
+		frame.longValue
+		scene.draw(drawContext.canvas.nativeCanvas, simulation)
+	}
+}
+
+internal class SharkFinScene(
+	private val regular: Typeface,
+	private val medium: Typeface,
+) {
+	private var width = 0
+	private var height = 0
+	private var background: Bitmap? = null
+	private var finSource: Bitmap? = null
+	private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		typeface = regular
+		textAlign = Paint.Align.CENTER
+	}
+	private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		style = Paint.Style.STROKE
+		strokeCap = Paint.Cap.ROUND
+	}
+	private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+	private val sprites = HashMap<Int, TitleSprite>()
+	private val finCache = HashMap<Int, FinSprite>()
+
+	fun resize(width: Int, height: Int, fin: Bitmap) {
+		if (width <= 0 || height <= 0) return
+		if (this.width == width && this.height == height && background != null) return
+		this.width = width
+		this.height = height
+		finSource = fin
+		val pixels = IntArray(width * height)
+		SharkFinBackground.render(width, height, 0f, pixels)
+		background = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+		sprites.clear()
+		finCache.clear()
+	}
+
+	fun measure(text: String, fontSize: Float): Float {
+		textPaint.textSize = fontSize
+		return textPaint.measureText(text)
+	}
+
+	fun draw(canvas: Canvas, simulation: SharkFinSimulation) {
+		val bg = background ?: return
+		canvas.drawBitmap(bg, 0f, 0f, bitmapPaint)
+		drawStars(canvas, simulation.time)
+		drawWaves(canvas, simulation.time)
+		drawTargetRings(canvas, simulation)
+		drawWake(canvas, simulation)
+		val items = ArrayList<Pair<Float, Any>>(simulation.titles.size + 1)
+		simulation.titles.forEach { items += (it.y + it.height / 2f) to it }
+		items += simulation.finY to simulation
+		items.sortBy { it.first }
+		items.forEach { (_, item) ->
+			if (item is TitleSlot) drawTitle(canvas, item, simulation.time)
+			else drawFin(canvas, simulation)
+		}
+	}
+
+	private fun drawStars(canvas: Canvas, time: Float) {
+		val phase = SharkFinLook.TAU * time / SharkFinLook.DRIFT_PERIOD
+		val scaleX = SharkFinLook.scaleX(width.toFloat())
+		val scaleY = SharkFinLook.scaleY(height.toFloat())
+		val paint = linePaint
+		paint.style = Paint.Style.FILL
+		var index = 0
+		while (index < SharkFinLook.stars.size) {
+			val alpha = (120f + 70f * sin(phase * 2f + SharkFinLook.stars[index + 3])).toInt().coerceIn(0, 255)
+			paint.color = (alpha shl 24) or 0x0096C3F0
+			canvas.drawCircle(
+				SharkFinLook.stars[index] * scaleX,
+				SharkFinLook.stars[index + 1] * scaleY,
+				SharkFinLook.stars[index + 2] * ((scaleX + scaleY) / 2f),
+				paint,
 			)
-			drawRect(
-				brush = Brush.verticalGradient(
-					0f to Color.Transparent,
-					0.45f to Horizon.copy(alpha = 0.10f),
-					1f to Color.Transparent,
-				),
-			)
-			simulation.wake.forEachIndexed { index, point ->
-				val alpha = (index + 1f) / simulation.wake.size * 0.28f
-				drawCircle(
-					color = Horizon.copy(alpha = alpha),
-					radius = 10f + index,
-					center = Offset(point.x, point.y + 18f),
-				)
-			}
-			simulation.titles.forEach { slot ->
-				val targeted = slot.id == simulation.targetId
-				val color = if (targeted) TargetColor.copy(alpha = 0.7f + 0.3f * simulation.targetPulse) else TitleColor
-				drawText(
-					textMeasurer = measurer,
-					text = slot.text,
-					topLeft = Offset(slot.x, slot.y),
-					style = titleStyle.copy(color = color),
-				)
-				if (targeted && simulation.showNextWatch) {
-					drawText(
-						textMeasurer = measurer,
-						text = "NEXT WATCH?",
-						topLeft = Offset(slot.x, slot.y - 28f),
-						style = TextStyle(color = TargetColor, fontSize = 14.sp),
-					)
+			index += 4
+		}
+		paint.style = Paint.Style.STROKE
+	}
+
+	private fun drawWaves(canvas: Canvas, time: Float) {
+		val phase = SharkFinLook.TAU * time / SharkFinLook.DRIFT_PERIOD
+		val horizon = SharkFinLook.horizonY(height.toFloat())
+		val scaleX = SharkFinLook.scaleX(width.toFloat())
+		val scaleY = SharkFinLook.scaleY(height.toFloat())
+		for (j in 0 until 25) {
+			val f = (j + 1) / 25f
+			val base = horizon + (8f + (Math.pow(f.toDouble(), 1.65).toFloat()) * 920f) * scaleY
+			val amplitude = (2f + 12f * f) * scaleY
+			val wavePhase = j * 2.399f
+			for (k in 0 until 5) {
+				val length = (280f + 180f * ((j + k) % 3)) * scaleX
+				val start = ((k * 470f + j * 173f + 35f * sin(phase + wavePhase + k)) % (1920f + 500f) - 400f) * scaleX
+				val alphaBase = ((15f + 24f * f) * (0.7f + 0.3f * sin(phase + wavePhase + k).let { it * it })).toInt()
+				linePaint.strokeWidth = if (f < 0.6f) 1f * scaleY else 2f * scaleY
+				var previousX = start
+				val startSx = start / scaleX
+				var previousY = base +
+					amplitude * sin(startSx / (260f + 180f * f) + wavePhase + 2f * phase) +
+					amplitude * 0.4f * sin(startSx / 143f - wavePhase - 3f * phase)
+				for (n in 1..34) {
+					val x = start + length * n / 34f
+					val sx = x / scaleX
+				val y = base +
+					amplitude * sin(sx / (260f + 180f * f) + wavePhase + 2f * phase) +
+					amplitude * 0.4f * sin(sx / 143f - wavePhase - 3f * phase)
+					if (n % 2 == 1) {
+						val edge = sin(Math.PI.toFloat() * n / 34f)
+						val alpha = (alphaBase * edge * 1.5f).toInt().coerceIn(0, 255)
+						linePaint.color = (alpha shl 24) or 0x002D91E6
+						canvas.drawLine(previousX, previousY, x, y, linePaint)
+					}
+					previousX = x
+					previousY = y
 				}
-			}
-			simulation.letters.forEach { letter ->
-				drawText(
-					textMeasurer = measurer,
-					text = letter.text,
-					topLeft = Offset(letter.x, letter.y),
-					style = titleStyle.copy(color = TitleColor.copy(alpha = letter.alpha.coerceIn(0f, 1f))),
-				)
-			}
-			if (simulation.ripple > 0f) {
-				repeat(3) { ring ->
-					val radius = 18f + simulation.ripple * (40f + ring * 28f)
-					drawOval(
-						color = Horizon.copy(alpha = (1f - simulation.ripple) * 0.7f),
-						topLeft = Offset(simulation.splashX - radius, simulation.splashY - radius * 0.35f),
-						size = Size(radius * 2f, radius * 0.7f),
-						style = Stroke(width = 3f),
-					)
-				}
-			}
-			simulation.drops.forEach { drop ->
-				drawCircle(
-					color = Color.White.copy(alpha = drop.alpha.coerceIn(0f, 1f)),
-					radius = 3.5f,
-					center = Offset(drop.x, drop.y),
-				)
 			}
 		}
+	}
 
-		Image(
-			painter = finPainter,
-			contentDescription = null,
-			modifier = Modifier
-				.size(finWidth, finHeight)
-				.graphicsLayer {
-					frame.longValue
-					val finW = finWidth.toPx()
-					val finH = finHeight.toPx()
-					translationX = simulation.finX - finW / 2f
-					translationY = simulation.finY - finH / 2f
-					scaleX = if (simulation.facingRight) 1f else -1f
-					rotationZ = simulation.finTilt
-				}
-				.drawWithContent {
-					frame.longValue
-					val visibleBottom = size.height * (1f - simulation.dipFraction)
-					clipRect(bottom = visibleBottom.coerceIn(0f, size.height)) {
-						this@drawWithContent.drawContent()
-					}
-				},
+	private fun drawTargetRings(canvas: Canvas, simulation: SharkFinSimulation) {
+		val target = simulation.titles.firstOrNull { it.id == simulation.targetId } ?: return
+		if (target.highlight <= 0.01f) return
+		val cx = target.x + target.width / 2f
+		val cy = target.y + target.height / 2f + target.fontSize * 0.60f + 12f * SharkFinLook.scaleY(height.toFloat())
+		for (k in 0 until 3) {
+			val u = (simulation.time / 2.4f + k / 3f) % 1f
+			val rx = target.width * 0.40f + 15f * SharkFinLook.scaleX(width.toFloat()) + u * 90f * SharkFinLook.scaleX(width.toFloat())
+			val ry = (9f + u * 19f) * SharkFinLook.scaleY(height.toFloat())
+			val alpha = (target.highlight * 145f * Math.pow(sin(Math.PI * u).coerceAtLeast(0.0), 1.3).toFloat()).toInt()
+			linePaint.strokeWidth = 3f * SharkFinLook.scaleY(height.toFloat())
+			linePaint.color = (alpha.coerceIn(0, 255) shl 24) or 0x0023A5FF
+			canvas.drawOval(RectF(cx - rx, cy - ry, cx + rx, cy + ry), linePaint)
+		}
+	}
+
+	private fun drawWake(canvas: Canvas, simulation: SharkFinSimulation) {
+		if (simulation.wake.size < 2) return
+		val points = simulation.wake.toList().takeLast(18)
+		linePaint.strokeWidth = 2.2f * SharkFinLook.scaleY(height.toFloat())
+		for (index in 1 until points.size) {
+			val fade = index / points.size.toFloat()
+			val alpha = (70f * fade * fade).toInt()
+			linePaint.color = (alpha shl 24) or 0x0041AFFA
+			val spread = (10f + (points.size - index) * 1.4f) * SharkFinLook.scaleX(width.toFloat())
+			canvas.drawLine(points[index - 1].x - spread, points[index - 1].y + 6f, points[index].x - spread, points[index].y + 6f, linePaint)
+			canvas.drawLine(points[index - 1].x + spread, points[index - 1].y + 6f, points[index].x + spread, points[index].y + 6f, linePaint)
+		}
+		for (k in 0 until 3) {
+			val u = (simulation.time / 2f + k / 3f) % 1f
+			val rx = simulation.finWidth * (0.36f + 0.34f * u)
+			val ry = (4f + 14f * u) * SharkFinLook.scaleY(height.toFloat())
+			val alpha = (125f * Math.pow((1f - u).toDouble(), 1.4).toFloat()).toInt()
+			linePaint.color = (alpha shl 24) or 0x0041AFFA
+			canvas.drawOval(
+				RectF(simulation.finX - rx, simulation.finY - ry, simulation.finX + rx, simulation.finY + ry),
+				linePaint,
+			)
+		}
+	}
+
+	private fun drawTitle(canvas: Canvas, slot: TitleSlot, time: Float) {
+		val sprite = sprites.getOrPut(slot.id) { buildTitleSprite(slot) }
+		val cx = slot.x + slot.width / 2f
+		val cy = slot.y + slot.height / 2f
+		val opacity = slot.opacity * slot.alpha
+		bitmapPaint.alpha = (opacity * 0.45f * 255f).toInt().coerceIn(0, 255)
+		canvas.drawBitmap(sprite.reflection, cx - sprite.reflection.width / 2f, cy + slot.fontSize * 0.55f, bitmapPaint)
+		bitmapPaint.alpha = (opacity * 0.65f * 255f).toInt().coerceIn(0, 255)
+		canvas.drawBitmap(sprite.shadow, cx - sprite.shadow.width / 2f, cy - sprite.shadow.height / 2f + 2f, bitmapPaint)
+		if (slot.highlight < 0.98f) {
+			bitmapPaint.alpha = (opacity * (1f - slot.highlight) * 255f).toInt().coerceIn(0, 255)
+			canvas.drawBitmap(sprite.normal, cx - sprite.normal.width / 2f, cy - sprite.normal.height / 2f, bitmapPaint)
+		}
+		if (slot.highlight > 0.01f) {
+			val pulse = 0.5f + 0.5f * sin(SharkFinLook.TAU * (time / 1.6f))
+			bitmapPaint.alpha = (slot.highlight * (0.75f + 0.25f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
+			canvas.drawBitmap(sprite.glow, cx - sprite.glow.width / 2f, cy - sprite.glow.height / 2f, bitmapPaint)
+			bitmapPaint.alpha = (slot.highlight * (0.86f + 0.14f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
+			canvas.drawBitmap(sprite.bright, cx - sprite.bright.width / 2f, cy - sprite.bright.height / 2f, bitmapPaint)
+			bitmapPaint.alpha = (slot.highlight * 0.95f * slot.alpha * 255f).toInt().coerceIn(0, 255)
+			canvas.drawBitmap(
+				sprite.caption,
+				cx - sprite.caption.width / 2f,
+				cy - slot.fontSize * 0.5f - 39f * SharkFinLook.scaleY(height.toFloat()) - sprite.caption.height / 2f,
+				bitmapPaint,
+			)
+		}
+		bitmapPaint.alpha = 255
+		val rippleWidth = maxOf(80f * SharkFinLook.scaleX(width.toFloat()), slot.width * 0.72f)
+		linePaint.strokeWidth = 1.2f * SharkFinLook.scaleY(height.toFloat())
+		linePaint.color = ((65f * opacity).toInt().coerceIn(0, 255) shl 24) or 0x003C96DC
+		canvas.drawArc(
+			RectF(cx - rippleWidth / 2f, cy + slot.fontSize * 0.28f, cx + rippleWidth / 2f, cy + slot.fontSize * 0.48f + 8f),
+			10f,
+			160f,
+			false,
+			linePaint,
 		)
 	}
+
+	private fun drawFin(canvas: Canvas, simulation: SharkFinSimulation) {
+		val source = finSource ?: return
+		val key = simulation.finWidth.toInt().coerceAtLeast(20)
+		val sprite = finCache.getOrPut(key) { buildFinSprite(source, key) }
+		val mirror = simulation.facing < 0f
+		val squash = if (kotlin.math.abs(simulation.facing) < 0.999f) {
+			Math.pow(maxOf(0.12f, kotlin.math.abs(simulation.facing)).toDouble(), 0.65).toFloat()
+		} else {
+			1f
+		}
+		val drawWidth = sprite.fin.width * squash
+		val baseY = simulation.finY + 2.2f * sin(SharkFinLook.TAU * simulation.time / 3f) * SharkFinLook.scaleY(height.toFloat())
+		val cy = baseY - sprite.fin.height * (SharkFinLook.FIN_ANCHOR - 0.5f)
+		canvas.save()
+		canvas.translate(simulation.finX, cy)
+		canvas.scale(if (mirror) -squash else squash, 1f)
+		bitmapPaint.alpha = 255
+		canvas.drawBitmap(sprite.reflection, -sprite.reflection.width / 2f, sprite.fin.height * SharkFinLook.FIN_ANCHOR - sprite.fin.height / 2f + 2f, bitmapPaint)
+		canvas.drawBitmap(sprite.halo, -sprite.halo.width / 2f, -sprite.halo.height / 2f, bitmapPaint)
+		canvas.drawBitmap(sprite.fin, -sprite.fin.width / 2f, -sprite.fin.height / 2f, bitmapPaint)
+		canvas.restore()
+		drawWaterline(canvas, simulation.finX, baseY, drawWidth)
+	}
+
+	private fun drawWaterline(canvas: Canvas, x: Float, baseY: Float, finWidth: Float) {
+		val rw = finWidth + 50f * SharkFinLook.scaleX(width.toFloat())
+		linePaint.strokeWidth = 2f * SharkFinLook.scaleY(height.toFloat())
+		var previousX = x - rw / 2f + 18f
+		var previousY = baseY - 1f
+		for (k in 1 until 40) {
+			val u = k / 39f
+			val px = x - rw / 2f + 18f + u * (rw - 36f)
+			val py = baseY - 1f + 3f * sin(u * Math.PI.toFloat()) + 1.2f * sin(u * SharkFinLook.TAU * 2f)
+			val edge = sin(Math.PI.toFloat() * (k - 0.5f) / 39f)
+			linePaint.color = ((150f * edge).toInt().coerceIn(0, 255) shl 24) or 0x0041B4FA
+			canvas.drawLine(previousX, previousY, px, py, linePaint)
+			previousX = px
+			previousY = py
+		}
+	}
+
+	private fun buildTitleSprite(slot: TitleSlot): TitleSprite {
+		val pad = (28f * SharkFinLook.scaleY(height.toFloat())).toInt().coerceAtLeast(16)
+		val normal = renderText(slot.text, slot.fontSize, SharkFinLook.TITLE_COLOR, pad, Typeface.NORMAL)
+		val bright = renderText(slot.text, slot.fontSize, SharkFinLook.TITLE_BRIGHT, pad, Typeface.BOLD)
+		val glow = blur(normal, 13f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.GLOW_COLOR)
+		val shadow = blur(normal, 7f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.SHADOW_COLOR)
+		val flipped = Bitmap.createBitmap(
+			normal,
+			0,
+			0,
+			normal.width,
+			normal.height,
+			android.graphics.Matrix().apply { preScale(1f, -1f) },
+			true,
+		)
+		val reflection = fadeBitmap(blur(flipped, 2f, SharkFinLook.REFLECTION_COLOR))
+		val caption = renderText("NEXT WATCH?", 21f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.CAPTION_COLOR, pad, Typeface.BOLD)
+		return TitleSprite(normal, bright, glow, shadow, reflection, caption)
+	}
+
+	private fun buildFinSprite(source: Bitmap, width: Int): FinSprite {
+		val height = (width * SharkFinLook.FIN_ASPECT).toInt().coerceAtLeast(8)
+		val fin = Bitmap.createScaledBitmap(source, width, height, true)
+		val pad = (28f * width / 176f).toInt().coerceAtLeast(12)
+		val halo = Bitmap.createBitmap(width + pad * 2, height + pad * 2, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(halo)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+		paint.color = 0x7A0073FF
+		paint.maskFilter = BlurMaskFilter(12f * width / 176f, BlurMaskFilter.Blur.NORMAL)
+		canvas.drawBitmap(fin.extractAlpha(), pad.toFloat(), pad.toFloat(), paint)
+		val reflectionHeight = (height * 0.38f).toInt().coerceAtLeast(2)
+		val flipped = Bitmap.createBitmap(fin, 0, 0, fin.width, fin.height, android.graphics.Matrix().apply { preScale(1f, -1f) }, true)
+		val reflection = Bitmap.createScaledBitmap(flipped, width, reflectionHeight, true)
+		return FinSprite(fin, halo, fadeBitmap(reflection))
+	}
+
+	private fun renderText(text: String, size: Float, color: Int, pad: Int, style: Int): Bitmap {
+		textPaint.textSize = size
+		textPaint.typeface = if (style == Typeface.BOLD) medium else regular
+		textPaint.color = color
+		val lines = text.split('\n')
+		val lineHeight = size * 1.15f
+		val textWidth = lines.maxOf { textPaint.measureText(it) }
+		val bitmap = Bitmap.createBitmap(
+			(textWidth + pad * 2).toInt().coerceAtLeast(2),
+			(lineHeight * lines.size + pad * 2).toInt().coerceAtLeast(2),
+			Bitmap.Config.ARGB_8888,
+		)
+		val canvas = Canvas(bitmap)
+		lines.forEachIndexed { index, line ->
+			val y = pad + lineHeight * index + size
+			canvas.drawText(line, bitmap.width / 2f, y, textPaint)
+		}
+		return bitmap
+	}
+
+	private fun blur(source: Bitmap, radius: Float, color: Int): Bitmap {
+		val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(output)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+		paint.color = color
+		paint.maskFilter = BlurMaskFilter(radius.coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+		canvas.drawBitmap(source.extractAlpha(), 0f, 0f, paint)
+		return output
+	}
+
+	private data class TitleSprite(
+		val normal: Bitmap,
+		val bright: Bitmap,
+		val glow: Bitmap,
+		val shadow: Bitmap,
+		val reflection: Bitmap,
+		val caption: Bitmap,
+	)
+
+	private data class FinSprite(
+		val fin: Bitmap,
+		val halo: Bitmap,
+		val reflection: Bitmap,
+	)
+}
+
+private fun fadeBitmap(source: Bitmap): Bitmap {
+	val output = source.copy(Bitmap.Config.ARGB_8888, true)
+	val canvas = Canvas(output)
+	val paint = Paint()
+	paint.shader = LinearGradient(
+		0f,
+		0f,
+		0f,
+		output.height.toFloat(),
+		0x66FFFFFF,
+		0x00FFFFFF,
+		Shader.TileMode.CLAMP,
+	)
+	paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+	canvas.drawRect(0f, 0f, output.width.toFloat(), output.height.toFloat(), paint)
+	return output
 }

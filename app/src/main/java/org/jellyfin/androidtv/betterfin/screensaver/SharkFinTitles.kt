@@ -3,7 +3,7 @@ package org.jellyfin.androidtv.betterfin.screensaver
 import kotlin.random.Random
 
 object SharkFinTitles {
-	const val DISPLAY_COUNT = 12
+	const val DISPLAY_COUNT = SharkFinLook.DISPLAY_COUNT
 
 	val fallback: List<String> = listOf(
 		"Harbor Lights",
