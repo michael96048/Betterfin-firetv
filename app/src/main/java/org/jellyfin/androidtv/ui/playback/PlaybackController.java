@@ -559,7 +559,16 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return internalOptions;
     }
 
-    private void playInternal(final BaseItemDto item, final Long position, final VideoOptions internalOptions) {
+    private void playInternal(final BaseItemDto item, final Long requestedPosition, final VideoOptions internalOptions) {
+        final Long position;
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) {
+            long localResumeMs = org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore>get(
+                    org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore.class
+            ).localResumeMs(item.getId().toString());
+            position = localResumeMs > 0 ? localResumeMs : requestedPosition;
+        } else {
+            position = requestedPosition;
+        }
         if (isLiveTv) {
             updateTvProgramInfo();
             TvManager.setLastLiveTvChannel(item.getId());

@@ -24,6 +24,7 @@ data class ContinueWatchingLoad(
 class ContinueWatchingRepository(
 	private val api: ApiClient,
 	private val watchState: WatchStateRepository,
+	private val showShuffleWatchStore: org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore,
 ) {
 	suspend fun loadUnified(): ContinueWatchingLoad = coroutineScope {
 		val resumeDeferred = async {
@@ -61,7 +62,7 @@ class ContinueWatchingRepository(
 		val resume = resumeResult.getOrDefault(emptyList())
 		val nextUp = fillMissingLastPlayed(nextUpResult.getOrDefault(emptyList()))
 		ContinueWatchingLoad(
-			items = UnifiedContinueWatching.merge(resume, nextUp),
+			items = showShuffleWatchStore.filterContinueWatching(UnifiedContinueWatching.merge(resume, nextUp)),
 			ok = resumeResult.isSuccess || nextUpResult.isSuccess,
 		)
 	}

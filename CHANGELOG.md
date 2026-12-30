@@ -6,6 +6,7 @@
 - The title cache syncs added, changed, and removed items, and can be cleared and rebuilt from Settings.
 - Resume sync fetches only titles changed since the last sync, and removal checks run at most once a day.
 - The first title-cache sync requests fewer fields and larger pages, and search can show partial local matches while that sync is still running.
+- Show-Shuffle playback stays out of Continue Watching. The shuffle session stays open for the whole queue, unfinished progress stays on the device, and a finished episode is marked played.
 
 ## v0.1.0-beta.15
 - Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.

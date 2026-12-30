@@ -155,6 +155,15 @@ class WatchStateRepository(
 		emptyList()
 	}
 
+	suspend fun clearShuffleStop(itemId: UUID, played: Boolean): Boolean {
+		if (played) {
+			runCatching {
+				withContext(Dispatchers.IO) { api.playStateApi.markPlayedItem(itemId = itemId) }
+			}
+		}
+		return clearResumePosition(itemId, played)
+	}
+
 	private suspend fun clearResumePosition(itemId: UUID, played: Boolean): Boolean = try {
 		withContext(Dispatchers.IO) {
 			api.itemsApi.updateItemUserData(
