@@ -173,6 +173,15 @@ object SharkFinLook {
 		return maxOf(baseSize * 1.38f, 54f * scaleY(height))
 	}
 
+	fun titleScale(highlight: Float, baseSize: Float, height: Float): Float {
+		val target = highlightSize(baseSize, height) / baseSize.coerceAtLeast(1f)
+		return 1f + highlight.coerceIn(0f, 1f) * (target - 1f)
+	}
+
+	fun titleCopies(): Int = 1
+
+	const val FIN_TITLE_GAP = 36f
+
 	private fun sampleDepth(y: Float, samples: FloatArray): Float {
 		if (y <= samples[0]) return samples[1]
 		if (y >= samples[samples.size - 2]) return samples[samples.size - 1]

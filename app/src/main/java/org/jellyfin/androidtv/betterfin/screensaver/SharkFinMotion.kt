@@ -42,7 +42,7 @@ object SharkFinMotion {
 	const val SAFE_FRACTION = 0.05f
 	const val REGION_COLUMNS = 4
 	const val REGION_ROWS = 3
-	const val TITLE_GAP = 28f
+	const val TITLE_GAP = 44f
 	const val DRIFT_PAD_X = 34f
 	const val DRIFT_PAD_Y = 22f
 
@@ -203,9 +203,13 @@ object SharkFinMotion {
 		val scaleX = SharkFinLook.scaleX(screenWidth)
 		val scaleY = SharkFinLook.scaleY(screenHeight)
 		val caption = 48f * scaleY
-		val radiusX = maxOf(315f * scaleX, titleWidth / 2f + finWidth / 2f + 36f * scaleX)
-		val back = maxOf(55f * scaleY, titleHeight / 2f + caption + finHeight * 0.15f)
-		val front = maxOf(158f * scaleY, titleHeight / 2f + finHeight * SharkFinLook.FIN_ANCHOR + 28f * scaleY)
+		val gap = SharkFinLook.FIN_TITLE_GAP * scaleY
+		val radiusX = maxOf(315f * scaleX, titleWidth / 2f + finWidth / 2f + 52f * scaleX)
+		val back = maxOf(55f * scaleY, titleHeight / 2f + caption + gap + finHeight * 0.42f + gap)
+		val front = maxOf(
+			158f * scaleY,
+			titleHeight / 2f + finHeight * SharkFinLook.FIN_ANCHOR + SharkFinLook.FIN_TITLE_GAP * scaleY + 16f * scaleY,
+		)
 		return Triple(radiusX, back, front)
 	}
 

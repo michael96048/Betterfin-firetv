@@ -5,6 +5,8 @@
 - Screensaver titles stay unique, do not overlap, and wrap instead of being shortened.
 - The screensaver fin stays in the water area and inside the screen edges.
 - The screensaver water lines are continuous, and a highlighted title stays clear of the fin.
+- The screensaver fin swims forward, turns smoothly, and routes around other titles.
+- The screensaver wake trails behind the fin, and a highlighted title is drawn once while it grows.
 - About and What's New show the beta.17 version, build number, and build time.
 
 ## v0.1.0-beta.16
