@@ -32,11 +32,15 @@ class SharkFinSimulation(
 		private set
 	var finY = 0f
 		private set
+	var finWidth = 280f
+		private set
+	var finHeight = 86f
+		private set
 	var finTilt = 0f
 		private set
 	var facingRight = true
 		private set
-	var waterline = 0f
+	var dipFraction = 0f
 		private set
 	var targetPulse = 0f
 		private set
@@ -48,6 +52,7 @@ class SharkFinSimulation(
 	val letters = mutableListOf<LetterParticle>()
 	val drops = mutableListOf<SplashDrop>()
 	val wake = ArrayDeque<FinPoint>()
+	val visitedRegions = mutableSetOf<Int>()
 	var ripple = 0f
 		private set
 	var splashX = 0f
@@ -55,8 +60,7 @@ class SharkFinSimulation(
 	var splashY = 0f
 		private set
 
-	private var pool = emptyList<String>()
-	private var poolIndex = 0
+	private var pool = SharkFinTitlePool(SharkFinTitles.fallback, random)
 	private var nextId = 1
 	private var regions = emptyList<FinPoint>()
 	private var regionOrder = emptyList<Int>()
@@ -64,26 +68,32 @@ class SharkFinSimulation(
 	private var phase = Phase.SWIM
 	private var phaseTime = 0f
 	private var path = emptyList<FinPoint>()
-	private var pathLength = 1f
 	private var traveled = 0f
 	private var pendingTitle: String? = null
 	private var pendingAt = 0f
 	private var measure: (String) -> Pair<Float, Float> = { it.length * 18f to 36f }
 
-	fun resize(width: Float, height: Float, measure: (String) -> Pair<Float, Float>) {
+	fun resize(
+		width: Float,
+		height: Float,
+		finWidth: Float,
+		finHeight: Float,
+		measure: (String) -> Pair<Float, Float>,
+	) {
 		this.measure = measure
 		if (width <= 0f || height <= 0f) return
-		val changed = this.width != width || this.height != height
+		val changed = this.width != width || this.height != height ||
+			this.finWidth != finWidth || this.finHeight != finHeight
 		this.width = width
 		this.height = height
-		waterline = height * 0.62f
+		this.finWidth = finWidth
+		this.finHeight = finHeight
 		regions = SharkFinMotion.regionCenters(width, height)
 		if (changed || titles.isEmpty()) resetScene()
 	}
 
 	fun setTitles(titles: List<String>) {
-		pool = titles.ifEmpty { SharkFinTitles.fallback }
-		poolIndex = 0
+		pool = SharkFinTitlePool(titles.ifEmpty { SharkFinTitles.fallback }, random)
 		if (width > 0f) resetScene()
 	}
 
@@ -91,9 +101,9 @@ class SharkFinSimulation(
 		if (width <= 0f) return
 		phaseTime += dt
 		when (phase) {
-			Phase.SWIM -> stepSwim(dt)
-			Phase.LUNGE -> stepLunge(dt)
-			Phase.SPLASH -> stepSplash(dt)
+			Phase.SWIM -> stepSwim()
+			Phase.LUNGE -> stepLunge()
+			Phase.SPLASH -> stepSplash()
 		}
 		stepLetters(dt)
 		stepDrops(dt)
@@ -102,6 +112,7 @@ class SharkFinSimulation(
 			if (pendingAt <= 0f) spawnReplacement()
 		}
 		targetPulse = if (showNextWatch) 0.55f + 0.45f * sin(phaseTime * 8f) else 0f
+		visitedRegions += SharkFinMotion.regionIndex(FinPoint(finX, finY), width, height)
 	}
 
 	private fun resetScene() {
@@ -109,25 +120,16 @@ class SharkFinSimulation(
 		letters.clear()
 		drops.clear()
 		wake.clear()
+		visitedRegions.clear()
 		regionOrder = SharkFinMotion.shuffledRegions(random)
 		regionCursor = 0
+		dipFraction = 0f
 		repeat(SharkFinTitles.DISPLAY_COUNT) {
-			val text = nextTitle()
-			val size = measure(text)
-			titles += SharkFinMotion.placeTitle(
-				id = nextId++,
-				text = text,
-				width = size.first,
-				height = size.second,
-				screenWidth = width,
-				screenHeight = height,
-				occupied = titles,
-				preferred = null,
-				random = random,
-			)
+			placeNextTitle(preferred = null)
 		}
-		finX = width * 0.5f
-		finY = height * 0.55f
+		val start = SharkFinMotion.clampFinCenter(width * 0.5f, height * 0.5f, finWidth, finHeight, width, height)
+		finX = start.x
+		finY = start.y
 		beginHunt()
 	}
 
@@ -145,9 +147,16 @@ class SharkFinSimulation(
 			dx * dx + dy * dy
 		} ?: return
 		targetId = target.id
-		val end = FinPoint(target.x + target.width / 2f, target.y + target.height / 2f)
+		val end = SharkFinMotion.clampFinCenter(
+			target.x + target.width / 2f,
+			target.y + target.height / 2f,
+			finWidth,
+			finHeight,
+			width,
+			height,
+		)
 		val start = FinPoint(finX, finY)
-		val mid = FinPoint((start.x + end.x) / 2f, (start.y + end.y) / 2f - height * 0.08f)
+		val mid = FinPoint((start.x + end.x) / 2f, (start.y + end.y) / 2f - height * 0.06f)
 		path = listOf(
 			FinPoint(start.x - (end.x - start.x) * 0.15f, start.y),
 			start,
@@ -155,14 +164,14 @@ class SharkFinSimulation(
 			end,
 			FinPoint(end.x + (end.x - start.x) * 0.15f, end.y),
 		)
-		pathLength = 1f
 		traveled = 0f
 		phase = Phase.SWIM
 		phaseTime = 0f
 		showNextWatch = false
+		dipFraction = 0f
 	}
 
-	private fun stepSwim(dt: Float) {
+	private fun stepSwim() {
 		val duration = 2.4f
 		traveled = (phaseTime / duration).coerceIn(0f, 1f)
 		val point = pointOnPath(traveled)
@@ -175,11 +184,21 @@ class SharkFinSimulation(
 		}
 	}
 
-	private fun stepLunge(dt: Float) {
+	private fun stepLunge() {
 		val target = titles.firstOrNull { it.id == targetId }
 		if (target != null) {
-			finX = target.x + target.width / 2f
-			finY = target.y + target.height * 0.2f + phaseTime * height * 0.18f
+			val dip = (phaseTime / 0.45f).coerceIn(0f, 1f)
+			val center = SharkFinMotion.clampFinCenter(
+				target.x + target.width / 2f,
+				target.y + target.height / 2f + dip * finHeight * 0.18f,
+				finWidth,
+				finHeight,
+				width,
+				height,
+			)
+			finX = center.x
+			finY = center.y
+			dipFraction = dip * 0.45f
 		}
 		if (phaseTime >= 0.45f) {
 			breakTarget()
@@ -189,9 +208,13 @@ class SharkFinSimulation(
 		}
 	}
 
-	private fun stepSplash(dt: Float) {
+	private fun stepSplash() {
 		ripple = (phaseTime / 0.9f).coerceIn(0f, 1f)
-		if (phaseTime >= 1.15f) beginHunt()
+		dipFraction = (1f - (phaseTime / 0.35f).coerceIn(0f, 1f)) * 0.45f
+		if (phaseTime >= 1.15f) {
+			dipFraction = 0f
+			beginHunt()
+		}
 	}
 
 	private fun breakTarget() {
@@ -222,29 +245,51 @@ class SharkFinSimulation(
 				alpha = 1f,
 			)
 		}
-		pendingTitle = nextTitle()
+		pendingTitle = pool.next(visibleSources())
 		pendingAt = 1f
 		showNextWatch = false
 		targetId = -1
 	}
 
 	private fun spawnReplacement() {
-		val text = pendingTitle ?: return
+		val reserved = pendingTitle
 		pendingTitle = null
-		val size = measure(text)
 		val region = regions.getOrNull(regionOrder.getOrElse(regionCursor) { 0 })
-		titles += SharkFinMotion.placeTitle(
-			id = nextId++,
-			text = text,
-			width = size.first,
-			height = size.second,
-			screenWidth = width,
-			screenHeight = height,
-			occupied = titles,
-			preferred = region,
-			random = random,
-		)
+		placeNextTitle(preferred = region, reserved = reserved)
 	}
+
+	private fun placeNextTitle(preferred: FinPoint?, reserved: String? = null) {
+		for (attempt in 0 until sourceCount()) {
+			val raw = if (attempt == 0 && reserved != null && reserved !in visibleSources()) {
+				reserved
+			} else {
+				pool.next(visibleSources()) ?: return
+			}
+			val fitted = SharkFinMotion.ellipsize(raw, SharkFinMotion.maxTitleWidth(width)) { measure(it).first }
+			if (titles.any { it.text == fitted }) continue
+			val size = measure(fitted)
+			val occupied = titles.toMutableList()
+			titles.firstOrNull { it.id == targetId }?.let { occupied += it }
+			val placed = SharkFinMotion.placeTitle(
+				id = nextId,
+				text = fitted,
+				width = size.first,
+				height = size.second,
+				screenWidth = width,
+				screenHeight = height,
+				occupied = occupied,
+				preferred = preferred,
+				random = random,
+			) ?: continue
+			nextId += 1
+			titles += placed.copy(source = raw)
+			return
+		}
+	}
+
+	private fun visibleSources(): Set<String> = titles.map { it.source }.toSet()
+
+	private fun sourceCount(): Int = SharkFinTitles.DISPLAY_COUNT + 4
 
 	private fun stepLetters(dt: Float) {
 		val iterator = letters.iterator()
@@ -271,10 +316,9 @@ class SharkFinSimulation(
 	}
 
 	private fun moveFin(point: FinPoint, ahead: FinPoint) {
-		val insetX = SharkFinMotion.safeInset(width)
-		val insetY = SharkFinMotion.safeInset(height)
-		finX = point.x.coerceIn(insetX, width - insetX)
-		finY = point.y.coerceIn(insetY, height - insetY)
+		val clamped = SharkFinMotion.clampFinCenter(point.x, point.y, finWidth, finHeight, width, height)
+		finX = clamped.x
+		finY = clamped.y
 		val dx = ahead.x - point.x
 		val dy = ahead.y - point.y
 		if (dx * dx + dy * dy > 0.4f) {
@@ -282,7 +326,7 @@ class SharkFinSimulation(
 			finTilt = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat().coerceIn(-16f, 16f)
 			if (!facingRight) finTilt = -finTilt
 		}
-		wake.addLast(point)
+		wake.addLast(clamped)
 		if (wake.size > 16) wake.removeFirst()
 	}
 
@@ -299,13 +343,6 @@ class SharkFinSimulation(
 			path[index + 3],
 			local,
 		)
-	}
-
-	private fun nextTitle(): String {
-		if (pool.isEmpty()) pool = SharkFinTitles.fallback
-		val title = pool[poolIndex % pool.size]
-		poolIndex += 1
-		return title
 	}
 
 	private enum class Phase { SWIM, LUNGE, SPLASH }

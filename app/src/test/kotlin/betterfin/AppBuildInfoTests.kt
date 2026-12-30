@@ -8,18 +8,18 @@ class AppBuildInfoTests : FunSpec({
 	test("version label shows local build time with the zone abbreviation") {
 		AppBuildInfo.versionLabel(
 			versionName = "0.1.0-beta.17",
-			versionCode = 10023,
+			versionCode = 10024,
 			buildTimeUtc = "2026-12-30T04:05:00Z",
 			zoneId = ZoneId.of("America/Chicago"),
-		) shouldBe "v0.1.0-beta.17 (10023) - Built Dec 29, 2026 10:05 PM CST"
+		) shouldBe "v0.1.0-beta.17 (10024) - Built Dec 29, 2026 10:05 PM CST"
 	}
 
 	test("version label omits the build time when the stamp is missing") {
 		AppBuildInfo.versionLabel(
 			versionName = "0.1.0-beta.17",
-			versionCode = 10023,
+			versionCode = 10024,
 			buildTimeUtc = "",
 			zoneId = ZoneId.of("America/Chicago"),
-		) shouldBe "v0.1.0-beta.17 (10023)"
+		) shouldBe "v0.1.0-beta.17 (10024)"
 	}
 })

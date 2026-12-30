@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -42,6 +43,11 @@ fun SharkFinScreensaver(titles: List<String>) {
 	val simulation = remember { SharkFinSimulation() }
 	val frame = remember { mutableLongStateOf(0L) }
 	val finPainter = painterResource(R.drawable.betterfin_screensaver_fin)
+	val density = LocalDensity.current
+	val finWidth = 280.dp
+	val finHeight = 86.dp
+	val finWidthPx = with(density) { finWidth.toPx() }
+	val finHeightPx = with(density) { finHeight.toPx() }
 
 	LaunchedEffect(titles) {
 		simulation.setTitles(titles)
@@ -62,7 +68,7 @@ fun SharkFinScreensaver(titles: List<String>) {
 		modifier = Modifier
 			.fillMaxSize()
 			.onSizeChanged { size ->
-				simulation.resize(size.width.toFloat(), size.height.toFloat()) { text ->
+				simulation.resize(size.width.toFloat(), size.height.toFloat(), finWidthPx, finHeightPx) { text ->
 					val layout = measurer.measure(text, titleStyle)
 					layout.size.width.toFloat() to layout.size.height.toFloat()
 				}
@@ -80,11 +86,9 @@ fun SharkFinScreensaver(titles: List<String>) {
 			drawRect(
 				brush = Brush.verticalGradient(
 					0f to Color.Transparent,
-					0.5f to Horizon.copy(alpha = 0.18f),
+					0.45f to Horizon.copy(alpha = 0.10f),
 					1f to Color.Transparent,
 				),
-				topLeft = Offset(0f, simulation.waterline - size.height * 0.08f),
-				size = Size(size.width, size.height * 0.16f),
 			)
 			simulation.wake.forEachIndexed { index, point ->
 				val alpha = (index + 1f) / simulation.wake.size * 0.28f
@@ -140,8 +144,6 @@ fun SharkFinScreensaver(titles: List<String>) {
 			}
 		}
 
-		val finWidth = 280.dp
-		val finHeight = 86.dp
 		Image(
 			painter = finPainter,
 			contentDescription = null,
@@ -152,15 +154,14 @@ fun SharkFinScreensaver(titles: List<String>) {
 					val finW = finWidth.toPx()
 					val finH = finHeight.toPx()
 					translationX = simulation.finX - finW / 2f
-					translationY = simulation.finY - finH * 0.82f
+					translationY = simulation.finY - finH / 2f
 					scaleX = if (simulation.facingRight) 1f else -1f
 					rotationZ = simulation.finTilt
 				}
 				.drawWithContent {
 					frame.longValue
-					val finTop = simulation.finY - size.height * 0.82f
-					val localWater = simulation.waterline - finTop
-					clipRect(bottom = localWater.coerceIn(0f, size.height)) {
+					val visibleBottom = size.height * (1f - simulation.dipFraction)
+					clipRect(bottom = visibleBottom.coerceIn(0f, size.height)) {
 						this@drawWithContent.drawContent()
 					}
 				},

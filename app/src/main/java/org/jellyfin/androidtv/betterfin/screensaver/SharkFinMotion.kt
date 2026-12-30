@@ -12,14 +12,30 @@ data class TitleSlot(
 	val y: Float,
 	val width: Float,
 	val height: Float,
+	val source: String = text,
+)
+
+data class FinBounds(
+	val left: Float,
+	val top: Float,
+	val right: Float,
+	val bottom: Float,
 )
 
 object SharkFinMotion {
 	const val SAFE_FRACTION = 0.05f
 	const val REGION_COLUMNS = 4
 	const val REGION_ROWS = 3
+	const val TITLE_GAP = 16f
+	const val GRID_COLUMNS = 4
+	const val GRID_ROWS = 4
 
 	fun safeInset(size: Float): Float = size * SAFE_FRACTION
+
+	fun maxTitleWidth(screenWidth: Float): Float {
+		val usable = screenWidth - safeInset(screenWidth) * 2f
+		return (usable / GRID_COLUMNS) - TITLE_GAP
+	}
 
 	fun centripetalCatmullRom(p0: FinPoint, p1: FinPoint, p2: FinPoint, p3: FinPoint, t: Float): FinPoint {
 		val t0 = 0f
@@ -52,15 +68,86 @@ object SharkFinMotion {
 		return centers
 	}
 
+	fun regionIndex(point: FinPoint, width: Float, height: Float): Int {
+		val left = safeInset(width)
+		val top = safeInset(height)
+		val usableW = (width - left * 2f).coerceAtLeast(1f)
+		val usableH = (height - top * 2f).coerceAtLeast(1f)
+		val column = (((point.x - left) / usableW) * REGION_COLUMNS).toInt().coerceIn(0, REGION_COLUMNS - 1)
+		val row = (((point.y - top) / usableH) * REGION_ROWS).toInt().coerceIn(0, REGION_ROWS - 1)
+		return row * REGION_COLUMNS + column
+	}
+
 	fun shuffledRegions(random: Random = Random.Default): List<Int> =
 		(0 until REGION_COLUMNS * REGION_ROWS).shuffled(random)
 
-	fun overlaps(a: TitleSlot, b: TitleSlot, gap: Float): Boolean {
+	fun overlaps(a: TitleSlot, b: TitleSlot, gap: Float = TITLE_GAP): Boolean {
 		val separated = a.x + a.width + gap <= b.x ||
 			b.x + b.width + gap <= a.x ||
 			a.y + a.height + gap <= b.y ||
 			b.y + b.height + gap <= a.y
 		return !separated
+	}
+
+	fun insideSafeArea(slot: TitleSlot, screenWidth: Float, screenHeight: Float): Boolean {
+		val left = safeInset(screenWidth)
+		val top = safeInset(screenHeight)
+		return slot.x >= left &&
+			slot.y >= top &&
+			slot.x + slot.width <= screenWidth - left &&
+			slot.y + slot.height <= screenHeight - top
+	}
+
+	fun clampFinCenter(
+		x: Float,
+		y: Float,
+		finWidth: Float,
+		finHeight: Float,
+		screenWidth: Float,
+		screenHeight: Float,
+	): FinPoint {
+		val left = safeInset(screenWidth) + finWidth / 2f
+		val top = safeInset(screenHeight) + finHeight / 2f
+		val right = screenWidth - safeInset(screenWidth) - finWidth / 2f
+		val bottom = screenHeight - safeInset(screenHeight) - finHeight / 2f
+		return FinPoint(
+			x = x.coerceIn(left.coerceAtMost(right), right.coerceAtLeast(left)),
+			y = y.coerceIn(top.coerceAtMost(bottom), bottom.coerceAtLeast(top)),
+		)
+	}
+
+	fun finBounds(center: FinPoint, finWidth: Float, finHeight: Float): FinBounds = FinBounds(
+		left = center.x - finWidth / 2f,
+		top = center.y - finHeight / 2f,
+		right = center.x + finWidth / 2f,
+		bottom = center.y + finHeight / 2f,
+	)
+
+	fun finFullyVisible(
+		center: FinPoint,
+		finWidth: Float,
+		finHeight: Float,
+		screenWidth: Float,
+		screenHeight: Float,
+	): Boolean {
+		val bounds = finBounds(center, finWidth, finHeight)
+		val left = safeInset(screenWidth)
+		val top = safeInset(screenHeight)
+		return bounds.left >= left - 0.5f &&
+			bounds.top >= top - 0.5f &&
+			bounds.right <= screenWidth - left + 0.5f &&
+			bounds.bottom <= screenHeight - top + 0.5f
+	}
+
+	fun ellipsize(text: String, maxWidth: Float, measureWidth: (String) -> Float): String {
+		if (measureWidth(text) <= maxWidth) return text
+		var candidate = text
+		while (candidate.length > 1) {
+			candidate = candidate.dropLast(1).trimEnd()
+			val fitted = "$candidate…"
+			if (measureWidth(fitted) <= maxWidth) return fitted
+		}
+		return "…"
 	}
 
 	fun placeTitle(
@@ -73,34 +160,62 @@ object SharkFinMotion {
 		occupied: List<TitleSlot>,
 		preferred: FinPoint?,
 		random: Random,
-	): TitleSlot {
+	): TitleSlot? {
+		val cells = gridCells(screenWidth, screenHeight).shuffled(random).toMutableList()
+		if (preferred != null) {
+			cells.sortBy { cell ->
+				val dx = cell.x - preferred.x
+				val dy = cell.y - preferred.y
+				dx * dx + dy * dy
+			}
+		}
+		for (cell in cells) {
+			val slot = slotInCell(id, text, width, height, cell, screenWidth, screenHeight) ?: continue
+			if (occupied.none { overlaps(slot, it) }) return slot
+		}
+		return null
+	}
+
+	private fun gridCells(screenWidth: Float, screenHeight: Float): List<FinPoint> {
 		val left = safeInset(screenWidth)
 		val top = safeInset(screenHeight)
-		val maxX = (screenWidth - left - width).coerceAtLeast(left)
-		val maxY = (screenHeight - top - height).coerceAtLeast(top)
-		if (preferred != null) {
-			val candidate = TitleSlot(
-				id = id,
-				text = text,
-				x = (preferred.x - width / 2f).coerceIn(left, maxX),
-				y = (preferred.y - height / 2f).coerceIn(top, maxY),
-				width = width,
-				height = height,
-			)
-			if (occupied.none { overlaps(candidate, it, gap = 12f) }) return candidate
+		val usableW = screenWidth - left * 2f
+		val usableH = screenHeight - top * 2f
+		val cells = ArrayList<FinPoint>(GRID_COLUMNS * GRID_ROWS)
+		for (row in 0 until GRID_ROWS) {
+			for (column in 0 until GRID_COLUMNS) {
+				cells += FinPoint(
+					x = left + usableW * (column + 0.5f) / GRID_COLUMNS,
+					y = top + usableH * (row + 0.5f) / GRID_ROWS,
+				)
+			}
 		}
-		repeat(40) {
-			val candidate = TitleSlot(
-				id = id,
-				text = text,
-				x = left + random.nextFloat() * (maxX - left),
-				y = top + random.nextFloat() * (maxY - top),
-				width = width,
-				height = height,
-			)
-			if (occupied.none { overlaps(candidate, it, gap = 12f) }) return candidate
-		}
-		return TitleSlot(id, text, left, top, width, height)
+		return cells
+	}
+
+	private fun slotInCell(
+		id: Int,
+		text: String,
+		width: Float,
+		height: Float,
+		cell: FinPoint,
+		screenWidth: Float,
+		screenHeight: Float,
+	): TitleSlot? {
+		val left = safeInset(screenWidth)
+		val top = safeInset(screenHeight)
+		val maxX = screenWidth - left - width
+		val maxY = screenHeight - top - height
+		if (maxX < left || maxY < top) return null
+		val slot = TitleSlot(
+			id = id,
+			text = text,
+			x = (cell.x - width / 2f).coerceIn(left, maxX),
+			y = (cell.y - height / 2f).coerceIn(top, maxY),
+			width = width,
+			height = height,
+		)
+		return slot.takeIf { insideSafeArea(it, screenWidth, screenHeight) }
 	}
 
 	private fun knot(a: FinPoint, b: FinPoint): Float {
