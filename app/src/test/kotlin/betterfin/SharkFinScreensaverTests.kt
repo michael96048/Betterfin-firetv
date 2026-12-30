@@ -10,6 +10,7 @@ import org.jellyfin.androidtv.betterfin.screensaver.SharkFinSimulation
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinTitlePool
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinTitles
 import org.jellyfin.androidtv.betterfin.screensaver.TitleSlot
+import org.jellyfin.androidtv.betterfin.screensaver.finClearOfHighlight
 import kotlin.random.Random
 
 class SharkFinScreensaverTests : FunSpec({
@@ -96,7 +97,7 @@ class SharkFinScreensaverTests : FunSpec({
 				val simulation = SharkFinSimulation(Random(seed + 4))
 				simulation.resize(screenWidth, screenHeight) { text, size -> text.length * size * 0.5f }
 				simulation.setTitles(SharkFinTitles.fallback)
-				repeat(1800) {
+				repeat(2800) {
 					simulation.step(0.05f)
 					SharkFinMotion.finInsideWater(
 						center = FinPoint(simulation.finX, simulation.finY),
@@ -112,6 +113,37 @@ class SharkFinScreensaverTests : FunSpec({
 				}
 			}
 		}
+	}
+
+	test("highlighted title and label stay clear of the fin") {
+		val simulation = SharkFinSimulation(Random(9))
+		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
+		simulation.setTitles(
+			listOf(
+				"The Twilight Zone",
+				"Planet Earth",
+				"Singin in the Rain",
+				"The Office",
+				"Friends",
+				"Casablanca",
+				"Jurassic Park",
+				"Seinfeld",
+				"Toy Story",
+				"Back to the Future",
+				"The Wizard of Oz",
+				"Spirited Away",
+			),
+		)
+		var checked = 0
+		repeat(900) {
+			simulation.step(1f / 30f)
+			val highlighted = simulation.titles.any { it.id == simulation.targetId && it.highlight > 0.05f }
+			if (highlighted || simulation.labelVisible) {
+				finClearOfHighlight(simulation) shouldBe true
+				checked += 1
+			}
+		}
+		(checked > 10) shouldBe true
 	}
 
 	test("title pool does not redraw a title that is already visible") {

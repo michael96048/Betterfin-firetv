@@ -26,6 +26,14 @@ class SharkFinSimulation(
 		private set
 	var highlight = 0f
 		private set
+	var labelVisible = false
+		private set
+	var orbitRadiusX = 315f
+		private set
+	var orbitBack = 55f
+		private set
+	var orbitFront = 158f
+		private set
 	val titles = mutableListOf<TitleSlot>()
 	val wake = ArrayDeque<FinPoint>()
 	val visitedRegions = mutableSetOf<Int>()
@@ -83,6 +91,29 @@ class SharkFinSimulation(
 		updateFade(dt)
 		finWidth = SharkFinLook.finWidth(finY, height)
 		finHeight = SharkFinLook.finHeight(finWidth)
+		val settled = SharkFinMotion.clampFin(finX, finY, finWidth, finHeight, width, height)
+		finX = settled.x
+		finY = settled.y
+		val clearTarget = titles.firstOrNull { it.id == targetId }
+		if (clearTarget != null && !finClearOfHighlight(this)) {
+			val cx = clearTarget.x + clearTarget.width / 2f
+			val cy = clearTarget.y + clearTarget.height / 2f
+			val candidates = listOf(
+				FinPoint(finX, cy + orbitFront),
+				FinPoint(finX, cy - orbitBack - finHeight),
+				FinPoint(cx + orbitRadiusX, finY),
+				FinPoint(cx - orbitRadiusX, finY),
+				FinPoint(cx + orbitRadiusX, cy + orbitFront),
+				FinPoint(cx - orbitRadiusX, cy + orbitFront),
+			)
+			for (candidate in candidates) {
+				val placed = SharkFinMotion.clampFin(candidate.x, candidate.y, finWidth, finHeight, width, height)
+				finX = placed.x
+				finY = placed.y
+				if (finClearOfHighlight(this)) break
+			}
+		}
+		labelVisible = highlight > 0.2f && finClearOfHighlight(this)
 		visitedRegions += SharkFinMotion.regionIndex(FinPoint(finX, finY), width, height)
 	}
 
@@ -130,6 +161,12 @@ class SharkFinSimulation(
 		targetId = target.id
 		visitedTargets += target.id
 		orbitCenter = FinPoint(target.x + target.width / 2f, target.y + target.height / 2f)
+		val highlightWidth = target.width * (SharkFinLook.highlightSize(target.fontSize, height) / target.fontSize.coerceAtLeast(1f))
+		val highlightHeight = target.height * (SharkFinLook.highlightSize(target.fontSize, height) / target.fontSize.coerceAtLeast(1f))
+		val radii = SharkFinMotion.orbitRadii(highlightWidth, highlightHeight, finWidth, finHeight, width, height)
+		orbitRadiusX = radii.first
+		orbitBack = radii.second
+		orbitFront = radii.third
 		orbitStart = if (regionCursor % 2 == 0) 45f else 225f
 		orbitSweep = if (orbitStart < 100f) -320f else 320f
 		val entry = clampedOrbit(orbitStart)
@@ -142,6 +179,7 @@ class SharkFinSimulation(
 		phase = Phase.APPROACH
 		phaseTime = 0f
 		highlight = 0f
+		labelVisible = false
 	}
 
 	private fun stepApproach() {
@@ -157,6 +195,7 @@ class SharkFinSimulation(
 		)
 		moveFin(point, ahead)
 		highlight = SharkFinLook.smoothstep(0.55f, 1f, phaseTime / duration)
+		labelVisible = highlight > 0.2f && finClearOfHighlight(this)
 		if (phaseTime >= duration) {
 			phase = Phase.CIRCLE
 			phaseTime = 0f
@@ -172,10 +211,12 @@ class SharkFinSimulation(
 		moveFin(point, ahead)
 		val fadeOut = 1f - SharkFinLook.smoothstep(0.78f, 1f, t)
 		highlight = fadeOut
+		labelVisible = highlight > 0.2f && finClearOfHighlight(this)
 		if (phaseTime >= duration) {
 			leftTargetAt = time
 			hasLeftTarget = true
 			highlight = 0f
+			labelVisible = false
 			beginVisit()
 		}
 	}
@@ -183,7 +224,7 @@ class SharkFinSimulation(
 	private fun updateTitleMotion() {
 		for (index in titles.indices) {
 			val moved = SharkFinMotion.moved(titles[index], time, width, height)
-			val glow = if (moved.id == targetId) highlight else 0f
+			val glow = if (moved.id == targetId && labelVisible) highlight else if (moved.id == targetId) highlight * 0.35f else 0f
 			titles[index] = moved.copy(highlight = glow)
 		}
 	}
@@ -271,12 +312,12 @@ class SharkFinSimulation(
 		finY = clamped.y
 		finWidth = SharkFinLook.finWidth(finY, height)
 		finHeight = SharkFinLook.finHeight(finWidth)
-		wake.addLast(clamped)
-		if (wake.size > 48) wake.removeFirst()
+		wake.addLast(FinPoint(finX, finY))
+		if (wake.size > 160) wake.removeFirst()
 	}
 
 	private fun clampedOrbit(degrees: Float): FinPoint {
-		val raw = SharkFinMotion.orbitPoint(orbitCenter, degrees, width, height)
+		val raw = SharkFinMotion.orbitPoint(orbitCenter, degrees, width, height, orbitRadiusX, orbitBack, orbitFront)
 		return SharkFinMotion.clampFin(raw.x, raw.y, finWidth, finHeight, width, height)
 	}
 
@@ -302,4 +343,36 @@ class SharkFinSimulation(
 	}
 
 	private enum class Phase { APPROACH, CIRCLE }
+}
+
+fun finClearOfHighlight(simulation: SharkFinSimulation): Boolean {
+	val target = simulation.titles.firstOrNull { it.id == simulation.targetId } ?: return true
+	val scale = SharkFinLook.highlightSize(target.fontSize, simulation.height) / target.fontSize.coerceAtLeast(1f)
+	val titleWidth = target.width * scale
+	val titleHeight = target.height * scale
+	val cx = target.x + target.width / 2f
+	val cy = target.y + target.height / 2f
+	val caption = 42f * SharkFinLook.scaleY(simulation.height)
+	val fin = SharkFinMotion.finBounds(FinPoint(simulation.finX, simulation.finY), simulation.finWidth, simulation.finHeight)
+	val titleClear = !SharkFinMotion.rectsOverlap(
+		fin.left,
+		fin.top,
+		fin.right,
+		fin.bottom,
+		cx - titleWidth / 2f,
+		cy - titleHeight / 2f,
+		cx + titleWidth / 2f,
+		cy + titleHeight / 2f,
+	)
+	val labelClear = !SharkFinMotion.rectsOverlap(
+		fin.left,
+		fin.top,
+		fin.right,
+		fin.bottom,
+		cx - titleWidth / 2f,
+		cy - titleHeight / 2f - caption,
+		cx + titleWidth / 2f,
+		cy - titleHeight / 2f,
+	)
+	return titleClear && labelClear
 }

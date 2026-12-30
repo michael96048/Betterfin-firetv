@@ -160,14 +160,52 @@ object SharkFinLook {
 	}
 
 	fun titleSize(y: Float, height: Float): Float {
-		val depth = depth(y, height)
-		return (26f + depth * 22f) * scaleY(height)
+		val yRef = y / scaleY(height)
+		return sampleDepth(yRef, SIZE_BY_Y) * scaleY(height)
 	}
 
 	fun titleOpacity(y: Float, height: Float): Float {
-		val depth = depth(y, height)
-		return 0.50f + depth * 0.32f
+		val yRef = y / scaleY(height)
+		return sampleDepth(yRef, OPACITY_BY_Y)
 	}
+
+	fun highlightSize(baseSize: Float, height: Float): Float {
+		return maxOf(baseSize * 1.38f, 54f * scaleY(height))
+	}
+
+	private fun sampleDepth(y: Float, samples: FloatArray): Float {
+		if (y <= samples[0]) return samples[1]
+		if (y >= samples[samples.size - 2]) return samples[samples.size - 1]
+		var index = 0
+		while (index + 2 < samples.size - 2 && samples[index + 2] < y) index += 2
+		val y0 = samples[index]
+		val v0 = samples[index + 1]
+		val y1 = samples[index + 2]
+		val v1 = samples[index + 3]
+		val span = (y1 - y0).coerceAtLeast(0.001f)
+		val t = ((y - y0) / span).coerceIn(0f, 1f)
+		return v0 + (v1 - v0) * t
+	}
+
+	// Non-target preview titles: y, then size or opacity.
+	private val SIZE_BY_Y = floatArrayOf(
+		207f, 25f,
+		226f, 28f,
+		365f, 32f,
+		475f, 37f,
+		565f, 34f,
+		815f, 39f,
+		985f, 43f,
+	)
+	private val OPACITY_BY_Y = floatArrayOf(
+		207f, 0.40f,
+		226f, 0.46f,
+		365f, 0.53f,
+		475f, 0.62f,
+		565f, 0.56f,
+		815f, 0.64f,
+		985f, 0.66f,
+	)
 
 	fun drift(time: Float, width: Float, height: Float): Pair<Float, Float> {
 		val phase = TAU * time / DRIFT_PERIOD

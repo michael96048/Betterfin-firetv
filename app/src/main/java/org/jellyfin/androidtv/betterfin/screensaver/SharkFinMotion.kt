@@ -42,7 +42,7 @@ object SharkFinMotion {
 	const val SAFE_FRACTION = 0.05f
 	const val REGION_COLUMNS = 4
 	const val REGION_ROWS = 3
-	const val TITLE_GAP = 18f
+	const val TITLE_GAP = 28f
 	const val DRIFT_PAD_X = 34f
 	const val DRIFT_PAD_Y = 22f
 
@@ -174,17 +174,52 @@ object SharkFinMotion {
 	fun shuffledRegions(random: Random = Random.Default): List<Int> =
 		(0 until REGION_COLUMNS * REGION_ROWS).shuffled(random)
 
-	fun orbitPoint(center: FinPoint, degrees: Float, screenWidth: Float, screenHeight: Float): FinPoint {
+	fun orbitPoint(
+		center: FinPoint,
+		degrees: Float,
+		screenWidth: Float,
+		screenHeight: Float,
+		radiusX: Float = 315f * SharkFinLook.scaleX(screenWidth),
+		back: Float = 55f * SharkFinLook.scaleY(screenHeight),
+		front: Float = 158f * SharkFinLook.scaleY(screenHeight),
+	): FinPoint {
 		val angle = Math.toRadians(degrees.toDouble())
-		val radiusX = 315f * SharkFinLook.scaleX(screenWidth)
-		val back = 55f * SharkFinLook.scaleY(screenHeight)
-		val front = 158f * SharkFinLook.scaleY(screenHeight)
 		val sx = signedPower(cos(angle).toFloat())
 		val sy = signedPower(sin(angle).toFloat())
 		return FinPoint(
 			x = center.x + radiusX * sx,
 			y = center.y + (front - back) / 2f + (front + back) / 2f * sy,
 		)
+	}
+
+	fun orbitRadii(
+		titleWidth: Float,
+		titleHeight: Float,
+		finWidth: Float,
+		finHeight: Float,
+		screenWidth: Float,
+		screenHeight: Float,
+	): Triple<Float, Float, Float> {
+		val scaleX = SharkFinLook.scaleX(screenWidth)
+		val scaleY = SharkFinLook.scaleY(screenHeight)
+		val caption = 48f * scaleY
+		val radiusX = maxOf(315f * scaleX, titleWidth / 2f + finWidth / 2f + 36f * scaleX)
+		val back = maxOf(55f * scaleY, titleHeight / 2f + caption + finHeight * 0.15f)
+		val front = maxOf(158f * scaleY, titleHeight / 2f + finHeight * SharkFinLook.FIN_ANCHOR + 28f * scaleY)
+		return Triple(radiusX, back, front)
+	}
+
+	fun rectsOverlap(
+		aLeft: Float,
+		aTop: Float,
+		aRight: Float,
+		aBottom: Float,
+		bLeft: Float,
+		bTop: Float,
+		bRight: Float,
+		bBottom: Float,
+	): Boolean {
+		return aLeft < bRight && aRight > bLeft && aTop < bBottom && aBottom > bTop
 	}
 
 	fun cubic(p0: FinPoint, p1: FinPoint, p2: FinPoint, p3: FinPoint, t: Float): FinPoint {

@@ -77,7 +77,10 @@ internal class SharkFinScene(
 ) {
 	private var width = 0
 	private var height = 0
+	@Volatile
 	private var background: Bitmap? = null
+	private var backgroundTime = -10f
+	private var backgroundBusy = false
 	private var finSource: Bitmap? = null
 	private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 		typeface = regular
@@ -104,6 +107,21 @@ internal class SharkFinScene(
 		finCache.clear()
 	}
 
+	private fun maybeRefreshBackground(time: Float) {
+		if (backgroundBusy || time - backgroundTime < 0.45f || width <= 0) return
+		backgroundBusy = true
+		backgroundTime = time
+		val renderWidth = width
+		val renderHeight = height
+		Thread {
+			val pixels = IntArray(renderWidth * renderHeight)
+			SharkFinBackground.render(renderWidth, renderHeight, time, pixels)
+			val next = Bitmap.createBitmap(pixels, renderWidth, renderHeight, Bitmap.Config.ARGB_8888)
+			background = next
+			backgroundBusy = false
+		}.start()
+	}
+
 	fun measure(text: String, fontSize: Float): Float {
 		textPaint.textSize = fontSize
 		return textPaint.measureText(text)
@@ -112,6 +130,7 @@ internal class SharkFinScene(
 	fun draw(canvas: Canvas, simulation: SharkFinSimulation) {
 		val bg = background ?: return
 		canvas.drawBitmap(bg, 0f, 0f, bitmapPaint)
+		maybeRefreshBackground(simulation.time)
 		drawStars(canvas, simulation.time)
 		drawWaves(canvas, simulation.time)
 		drawTargetRings(canvas, simulation)
@@ -134,12 +153,12 @@ internal class SharkFinScene(
 		paint.style = Paint.Style.FILL
 		var index = 0
 		while (index < SharkFinLook.stars.size) {
-			val alpha = (120f + 70f * sin(phase * 2f + SharkFinLook.stars[index + 3])).toInt().coerceIn(0, 255)
+			val alpha = (70f + 45f * sin(phase * 2f + SharkFinLook.stars[index + 3])).toInt().coerceIn(0, 255)
 			paint.color = (alpha shl 24) or 0x0096C3F0
 			canvas.drawCircle(
 				SharkFinLook.stars[index] * scaleX,
 				SharkFinLook.stars[index + 1] * scaleY,
-				SharkFinLook.stars[index + 2] * ((scaleX + scaleY) / 2f),
+				SharkFinLook.stars[index + 2] * ((scaleX + scaleY) / 2f) * 1.7f,
 				paint,
 			)
 			index += 4
@@ -173,12 +192,10 @@ internal class SharkFinScene(
 				val y = base +
 					amplitude * sin(sx / (260f + 180f * f) + wavePhase + 2f * phase) +
 					amplitude * 0.4f * sin(sx / 143f - wavePhase - 3f * phase)
-					if (n % 2 == 1) {
-						val edge = sin(Math.PI.toFloat() * n / 34f)
-						val alpha = (alphaBase * edge * 1.5f).toInt().coerceIn(0, 255)
-						linePaint.color = (alpha shl 24) or 0x002D91E6
-						canvas.drawLine(previousX, previousY, x, y, linePaint)
-					}
+					val edge = sin(Math.PI.toFloat() * n / 34f)
+					val alpha = (alphaBase * edge * 1.5f).toInt().coerceIn(0, 255)
+					linePaint.color = (alpha shl 24) or 0x002D91E6
+					canvas.drawLine(previousX, previousY, x, y, linePaint)
 					previousX = x
 					previousY = y
 				}
@@ -204,15 +221,30 @@ internal class SharkFinScene(
 
 	private fun drawWake(canvas: Canvas, simulation: SharkFinSimulation) {
 		if (simulation.wake.size < 2) return
-		val points = simulation.wake.toList().takeLast(18)
-		linePaint.strokeWidth = 2.2f * SharkFinLook.scaleY(height.toFloat())
+		val points = simulation.wake.toList()
+		linePaint.strokeWidth = 3f * SharkFinLook.scaleY(height.toFloat())
+		linePaint.strokeCap = Paint.Cap.ROUND
 		for (index in 1 until points.size) {
-			val fade = index / points.size.toFloat()
-			val alpha = (70f * fade * fade).toInt()
+			val age = (points.size - index) / 60f
+			if (age > 2.4f) continue
+			val fade = Math.pow((1f - age / 2.4f).toDouble(), 1.7).toFloat()
+			val alpha = (125f * fade).toInt().coerceIn(0, 255)
+			val previous = points[index - 1]
+			val current = points[index]
+			val dx = current.x - previous.x
+			val dy = current.y - previous.y
+			val norm = kotlin.math.hypot(dx, dy).coerceAtLeast(0.001f)
+			val spread = (22f + age * 32f) * simulation.finWidth / 210f
+			val ox = -dy / norm * 0.65f * spread
+			val oy = dx / norm * 0.32f * spread
 			linePaint.color = (alpha shl 24) or 0x0041AFFA
-			val spread = (10f + (points.size - index) * 1.4f) * SharkFinLook.scaleX(width.toFloat())
-			canvas.drawLine(points[index - 1].x - spread, points[index - 1].y + 6f, points[index].x - spread, points[index].y + 6f, linePaint)
-			canvas.drawLine(points[index - 1].x + spread, points[index - 1].y + 6f, points[index].x + spread, points[index].y + 6f, linePaint)
+			canvas.drawLine(previous.x - ox, previous.y - oy, current.x - ox, current.y - oy, linePaint)
+			canvas.drawLine(previous.x + ox, previous.y + oy, current.x + ox, current.y + oy, linePaint)
+			linePaint.color = ((alpha * 0.45f).toInt() shl 24) or 0x001487F5
+			linePaint.strokeWidth = 7f * SharkFinLook.scaleY(height.toFloat())
+			canvas.drawLine(previous.x - ox, previous.y - oy, current.x - ox, current.y - oy, linePaint)
+			canvas.drawLine(previous.x + ox, previous.y + oy, current.x + ox, current.y + oy, linePaint)
+			linePaint.strokeWidth = 3f * SharkFinLook.scaleY(height.toFloat())
 		}
 		for (k in 0 until 3) {
 			val u = (simulation.time / 2f + k / 3f) % 1f
@@ -232,6 +264,7 @@ internal class SharkFinScene(
 		val cx = slot.x + slot.width / 2f
 		val cy = slot.y + slot.height / 2f
 		val opacity = slot.opacity * slot.alpha
+		val highlightScale = 1f + slot.highlight * (SharkFinLook.highlightSize(slot.fontSize, height.toFloat()) / slot.fontSize.coerceAtLeast(1f) - 1f)
 		bitmapPaint.alpha = (opacity * 0.45f * 255f).toInt().coerceIn(0, 255)
 		canvas.drawBitmap(sprite.reflection, cx - sprite.reflection.width / 2f, cy + slot.fontSize * 0.55f, bitmapPaint)
 		bitmapPaint.alpha = (opacity * 0.65f * 255f).toInt().coerceIn(0, 255)
@@ -242,17 +275,23 @@ internal class SharkFinScene(
 		}
 		if (slot.highlight > 0.01f) {
 			val pulse = 0.5f + 0.5f * sin(SharkFinLook.TAU * (time / 1.6f))
-			bitmapPaint.alpha = (slot.highlight * (0.75f + 0.25f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
+			canvas.save()
+			canvas.scale(highlightScale, highlightScale, cx, cy)
+			bitmapPaint.alpha = (slot.highlight * (0.85f + 0.15f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
 			canvas.drawBitmap(sprite.glow, cx - sprite.glow.width / 2f, cy - sprite.glow.height / 2f, bitmapPaint)
-			bitmapPaint.alpha = (slot.highlight * (0.86f + 0.14f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
+			canvas.drawBitmap(sprite.glow, cx - sprite.glow.width / 2f, cy - sprite.glow.height / 2f, bitmapPaint)
+			bitmapPaint.alpha = (slot.highlight * (0.90f + 0.10f * pulse) * slot.alpha * 255f).toInt().coerceIn(0, 255)
 			canvas.drawBitmap(sprite.bright, cx - sprite.bright.width / 2f, cy - sprite.bright.height / 2f, bitmapPaint)
-			bitmapPaint.alpha = (slot.highlight * 0.95f * slot.alpha * 255f).toInt().coerceIn(0, 255)
-			canvas.drawBitmap(
-				sprite.caption,
-				cx - sprite.caption.width / 2f,
-				cy - slot.fontSize * 0.5f - 39f * SharkFinLook.scaleY(height.toFloat()) - sprite.caption.height / 2f,
-				bitmapPaint,
-			)
+			canvas.restore()
+			if (slot.highlight > 0.55f) {
+				bitmapPaint.alpha = (slot.highlight * 0.95f * slot.alpha * 255f).toInt().coerceIn(0, 255)
+				canvas.drawBitmap(
+					sprite.caption,
+					cx - sprite.caption.width / 2f,
+					cy - slot.fontSize * highlightScale * 0.5f - 39f * SharkFinLook.scaleY(height.toFloat()) - sprite.caption.height / 2f,
+					bitmapPaint,
+				)
+			}
 		}
 		bitmapPaint.alpha = 255
 		val rippleWidth = maxOf(80f * SharkFinLook.scaleX(width.toFloat()), slot.width * 0.72f)
@@ -312,7 +351,7 @@ internal class SharkFinScene(
 		val pad = (28f * SharkFinLook.scaleY(height.toFloat())).toInt().coerceAtLeast(16)
 		val normal = renderText(slot.text, slot.fontSize, SharkFinLook.TITLE_COLOR, pad, Typeface.NORMAL)
 		val bright = renderText(slot.text, slot.fontSize, SharkFinLook.TITLE_BRIGHT, pad, Typeface.BOLD)
-		val glow = blur(normal, 13f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.GLOW_COLOR)
+		val glow = blur(normal, 16f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.GLOW_COLOR)
 		val shadow = blur(normal, 7f * SharkFinLook.scaleY(height.toFloat()), SharkFinLook.SHADOW_COLOR)
 		val flipped = Bitmap.createBitmap(
 			normal,
