@@ -1,8 +1,24 @@
+import java.time.Instant
+import java.time.OffsetDateTime
+
 plugins {
 	alias(libs.plugins.aboutlibraries)
 	alias(libs.plugins.android.application)
 	alias(libs.plugins.kotlin.compose)
 	alias(libs.plugins.kotlin.serialization)
+}
+
+fun reproducibleBuildTimeUtc(): String {
+	val sourceDateEpoch = providers.environmentVariable("SOURCE_DATE_EPOCH").orNull?.toLongOrNull()
+	val instant = if (sourceDateEpoch != null) {
+		Instant.ofEpochSecond(sourceDateEpoch)
+	} else {
+		val commitTime = providers.exec {
+			commandLine("git", "log", "-1", "--format=%cI")
+		}.standardOutput.asText.get().trim()
+		OffsetDateTime.parse(commitTime).toInstant()
+	}
+	return instant.toString()
 }
 
 android {
@@ -19,7 +35,8 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10021
+		versionCode = 10022
+		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
 	buildFeatures {

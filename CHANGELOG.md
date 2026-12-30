@@ -7,6 +7,9 @@
 - Resume sync fetches only titles changed since the last sync, and removal checks run at most once a day.
 - The first title-cache sync requests fewer fields and larger pages, and search can show partial local matches while that sync is still running.
 - Show-Shuffle playback stays out of Continue Watching. The shuffle session stays open for the whole queue, unfinished progress stays on the device, and a finished episode is marked played.
+- Stopping an unfinished Show-Shuffle episode keeps the episode's previous watched state, play count, and last played date. Only a finished episode is marked played.
+- The Fire TV launcher uses a full-bleed 16:9 Betterfin banner.
+- About and What's New show the version, build number, and build time in the device time zone.
 
 ## v0.1.0-beta.15
 - Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.

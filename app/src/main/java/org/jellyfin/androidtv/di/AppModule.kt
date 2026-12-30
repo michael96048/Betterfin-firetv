@@ -176,6 +176,7 @@ val appModule = module {
 	single { org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.errors.AutoErrorReporter(get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.watch.ShuffleWatchStateRepository(get(), get(), get()) }
 	single {
 		org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository(
 			org.jellyfin.androidtv.betterfin.recommendations.SharedPreferencesRecommendationCacheStore(androidContext()),

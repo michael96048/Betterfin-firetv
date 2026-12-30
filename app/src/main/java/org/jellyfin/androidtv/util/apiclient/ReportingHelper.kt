@@ -27,7 +27,7 @@ class ReportingHelper(
 	private val api: ApiClient,
 	private val showShuffleHistoryStore: ShowShuffleHistoryStore,
 	private val showShuffleWatchStore: org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore,
-	private val watchStateRepository: org.jellyfin.androidtv.betterfin.watch.WatchStateRepository,
+	private val shuffleWatchStateRepository: org.jellyfin.androidtv.betterfin.watch.ShuffleWatchStateRepository,
 ) {
 	fun reportStart(
 		lifecycleOwner: LifecycleOwner,
@@ -56,6 +56,11 @@ class ReportingHelper(
 		if (ShowShuffleSession.isActive()) {
 			showShuffleHistoryStore.markShuffled(item.id.toString())
 			showShuffleWatchStore.recordStarted(item.id.toString(), item.seriesId?.toString())
+			showShuffleWatchStore.clearShuffleStopped(item.id.toString())
+			showShuffleWatchStore.saveWatchSnapshot(item.id.toString(), item.userData)
+			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
+				shuffleWatchStateRepository.rememberShuffleUserData(item)
+			}
 			return
 		}
 
@@ -120,7 +125,7 @@ class ReportingHelper(
 			if (finished) showShuffleWatchStore.clearLocalResume(item.id.toString())
 			else showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
 			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
-				watchStateRepository.clearShuffleStop(item.id, finished)
+				shuffleWatchStateRepository.clearShuffleStop(item, finished)
 			}
 			return
 		}

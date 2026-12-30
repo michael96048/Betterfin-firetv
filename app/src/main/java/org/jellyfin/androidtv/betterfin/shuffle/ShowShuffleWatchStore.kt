@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.core.content.edit
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.UserItemDataDto
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 object ShowShuffleWatchFilter {
 	fun shouldHide(
@@ -26,8 +29,54 @@ object ShowShuffleWatchFilter {
 	}
 }
 
+data class ShuffleWatchSnapshot(
+	val played: Boolean,
+	val playCount: Int,
+	val lastPlayedDate: LocalDateTime?,
+)
+
+object ShowShuffleStopState {
+	fun afterStop(before: ShuffleWatchSnapshot, finished: Boolean): ShuffleWatchSnapshot =
+		if (finished) before.copy(played = true) else before
+}
+
 class ShowShuffleWatchStore(context: Context) {
 	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+	private val stoppedEpisodes = mutableSetOf<String>()
+
+	fun saveWatchSnapshot(episodeId: String, userData: UserItemDataDto?) {
+		if (episodeId.isBlank() || userData == null) return
+		prefs.edit {
+			putBoolean(playedKey(episodeId), userData.played)
+			putInt(playCountKey(episodeId), userData.playCount)
+			val playedAt = userData.lastPlayedDate
+			if (playedAt != null) putString(lastPlayedKey(episodeId), playedAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+			else remove(lastPlayedKey(episodeId))
+		}
+	}
+
+	fun markShuffleStopped(episodeId: String) {
+		if (episodeId.isBlank()) return
+		stoppedEpisodes += episodeId.lowercase()
+	}
+
+	fun clearShuffleStopped(episodeId: String) {
+		stoppedEpisodes -= episodeId.lowercase()
+	}
+
+	fun shuffleStopped(episodeId: String): Boolean = episodeId.lowercase() in stoppedEpisodes
+
+	fun watchSnapshot(episodeId: String): ShuffleWatchSnapshot? {
+		if (episodeId.isBlank() || !prefs.contains(playedKey(episodeId))) return null
+		val lastPlayed = prefs.getString(lastPlayedKey(episodeId), null)?.let { raw ->
+			runCatching { LocalDateTime.parse(raw, DateTimeFormatter.ISO_LOCAL_DATE_TIME) }.getOrNull()
+		}
+		return ShuffleWatchSnapshot(
+			played = prefs.getBoolean(playedKey(episodeId), false),
+			playCount = prefs.getInt(playCountKey(episodeId), 0),
+			lastPlayedDate = lastPlayed,
+		)
+	}
 
 	fun recordStarted(episodeId: String, seriesId: String?) {
 		if (episodeId.isBlank()) return
@@ -93,6 +142,12 @@ class ShowShuffleWatchStore(context: Context) {
 		prefs.getStringSet(KEY_SERIES, emptySet()).orEmpty().map { it.lowercase() }.toSet()
 
 	private fun resumeKey(episodeId: String) = "resume_${episodeId.lowercase()}"
+
+	private fun playedKey(episodeId: String) = "played_${episodeId.lowercase()}"
+
+	private fun playCountKey(episodeId: String) = "play_count_${episodeId.lowercase()}"
+
+	private fun lastPlayedKey(episodeId: String) = "last_played_${episodeId.lowercase()}"
 
 	companion object {
 		const val PREFS_NAME = "betterfin_show_shuffle_watch"

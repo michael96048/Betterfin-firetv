@@ -119,6 +119,7 @@ object Routes {
 	const val TELEMETRY = "/telemetry"
 	const val DEVELOPER = "/developer"
 	const val ABOUT = "/about"
+	const val WHATS_NEW = "/about/whats-new"
 	const val FEEDBACK = "/feedback"
 	const val CUSTOMIZE_HOME_ROWS = "/home/customize-rows"
 	const val BETTERFIN = "/betterfin"
@@ -320,6 +321,9 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.ABOUT to { context ->
 		SettingsAboutScreen(context.parameters["fromLogin"] == "true")
+	},
+	Routes.WHATS_NEW to {
+		org.jellyfin.androidtv.ui.settings.screen.about.SettingsWhatsNewScreen()
 	},
 	Routes.LICENSES to {
 		SettingsLicensesScreen()

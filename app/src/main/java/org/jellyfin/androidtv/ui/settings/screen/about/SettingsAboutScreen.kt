@@ -9,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.AppBuildInfo
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -40,7 +40,7 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 
 		item {
 			val heading = "Betterfin app version"
-			val caption = "Betterfin v${BuildConfig.VERSION_NAME}"
+			val caption = AppBuildInfo.versionLabel()
 			ListButton(
 				leadingContent = {
 					Image(
@@ -53,6 +53,15 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 				captionContent = { Text(caption) },
 				onClick = copyAction(ClipData.newPlainText(heading, caption)),
 				modifier = Modifier.focusKey("version")
+			)
+		}
+
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_whats_new_title)) },
+				captionContent = { Text(AppBuildInfo.versionLabel()) },
+				onClick = { router.push(Routes.WHATS_NEW) },
+				modifier = Modifier.focusKey(Routes.WHATS_NEW)
 			)
 		}
 
