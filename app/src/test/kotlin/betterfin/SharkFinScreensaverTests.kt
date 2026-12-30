@@ -104,9 +104,42 @@ class SharkFinScreensaverTests : FunSpec({
 				finHeight = finHeight,
 				screenWidth = 1920f,
 				screenHeight = 1080f,
+				tiltDegrees = simulation.finTilt,
 			) shouldBe true
 		}
 		simulation.visitedRegions shouldBe (0 until 12).toSet()
+	}
+
+	test("rotated fin bounds stay inside the safe area across long runs and while eating") {
+		val screens = listOf(1920f to 1080f, 1280f to 720f, 960f to 540f)
+		repeat(12) { seed ->
+			screens.forEach { (screenWidth, screenHeight) ->
+				val finWidth = screenWidth * 0.16f
+				val finHeight = finWidth * 86f / 280f
+				val simulation = SharkFinSimulation(Random(seed + 20))
+				simulation.resize(screenWidth, screenHeight, finWidth, finHeight) { text -> text.length * 12f to 32f }
+				simulation.setTitles(SharkFinTitles.fallback)
+				repeat(1200) {
+					simulation.step(0.05f)
+					SharkFinMotion.finFullyVisible(
+						center = FinPoint(simulation.finX, simulation.finY),
+						finWidth = finWidth,
+						finHeight = finHeight,
+						screenWidth = screenWidth,
+						screenHeight = screenHeight,
+						tiltDegrees = simulation.finTilt,
+					) shouldBe true
+				}
+			}
+		}
+	}
+
+	test("left and right travel at the same slope give mirrored equal tilt") {
+		val right = SharkFinMotion.tiltDegrees(12f, 5f)
+		val left = SharkFinMotion.tiltDegrees(-12f, 5f)
+		right shouldBe (-left plusOrMinus 0.01f)
+		(kotlin.math.abs(right) > 0f) shouldBe true
+		SharkFinMotion.tiltDegrees(12f, -5f) shouldBe (-SharkFinMotion.tiltDegrees(-12f, -5f) plusOrMinus 0.01f)
 	}
 
 	test("title pool does not redraw a title that is already visible") {

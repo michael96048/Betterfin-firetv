@@ -1,6 +1,5 @@
 package org.jellyfin.androidtv.betterfin.screensaver
 
-import kotlin.math.atan2
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -127,7 +126,15 @@ class SharkFinSimulation(
 		repeat(SharkFinTitles.DISPLAY_COUNT) {
 			placeNextTitle(preferred = null)
 		}
-		val start = SharkFinMotion.clampFinCenter(width * 0.5f, height * 0.5f, finWidth, finHeight, width, height)
+		val start = SharkFinMotion.clampFinCenter(
+			width * 0.5f,
+			height * 0.5f,
+			finWidth,
+			finHeight,
+			width,
+			height,
+			finTilt,
+		)
 		finX = start.x
 		finY = start.y
 		beginHunt()
@@ -154,6 +161,7 @@ class SharkFinSimulation(
 			finHeight,
 			width,
 			height,
+			finTilt,
 		)
 		val start = FinPoint(finX, finY)
 		val mid = FinPoint((start.x + end.x) / 2f, (start.y + end.y) / 2f - height * 0.06f)
@@ -195,6 +203,7 @@ class SharkFinSimulation(
 				finHeight,
 				width,
 				height,
+				finTilt,
 			)
 			finX = center.x
 			finY = center.y
@@ -316,16 +325,23 @@ class SharkFinSimulation(
 	}
 
 	private fun moveFin(point: FinPoint, ahead: FinPoint) {
-		val clamped = SharkFinMotion.clampFinCenter(point.x, point.y, finWidth, finHeight, width, height)
-		finX = clamped.x
-		finY = clamped.y
 		val dx = ahead.x - point.x
 		val dy = ahead.y - point.y
 		if (dx * dx + dy * dy > 0.4f) {
 			facingRight = dx >= 0f
-			finTilt = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat().coerceIn(-16f, 16f)
-			if (!facingRight) finTilt = -finTilt
+			finTilt = SharkFinMotion.tiltDegrees(dx, dy)
 		}
+		val clamped = SharkFinMotion.clampFinCenter(
+			point.x,
+			point.y,
+			finWidth,
+			finHeight,
+			width,
+			height,
+			finTilt,
+		)
+		finX = clamped.x
+		finY = clamped.y
 		wake.addLast(clamped)
 		if (wake.size > 16) wake.removeFirst()
 	}

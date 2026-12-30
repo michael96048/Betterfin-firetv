@@ -1,6 +1,10 @@
 package org.jellyfin.androidtv.betterfin.screensaver
 
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import kotlin.random.Random
 
 data class FinPoint(val x: Float, val y: Float)
@@ -98,6 +102,21 @@ object SharkFinMotion {
 			slot.y + slot.height <= screenHeight - top
 	}
 
+	fun tiltDegrees(dx: Float, dy: Float): Float {
+		if (dx == 0f && dy == 0f) return 0f
+		val slope = Math.toDegrees(atan2(dy.toDouble(), abs(dx).toDouble())).toFloat().coerceIn(-16f, 16f)
+		return if (dx < 0f) -slope else slope
+	}
+
+	fun rotatedHalfExtents(finWidth: Float, finHeight: Float, tiltDegrees: Float): Pair<Float, Float> {
+		val radians = Math.toRadians(tiltDegrees.toDouble())
+		val cosine = abs(cos(radians)).toFloat()
+		val sine = abs(sin(radians)).toFloat()
+		val halfWidth = (finWidth * cosine + finHeight * sine) / 2f
+		val halfHeight = (finWidth * sine + finHeight * cosine) / 2f
+		return halfWidth to halfHeight
+	}
+
 	fun clampFinCenter(
 		x: Float,
 		y: Float,
@@ -105,23 +124,28 @@ object SharkFinMotion {
 		finHeight: Float,
 		screenWidth: Float,
 		screenHeight: Float,
+		tiltDegrees: Float = 0f,
 	): FinPoint {
-		val left = safeInset(screenWidth) + finWidth / 2f
-		val top = safeInset(screenHeight) + finHeight / 2f
-		val right = screenWidth - safeInset(screenWidth) - finWidth / 2f
-		val bottom = screenHeight - safeInset(screenHeight) - finHeight / 2f
+		val (halfWidth, halfHeight) = rotatedHalfExtents(finWidth, finHeight, tiltDegrees)
+		val left = safeInset(screenWidth) + halfWidth
+		val top = safeInset(screenHeight) + halfHeight
+		val right = screenWidth - safeInset(screenWidth) - halfWidth
+		val bottom = screenHeight - safeInset(screenHeight) - halfHeight
 		return FinPoint(
 			x = x.coerceIn(left.coerceAtMost(right), right.coerceAtLeast(left)),
 			y = y.coerceIn(top.coerceAtMost(bottom), bottom.coerceAtLeast(top)),
 		)
 	}
 
-	fun finBounds(center: FinPoint, finWidth: Float, finHeight: Float): FinBounds = FinBounds(
-		left = center.x - finWidth / 2f,
-		top = center.y - finHeight / 2f,
-		right = center.x + finWidth / 2f,
-		bottom = center.y + finHeight / 2f,
-	)
+	fun finBounds(center: FinPoint, finWidth: Float, finHeight: Float, tiltDegrees: Float = 0f): FinBounds {
+		val (halfWidth, halfHeight) = rotatedHalfExtents(finWidth, finHeight, tiltDegrees)
+		return FinBounds(
+			left = center.x - halfWidth,
+			top = center.y - halfHeight,
+			right = center.x + halfWidth,
+			bottom = center.y + halfHeight,
+		)
+	}
 
 	fun finFullyVisible(
 		center: FinPoint,
@@ -129,8 +153,9 @@ object SharkFinMotion {
 		finHeight: Float,
 		screenWidth: Float,
 		screenHeight: Float,
+		tiltDegrees: Float = 0f,
 	): Boolean {
-		val bounds = finBounds(center, finWidth, finHeight)
+		val bounds = finBounds(center, finWidth, finHeight, tiltDegrees)
 		val left = safeInset(screenWidth)
 		val top = safeInset(screenHeight)
 		return bounds.left >= left - 0.5f &&
