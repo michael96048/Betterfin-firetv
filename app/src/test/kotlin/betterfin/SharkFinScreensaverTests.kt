@@ -3,15 +3,16 @@ package org.jellyfin.androidtv.betterfin
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
-import org.jellyfin.androidtv.betterfin.screensaver.FinPoint
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinLook
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinMotion
-import org.jellyfin.androidtv.betterfin.screensaver.SharkFinPath
+import org.jellyfin.androidtv.betterfin.screensaver.SharkFinRoutes
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinSimulation
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinTitlePool
 import org.jellyfin.androidtv.betterfin.screensaver.SharkFinTitles
 import org.jellyfin.androidtv.betterfin.screensaver.TitleSlot
-import org.jellyfin.androidtv.betterfin.screensaver.finClearOfHighlight
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.random.Random
 
 class SharkFinScreensaverTests : FunSpec({
@@ -74,197 +75,112 @@ class SharkFinScreensaverTests : FunSpec({
 		}
 	}
 
-	test("visible screensaver titles stay unique and the fin never eats a title") {
-		val simulation = SharkFinSimulation(Random(11))
+	test("sample routes play back with tangent heading, visit highlights, and a width floor") {
+		val routes = SharkFinRoutes.parse(sampleRoutes())
+		val simulation = SharkFinSimulation(Random(11), routes)
 		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
 		simulation.setTitles(SharkFinTitles.fallback)
-		repeat(1200) {
-			simulation.step(0.05f)
-			val names = simulation.titles.map { it.source }
-			names.distinct().size shouldBe names.size
+		simulation.setRoutes(routes)
+
+		val layout = routes.layouts.first()
+		var previousX = simulation.finX
+		var previousY = simulation.finY
+		var litVisits = 0
+		var wasLit = false
+		repeat(240) { step ->
+			simulation.step(1f / 30f)
+			val pose = SharkFinRoutes.poseAt(layout, step / 30f + 1f / 30f, 1f, 1f)
+			(abs(simulation.finX - pose.x) < 1.5f) shouldBe true
+			(abs(simulation.finY - pose.y) < 1.5f) shouldBe true
+			val travelHeading = atan2(simulation.finY - previousY, simulation.finX - previousX)
+			if (kotlin.math.hypot(simulation.finX - previousX, simulation.finY - previousY) > 0.8f) {
+				(abs(SharkFinRoutes.wrapForTest(travelHeading - simulation.headingAngle)) < 0.35f) shouldBe true
+			}
+			(simulation.facing * simulation.velocityX <= 0.5f) shouldBe true
+			(simulation.widthScale >= SharkFinRoutes.WIDTH_FLOOR) shouldBe true
+			(simulation.finWidth > 100f) shouldBe true
+			val lit = simulation.titles.filter { it.highlight > 0.05f }
+			(lit.size <= 1) shouldBe true
+			val visit = SharkFinRoutes.visitAt(layout, simulation.time)
+			if (visit == null) {
+				lit.size shouldBe 0
+				wasLit = false
+			} else {
+				simulation.targetId shouldBe visit.slot
+				if (lit.isNotEmpty()) {
+					lit.single().id shouldBe visit.slot
+					if (!wasLit) litVisits += 1
+					wasLit = true
+				}
+			}
 			simulation.titles.forEach { slot ->
+				val spec = layout.slots.first { it.id == slot.id }
+				(slot.width <= spec.maxWidth + 1f) shouldBe true
+				(slot.text.lines().size <= 2) shouldBe true
 				slot.text.contains("…") shouldBe false
-				(slot.text.isNotBlank()) shouldBe true
 			}
-			(simulation.titles.size >= 10) shouldBe true
+			previousX = simulation.finX
+			previousY = simulation.finY
 		}
-		(simulation.visitedTargets.distinct().size > 2) shouldBe true
-	}
-
-	test("fin stays in the water safe area and covers the water regions") {
-		val screens = listOf(1920f to 1080f, 1280f to 720f, 960f to 540f)
-		repeat(8) { seed ->
-			screens.forEach { (screenWidth, screenHeight) ->
-				val simulation = SharkFinSimulation(Random(seed + 4))
-				simulation.resize(screenWidth, screenHeight) { text, size -> text.length * size * 0.5f }
-				simulation.setTitles(SharkFinTitles.fallback)
-				repeat(4800) {
-					simulation.step(0.05f)
-					SharkFinMotion.finInsideWater(
-						center = FinPoint(simulation.finX, simulation.finY),
-						finWidth = simulation.finWidth,
-						finHeight = simulation.finHeight,
-						screenWidth = screenWidth,
-						screenHeight = screenHeight,
-					) shouldBe true
-					(simulation.finY > SharkFinLook.horizonY(screenHeight)) shouldBe true
-				}
-				if (screenWidth == 1920f) {
-					simulation.visitedRegions shouldBe (0 until 12).toSet()
-				}
-			}
-		}
-	}
-
-	test("highlighted title and label stay clear of the fin") {
-		val simulation = SharkFinSimulation(Random(9))
-		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
-		simulation.setTitles(
-			listOf(
-				"The Twilight Zone",
-				"Planet Earth",
-				"Singin in the Rain",
-				"The Office",
-				"Friends",
-				"Casablanca",
-				"Jurassic Park",
-				"Seinfeld",
-				"Toy Story",
-				"Back to the Future",
-				"The Wizard of Oz",
-				"Spirited Away",
-			),
-		)
-		var checked = 0
-		repeat(900) {
-			simulation.step(1f / 30f)
-			val highlighted = simulation.titles.any { it.id == simulation.targetId && it.highlight > 0.05f }
-			if (highlighted || simulation.labelVisible) {
-				finClearOfHighlight(simulation) shouldBe true
-				checked += 1
-			}
-		}
-		(checked > 10) shouldBe true
-	}
-
-	test("fin swims forward, turns within its limit, and never crosses a visible title") {
-		val layouts = listOf(
-			SharkFinTitles.fallback,
-			listOf(
-				"The Twilight Zone",
-				"Planet Earth",
-				"Singin in the Rain",
-				"The Office",
-				"Friends",
-				"Casablanca",
-				"Jurassic Park",
-				"Seinfeld",
-				"Toy Story",
-				"Back to the Future",
-				"The Wizard of Oz",
-				"Spirited Away",
-			),
-			listOf(
-				"A Very Long Wrapped Library Title",
-				"Harbor Lights Over Quiet Water",
-				"Open Water",
-				"North Pier",
-				"Glass Harbor",
-				"Late Ferry",
-				"Blue Current",
-				"Salt Road",
-				"Night Channel",
-				"Low Tide",
-				"Far Beacon",
-				"Still Bay",
-			),
-		)
-		layouts.forEachIndexed { layoutIndex, titles ->
-			repeat(8) { seed ->
-				val simulation = SharkFinSimulation(Random(seed + 30 + layoutIndex * 17))
-				simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
-				simulation.setTitles(titles)
-				var previous = FinPoint(simulation.finX, simulation.finY)
-				var previousHeading = simulation.headingAngle
-				var previousMirrored = simulation.mirroredFin()
-				repeat(5400) {
-					simulation.step(1f / 30f)
-					val here = FinPoint(simulation.finX, simulation.finY)
-					val moved = SharkFinPath.distance(previous, here)
-					(moved < 12f) shouldBe true
-					val headingX = kotlin.math.cos(simulation.headingAngle)
-					val headingY = kotlin.math.sin(simulation.headingAngle)
-					val along = simulation.velocityX * headingX + simulation.velocityY * headingY
-					(along > 100f) shouldBe true
-					if (moved > 0.8f) {
-						val travelAlong = (here.x - previous.x) * headingX + (here.y - previous.y) * headingY
-						(travelAlong > moved * 0.72f) shouldBe true
-					}
-					(simulation.facing * simulation.velocityX <= 0.5f) shouldBe true
-					if (kotlin.math.abs(simulation.velocityX) > 20f) {
-						(simulation.facing * simulation.velocityX < 0f) shouldBe true
-						simulation.mirroredFin() shouldBe (simulation.velocityX > 0f)
-					}
-					if (simulation.mirroredFin() != previousMirrored) {
-						(kotlin.math.abs(simulation.facing) < 0.2f) shouldBe true
-					}
-					(simulation.turnRate <= 2.2f) shouldBe true
-					(SharkFinPath.angleDelta(previousHeading, simulation.headingAngle) <= 2.2f / 30f + 0.001f) shouldBe true
-					val fin = SharkFinMotion.finBounds(here, simulation.finWidth, simulation.finHeight)
-					simulation.titles.filter { it.alpha >= 0.35f }.forEach { title ->
-						SharkFinMotion.rectsOverlap(
-							fin.left,
-							fin.top,
-							fin.right,
-							fin.bottom,
-							title.x,
-							title.y,
-							title.x + title.width,
-							title.y + title.height,
-						) shouldBe false
-					}
-					previous = here
-					previousHeading = simulation.headingAngle
-					previousMirrored = simulation.mirroredFin()
-				}
-			}
-		}
-	}
-
-	test("highlight draws one title size and the wake stays out of the highlighted text") {
+		(litVisits >= 2) shouldBe true
 		SharkFinLook.titleCopies() shouldBe 1
-		val low = SharkFinLook.titleScale(0.2f, 32f, 1080f)
-		val high = SharkFinLook.titleScale(1f, 32f, 1080f)
-		(high > low) shouldBe true
-		val simulation = SharkFinSimulation(Random(4))
+	}
+
+	test("a title is replaced only after its visit ends") {
+		val routes = SharkFinRoutes.parse(sampleRoutes())
+		val simulation = SharkFinSimulation(Random(3), routes)
 		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
 		simulation.setTitles(SharkFinTitles.fallback)
-		repeat(900) {
+		simulation.setRoutes(routes)
+		val slot = 1
+		var during: String? = null
+		repeat(90) {
 			simulation.step(1f / 30f)
-			val target = simulation.titles.firstOrNull { it.id == simulation.targetId && it.highlight > 0.2f } ?: return@repeat
-			simulation.wake.forEach { point ->
-				val inside = point.x in target.x..(target.x + target.width) &&
-					point.y in target.y..(target.y + target.height)
-				inside shouldBe false
+			val title = simulation.titles.first { it.id == slot }.source
+			if (simulation.targetId == slot && simulation.highlight > 0.5f) {
+				if (during == null) during = title
+				title shouldBe during
 			}
 		}
+		(during != null) shouldBe true
+		repeat(90) { simulation.step(1f / 30f) }
+		val after = simulation.titles.first { it.id == slot }.source
+		(after != during) shouldBe true
 	}
 
-	test("fin keeps a gap from the highlighted title across a full orbit") {
-		val layouts = listOf(
-			FinPoint(960f, 540f),
-			FinPoint(280f, 620f),
-			FinPoint(1640f, 620f),
-		)
-		layouts.forEach { _ ->
-			val simulation = SharkFinSimulation(Random(8))
-			simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
-			simulation.setTitles(listOf("A Very Long Wrapped Library Title", "Toy Story", "Casablanca") + SharkFinTitles.fallback)
-			repeat(1200) {
-				simulation.step(1f / 30f)
-				if (simulation.titles.any { it.id == simulation.targetId && it.highlight > 0.6f }) {
-					finClearOfHighlight(simulation) shouldBe true
-				}
+	test("layouts fade to the next route after a few loops") {
+		val routes = SharkFinRoutes.parse(sampleRoutes())
+		val simulation = SharkFinSimulation(Random(5), routes)
+		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
+		simulation.setRoutes(routes)
+		simulation.layoutIndex shouldBe 0
+		repeat(30 * 8 * SharkFinSimulation.LOOPS_BEFORE_FADE + 10) {
+			simulation.step(1f / 30f)
+		}
+		var sawFade = false
+		repeat(90) {
+			simulation.step(1f / 30f)
+			if (simulation.layoutAlpha < 0.95f) sawFade = true
+		}
+		sawFade shouldBe true
+		repeat(60) { simulation.step(1f / 30f) }
+		simulation.layoutIndex shouldBe 1
+		(simulation.layoutAlpha > 0.9f) shouldBe true
+	}
+
+	test("vertical travel keeps the fin at least 55 percent wide") {
+		(SharkFinRoutes.widthScale(0f) >= 0.55f) shouldBe true
+		(SharkFinRoutes.widthScale(0.2f) >= 0.55f) shouldBe true
+		(SharkFinRoutes.widthScale(1f) >= 0.99f) shouldBe true
+		val routes = SharkFinRoutes.parse(sampleRoutes())
+		val simulation = SharkFinSimulation(Random(2), routes)
+		simulation.resize(1920f, 1080f) { text, size -> text.length * size * 0.52f }
+		simulation.setRoutes(routes)
+		repeat(240) {
+			simulation.step(1f / 30f)
+			(simulation.widthScale >= 0.55f) shouldBe true
+			if (abs(cos(simulation.headingAngle)) < 0.2f) {
+				(simulation.widthScale >= 0.55f) shouldBe true
 			}
 		}
 	}
@@ -280,3 +196,16 @@ class SharkFinScreensaverTests : FunSpec({
 		visible.size shouldBe 4
 	}
 })
+
+private fun sampleRoutes(): String {
+	val stream = checkNotNull(SharkFinScreensaverTests::class.java.classLoader)
+		.getResourceAsStream("betterfin/sample_routes.json")
+	return stream.bufferedReader().use { it.readText() }
+}
+
+private fun SharkFinRoutes.wrapForTest(angle: Float): Float {
+	var wrapped = angle
+	while (wrapped > Math.PI) wrapped -= (Math.PI * 2.0).toFloat()
+	while (wrapped < -Math.PI) wrapped += (Math.PI * 2.0).toFloat()
+	return wrapped
+}

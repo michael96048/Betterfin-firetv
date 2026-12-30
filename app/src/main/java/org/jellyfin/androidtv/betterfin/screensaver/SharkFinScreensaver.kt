@@ -29,7 +29,14 @@ import kotlin.math.sin
 @Composable
 fun SharkFinScreensaver(titles: List<String>) {
 	val context = LocalContext.current
-	val simulation = remember { SharkFinSimulation() }
+	val simulation = remember {
+		val routes = runCatching {
+			context.assets.open(SharkFinRoutes.ASSET_PATH).bufferedReader().use { reader ->
+				SharkFinRoutes.parse(reader.readText())
+			}
+		}.getOrElse { SharkFinRoutes.parse(SharkFinSimulation.SAMPLE_ROUTES) }
+		SharkFinSimulation(routes = routes)
+	}
 	val frame = remember { mutableLongStateOf(0L) }
 	val scene = remember {
 		SharkFinScene(
@@ -321,24 +328,34 @@ internal class SharkFinScene(
 		val source = finSource ?: return
 		val key = simulation.finWidth.toInt().coerceAtLeast(20)
 		val sprite = finCache.getOrPut(key) { buildFinSprite(source, key) }
-		val mirror = simulation.mirroredFin()
-		val squash = if (kotlin.math.abs(simulation.facing) < 0.999f) {
-			Math.pow(maxOf(0.12f, kotlin.math.abs(simulation.facing)).toDouble(), 0.65).toFloat()
-		} else {
-			1f
-		}
+		val squash = simulation.widthScale.coerceAtLeast(SharkFinRoutes.WIDTH_FLOOR)
+		val blend = simulation.mirrorBlend.coerceIn(0f, 1f)
 		val drawWidth = sprite.fin.width * squash
 		val baseY = simulation.finY + 2.2f * sin(SharkFinLook.TAU * simulation.time / 3f) * SharkFinLook.scaleY(height.toFloat())
 		val cy = baseY - sprite.fin.height * (SharkFinLook.FIN_ANCHOR - 0.5f)
+		if (blend < 0.98f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = false, alpha = 1f - blend)
+		if (blend > 0.02f) drawFinSprite(canvas, sprite, simulation.finX, cy, squash, mirrored = true, alpha = blend)
+		drawWaterline(canvas, simulation.finX, baseY, drawWidth)
+	}
+
+	private fun drawFinSprite(
+		canvas: Canvas,
+		sprite: FinSprite,
+		x: Float,
+		cy: Float,
+		squash: Float,
+		mirrored: Boolean,
+		alpha: Float,
+	) {
 		canvas.save()
-		canvas.translate(simulation.finX, cy)
-		canvas.scale(if (mirror) -squash else squash, 1f)
-		bitmapPaint.alpha = 255
+		canvas.translate(x, cy)
+		canvas.scale(if (mirrored) -squash else squash, 1f)
+		bitmapPaint.alpha = (alpha * 255f).toInt().coerceIn(0, 255)
 		canvas.drawBitmap(sprite.reflection, -sprite.reflection.width / 2f, sprite.fin.height * SharkFinLook.FIN_ANCHOR - sprite.fin.height / 2f + 2f, bitmapPaint)
 		canvas.drawBitmap(sprite.halo, -sprite.halo.width / 2f, -sprite.halo.height / 2f, bitmapPaint)
 		canvas.drawBitmap(sprite.fin, -sprite.fin.width / 2f, -sprite.fin.height / 2f, bitmapPaint)
 		canvas.restore()
-		drawWaterline(canvas, simulation.finX, baseY, drawWidth)
+		bitmapPaint.alpha = 255
 	}
 
 	private fun drawWaterline(canvas: Canvas, x: Float, baseY: Float, finWidth: Float) {
