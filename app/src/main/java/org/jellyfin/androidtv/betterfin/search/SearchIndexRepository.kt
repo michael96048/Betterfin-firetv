@@ -28,6 +28,20 @@ class SearchIndexRepository(
 
 	fun currentEntries(): List<SearchIndexEntry> = snapshot.get()?.entries.orEmpty()
 
+	suspend fun screensaverTitles(serverId: String, userId: String): List<String> = withContext(Dispatchers.IO) {
+		val current = snapshot.get()
+		val entries = if (current != null && current.serverId == serverId && current.userId == userId) {
+			current.entries
+		} else {
+			store.readEntries(serverId, userId)
+		}
+		entries
+			.filter { it.type == "Movie" || it.type == "Series" }
+			.map { it.name.trim() }
+			.filter { it.isNotEmpty() }
+			.distinct()
+	}
+
 	fun localSearch(query: String): List<BaseItemDto> =
 		SearchIndexMerge.localMatches(currentEntries(), query).mapNotNull { it.toBaseItem() }
 

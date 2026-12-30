@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.0-beta.17
+- The idle screensaver and the system screensaver show the Betterfin fin hunting movie and series titles.
+- About and What's New show the beta.17 version, build number, and build time.
+
 ## v0.1.0-beta.16
 - Search waits for two characters and a 300 ms pause, cancels the previous request, and ignores stale results.
 - An on-device Movies and Series title cache shows local matches immediately, then merges server results.
