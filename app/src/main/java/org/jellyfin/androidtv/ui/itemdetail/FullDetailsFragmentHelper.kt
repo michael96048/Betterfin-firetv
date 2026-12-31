@@ -76,6 +76,18 @@ fun FullDetailsFragment.deleteItem(
 fun FullDetailsFragment.showDetailsMenu(
 	view: View,
 	baseItemDto: BaseItemDto,
+) {
+	lifecycleScope.launch {
+		val repo by inject<org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository>()
+		val saved = runCatching { repo.contains(baseItemDto.id) }.getOrDefault(false)
+		showDetailsMenu(view, baseItemDto, saved)
+	}
+}
+
+private fun FullDetailsFragment.showDetailsMenu(
+	view: View,
+	baseItemDto: BaseItemDto,
+	savedToWatchLater: Boolean,
 ) = popupMenu(requireContext(), view) {
 	// for each button check if it exists (not-null) and is invisible (overflow prevention)
 	if (queueButton?.isVisible == false) {
@@ -113,7 +125,7 @@ fun FullDetailsFragment.showDetailsMenu(
 		item(getString(R.string.lbl_goto_series)) { gotoSeries() }
 	}
 
-	item(getString(R.string.lbl_save_to_watch_later)) {
+	item(getString(if (savedToWatchLater) R.string.lbl_remove_from_watch_later else R.string.lbl_save_to_watch_later)) {
 		org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(requireContext(), baseItemDto)
 	}
 	item(getString(R.string.lbl_add_to_playlist)) {

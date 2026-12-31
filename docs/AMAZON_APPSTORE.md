@@ -1,6 +1,6 @@
 # Amazon Appstore setup
 
-Betterfin 0.9.12 uses Amazon In-App Purchasing for the one-time lifetime unlock.
+Betterfin 0.9.13 uses Amazon In-App Purchasing for the one-time lifetime unlock.
 
 ## Console
 

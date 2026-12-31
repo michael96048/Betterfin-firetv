@@ -16,7 +16,7 @@ class MediaCodecQuery(
 	private val softwareCodecsEnabled: Boolean,
 ) {
 	private val MediaCodecInfo.isSoftwareCodec: Boolean
-		get() = AndroidVersion.isAtLeastQ && isSoftwareOnly
+		get() = (AndroidVersion.isAtLeastQ && isSoftwareOnly) || isVirtualDecoder(name)
 
 	private fun decoderInfos(hardwareOnly: Boolean = false): Sequence<MediaCodecInfo> =
 		mediaCodecList.codecInfos.asSequence()
@@ -103,6 +103,15 @@ class MediaCodecQuery(
 		if (!info.supportedTypes.contains(mime)) return false
 		val capabilities = getCapabilitiesOrNull(info, mime) ?: return false
 		return capabilities.maxSupportedInstances > 1
+	}
+
+	companion object {
+		fun isVirtualDecoder(name: String): Boolean {
+			val normalized = name.lowercase()
+			return normalized.startsWith("c2.goldfish.") ||
+				normalized.startsWith("omx.google.") ||
+				normalized.startsWith("c2.android.")
+		}
 	}
 
 	private fun getCapabilitiesOrNull(

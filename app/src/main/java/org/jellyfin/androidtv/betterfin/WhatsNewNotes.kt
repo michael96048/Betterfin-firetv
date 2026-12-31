@@ -2,7 +2,11 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.12.",
+		"Betterfin 0.9.13.",
+		"Remove from Watch Later uses the playlist entry id and reports an error when that id is missing.",
+		"The details Watch Later button shows whether the item is already saved.",
+		"Emulator video decoders are not treated as hardware, so those devices transcode.",
+
 		"Cold launch shows Who's watching when that setting is on, and the Home avatar opens that screen.",
 		"The Home avatar updates as soon as a profile picture is chosen or removed.",
 		"Item options include Watch Later and Add To Playlist.",

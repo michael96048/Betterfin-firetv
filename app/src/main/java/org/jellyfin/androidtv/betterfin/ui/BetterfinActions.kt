@@ -20,6 +20,15 @@ import java.util.UUID
 
 object BetterfinActions {
 	@JvmStatic
+	fun refreshWatchLaterButton(fragment: Fragment, item: BaseItemDto, button: org.jellyfin.androidtv.ui.TextUnderButton) {
+		val repo by inject<org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository>(org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository::class.java)
+		fragment.lifecycleScope.launch {
+			val saved = repo.contains(item.id)
+			button.setLabel(fragment.getString(if (saved) R.string.lbl_remove_from_watch_later else R.string.lbl_save_to_watch_later))
+		}
+	}
+
+	@JvmStatic
 	fun toggleWatchLater(fragment: Fragment, item: BaseItemDto, button: org.jellyfin.androidtv.ui.TextUnderButton) {
 		val repo by inject<org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository>(org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository::class.java)
 		fragment.lifecycleScope.launch {
