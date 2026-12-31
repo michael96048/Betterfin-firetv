@@ -1,6 +1,9 @@
 # Changelog
 
 ## v0.1.0-beta.17
+- Search uses an on-screen keyboard and title suggestions, and voice search is removed.
+- The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.
+- Series and episode details keep the title and overview inside the screen margins, and a missing title logo no longer draws a colored block.
 - The idle screensaver and the system screensaver show the Betterfin fin circling movie and series titles on a starry ocean.
 - Screensaver titles stay unique, do not overlap, and wrap instead of being shortened.
 - The screensaver fin stays in the water area and inside the screen edges.

@@ -5,7 +5,9 @@ object WhatsNewNotes {
 		"The screensaver shows the Betterfin fin circling movie and series titles from the on-device title cache.",
 		"The screensaver fin follows a timed route, turns as one fin, and leaves a soft tapered wake.",
 		"About and What's New show the app version, build number, and build time.",
-		"Search waits for two characters and a short pause, then shows on-device title matches and merges server results.",
+		"Search uses an on-screen keyboard, suggests titles from the on-device cache, and does not use voice search.",
+		"The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.",
+		"Series and episode details keep titles and overviews inside the screen margins.",
 		"Show-Shuffle playback stays out of Continue Watching, and stopping an unfinished shuffled episode keeps its previous watched state.",
 		"The Fire TV launcher uses a full-bleed Betterfin banner.",
 	)

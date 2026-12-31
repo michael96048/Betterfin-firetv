@@ -38,6 +38,15 @@ class SearchViewModel(
 	private val _searchResultsFlow = MutableStateFlow<Collection<SearchResultGroup>>(emptyList())
 	val searchResultsFlow = _searchResultsFlow.asStateFlow()
 
+	fun suggestions(query: String, limit: Int = 8): List<String> {
+		val trimmed = query.trim()
+		if (trimmed.isEmpty()) return emptyList()
+		return searchIndexRepository.localSearch(trimmed)
+			.mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }
+			.distinct()
+			.take(limit)
+	}
+
 	fun searchImmediately(query: String) = searchDebounced(query, 0.milliseconds)
 
 	fun searchDebounced(query: String, debounce: Duration = debounceDuration): Boolean {

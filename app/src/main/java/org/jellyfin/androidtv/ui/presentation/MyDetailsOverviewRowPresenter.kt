@@ -1,8 +1,10 @@
 package org.jellyfin.androidtv.ui.presentation
 
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.leanback.widget.RowPresenter
+import org.jellyfin.androidtv.betterfin.DetailsHeaderImage
 import org.jellyfin.androidtv.ui.DetailRowView
 import org.jellyfin.androidtv.ui.itemdetail.MyDetailsOverviewRow
 import org.jellyfin.androidtv.util.InfoLayoutHelper
@@ -41,7 +43,17 @@ class MyDetailsOverviewRowPresenter(
 			binding.infoTitle3.text = row.infoItem3?.label
 			binding.infoValue3.text = row.infoItem3?.value
 
-			binding.mainImage.load(row.imageDrawable, null, null, 1.0, 0)
+			binding.mainImage.setImageDrawable(null)
+			binding.mainImage.background = null
+			binding.mainImage.visibility = View.GONE
+			val imageUrl = row.imageDrawable
+			if (DetailsHeaderImage.visibleAfterLoad(imageUrl, loaded = true)) {
+				binding.mainImage.load(imageUrl, null, null, 1.0, 0) { loaded ->
+					val show = DetailsHeaderImage.visibleAfterLoad(imageUrl, loaded)
+					binding.mainImage.visibility = if (show) View.VISIBLE else View.GONE
+					if (!show) binding.mainImage.setImageDrawable(null)
+				}
+			}
 
 			setSummary(row.summary)
 

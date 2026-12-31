@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import coil3.request.crossfade
 import coil3.request.target
 import coil3.request.transformations
@@ -61,12 +62,14 @@ class AsyncImageView @JvmOverloads constructor(
 	 * the [placeholder] is shown. A [blurHash] is shown while loading the image. An aspect ratio is
 	 * required when using a BlurHash or the sizing will be incorrect.
 	 */
+	@JvmOverloads
 	fun load(
 		url: String? = null,
 		blurHash: String? = null,
 		placeholder: Drawable? = null,
 		aspectRatio: Double = 1.0,
 		blurHashResolution: Int = 32,
+		onFinished: ((Boolean) -> Unit)? = null,
 	) = doOnAttach {
 		// Cancel the previous load if still running
 		loadJob?.cancel()
@@ -106,7 +109,10 @@ class AsyncImageView @JvmOverloads constructor(
 				}.build()
 			}
 
-			imageLoader.enqueue(request).job.await()
+			val result = imageLoader.enqueue(request).job.await()
+			val loaded = result is SuccessResult && drawable != null
+			if (!loaded && url != null) setImageDrawable(null)
+			onFinished?.invoke(loaded)
 		}
 	}
 }

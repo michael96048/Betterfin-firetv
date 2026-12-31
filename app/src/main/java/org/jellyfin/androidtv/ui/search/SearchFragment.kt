@@ -3,40 +3,36 @@ package org.jellyfin.androidtv.ui.search
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
-import androidx.fragment.compose.AndroidFragment
 import androidx.fragment.compose.content
-import androidx.leanback.app.RowsSupportFragment
-import androidx.lifecycle.Lifecycle
-import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
-import org.jellyfin.androidtv.ui.search.composable.SearchVoiceInput
+import org.jellyfin.androidtv.betterfin.search.SearchKeyboardModel
+import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
+import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
+import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
+import org.jellyfin.androidtv.ui.search.composable.SearchScreen
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbar
 import org.jellyfin.androidtv.ui.shared.toolbar.MainToolbarActiveButton
-import org.jellyfin.androidtv.util.speech.rememberSpeechRecognizerAvailability
+import org.jellyfin.androidtv.util.apiclient.getUrl
+import org.jellyfin.androidtv.util.apiclient.itemImages
+import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
+import org.jellyfin.sdk.model.api.ImageType
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
-import org.koin.core.parameter.parametersOf
 
 class SearchFragment : Fragment() {
 	companion object {
@@ -46,99 +42,92 @@ class SearchFragment : Fragment() {
 	override fun onCreateView(
 		inflater: LayoutInflater,
 		container: ViewGroup?,
-		savedInstanceState: Bundle?
+		savedInstanceState: Bundle?,
 	) = content {
 		val viewModel = koinViewModel<SearchViewModel>()
-		val searchFragmentDelegate = koinInject<SearchFragmentDelegate> { parametersOf(requireContext()) }
-		var query by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
-		val textInputFocusRequester = remember { FocusRequester() }
-		val resultFocusRequester = remember { FocusRequester() }
-		val speechRecognizerAvailability = rememberSpeechRecognizerAvailability()
+		val api = koinInject<ApiClient>()
+		val itemLauncher = koinInject<ItemLauncher>()
+		val backgroundService = koinInject<BackgroundService>()
+		val keyboard = rememberSaveable(saver = SearchKeyboardSaver) {
+			SearchKeyboardModel(arguments?.getString(EXTRA_QUERY).orEmpty())
+		}
+		var query by rememberSaveable { mutableStateOf(keyboard.query) }
+		var suggestions by remember { mutableStateOf(emptyList<String>()) }
+		var resultsFocused by remember { mutableStateOf(false) }
+		val keyboardFocusRequester = remember { FocusRequester() }
+		val resultsFocusRequester = remember { FocusRequester() }
+		val results by viewModel.searchResultsFlow.collectAsState()
 
-		LaunchedEffect(Unit) {
-			val extraQuery = arguments?.getString(EXTRA_QUERY)
-			if (!extraQuery.isNullOrBlank()) {
-				query = query.copy(text = extraQuery)
-				viewModel.searchImmediately(extraQuery)
-				resultFocusRequester.requestFocus()
-			} else {
-				textInputFocusRequester.requestFocus()
-			}
-
-			viewModel.searchResultsFlow.collect { results ->
-				searchFragmentDelegate.showResults(results)
-			}
+		fun publishQuery(immediate: Boolean) {
+			query = keyboard.query
+			suggestions = viewModel.suggestions(query)
+			if (immediate) viewModel.searchImmediately(query) else viewModel.searchDebounced(query)
 		}
 
-		Column {
+		LaunchedEffect(Unit) {
+			suggestions = viewModel.suggestions(query)
+			if (query.isNotBlank()) viewModel.searchImmediately(query)
+		}
+
+		BackHandler(resultsFocused) {
+			resultsFocused = false
+			keyboardFocusRequester.requestFocus()
+		}
+
+		Column(Modifier.fillMaxSize()) {
 			MainToolbar(MainToolbarActiveButton.Search)
-
-			Row(
-				horizontalArrangement = Arrangement.spacedBy(12.dp),
-				verticalAlignment = Alignment.CenterVertically,
-				modifier = Modifier
-					.focusRestorer()
-					.focusGroup()
-					.padding(horizontal = 48.dp)
-			) {
-				if (speechRecognizerAvailability) {
-					SearchVoiceInput(
-						onQueryChange = { query = query.copy(text = it) },
-						onQuerySubmit = {
-							viewModel.searchImmediately(query.text)
-							resultFocusRequester.requestFocus()
-						}
-					)
-				}
-
-				SearchTextInput(
-					query = query.text,
-					onQueryChange = {
-						query = query.copy(text = it)
-						viewModel.searchDebounced(query.text)
-					},
-					onQuerySubmit = {
-						viewModel.searchImmediately(query.text)
-						// Note: We MUST change the focus to somewhere else when the keyboard is submitted because some vendors (like Amazon)
-						// will otherwise just keep showing a (fullscreen) keyboard, soft-locking the app.
-						resultFocusRequester.requestFocus()
-					},
-					modifier = Modifier
-						.weight(1f)
-						.focusRequester(textInputFocusRequester),
-				)
-			}
-
-			// The leanback code has its own awful focus handling that doesn't work properly with Compose view inteop to workaround this
-			// issue we add custom behavior that only allows focus exit when the current selected row is the first one. Additionally when
-			// we do switch the focus, we reset the leanback state so it won't cause weird behavior when focus is regained
-			var rowsSupportFragment by remember { mutableStateOf<RowsSupportFragment?>(null) }
-
-			AndroidFragment<RowsSupportFragment>(
-				modifier = Modifier
-					.focusGroup()
-					.focusRequester(resultFocusRequester)
-					.focusProperties {
-						onExit = {
-							val isFirstRowSelected = rowsSupportFragment?.selectedPosition?.let { it <= 0 } ?: false
-							if (requestedFocusDirection != FocusDirection.Up || !isFirstRowSelected) {
-								cancelFocusChange()
-							} else {
-								rowsSupportFragment?.selectedPosition = 0
-								rowsSupportFragment?.verticalGridView?.clearFocus()
-							}
-						}
-					}
-					.padding(top = 5.dp)
-					.fillMaxSize(),
-				maxLifecycle = Lifecycle.State.RESUMED,
-				onUpdate = { fragment ->
-					rowsSupportFragment = fragment
-					fragment.adapter = searchFragmentDelegate.rowsAdapter
-					fragment.onItemViewClickedListener = searchFragmentDelegate.onItemViewClickedListener
-					fragment.onItemViewSelectedListener = searchFragmentDelegate.onItemViewSelectedListener
-				}
+			SearchScreen(
+				query = query,
+				suggestions = suggestions,
+				movies = results.posters(api, BaseItemKind.MOVIE),
+				series = results.posters(api, BaseItemKind.SERIES),
+				onCharacter = { character ->
+					keyboard.typeCharacter(character)
+					publishQuery(immediate = false)
+				},
+				onBackspace = {
+					keyboard.backspace()
+					publishQuery(immediate = false)
+				},
+				onClear = {
+					keyboard.clear()
+					publishQuery(immediate = false)
+				},
+				onSuggestion = { title ->
+					keyboard.selectSuggestion(title)
+					publishQuery(immediate = true)
+				},
+				onPosterClick = { poster ->
+					val item = results.items().firstOrNull { it.id.toString() == poster.id } ?: return@SearchScreen
+					itemLauncher.launch(BaseItemDtoBaseRowItem(item), MutableObjectAdapter(), requireContext())
+				},
+				onPosterFocused = { poster ->
+					val item = poster?.let { focused -> results.items().firstOrNull { it.id.toString() == focused.id } }
+					if (item != null) backgroundService.setBackground(item) else backgroundService.clearBackgrounds()
+				},
+				keyboardFocusRequester = keyboardFocusRequester,
+				resultsFocusRequester = resultsFocusRequester,
+				onResultsFocusChanged = { resultsFocused = it },
+				modifier = Modifier.weight(1f),
 			)
 		}
 	}
 }
+
+private fun Collection<SearchResultGroup>.items(): List<BaseItemDto> = flatMap { it.items }
+
+private fun Collection<SearchResultGroup>.posters(api: ApiClient, kind: BaseItemKind): List<SearchPoster> =
+	flatMap { group -> group.items }
+		.filter { it.type == kind }
+		.map { item ->
+			SearchPoster(
+				id = item.id.toString(),
+				title = item.name.orEmpty(),
+				imageUrl = item.itemImages[ImageType.PRIMARY]?.getUrl(api, maxHeight = 420),
+			)
+		}
+
+private val SearchKeyboardSaver = androidx.compose.runtime.saveable.Saver<SearchKeyboardModel, String>(
+	save = { it.query },
+	restore = { SearchKeyboardModel(it) },
+)
