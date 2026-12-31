@@ -32,7 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
@@ -48,7 +48,6 @@ class ProfilePicturePickerFragment : Fragment() {
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?) = content {
 		val userId = requireArguments().getString(ARG_USER_ID).orEmpty()
 		JellyfinTheme {
-			val context = LocalContext.current
 			val store = koinInject<ProfilePictureStore>()
 			val groups = rememberProfilePictureGroups()
 			val removeFocus = remember { FocusRequester() }
@@ -60,7 +59,7 @@ class ProfilePicturePickerFragment : Fragment() {
 					.padding(32.dp),
 				verticalArrangement = Arrangement.spacedBy(18.dp),
 			) {
-				Text(context.getString(R.string.lbl_change_picture), color = Color.White, fontSize = 28.sp)
+				Text(stringResource(R.string.lbl_change_picture), color = Color.White, fontSize = 28.sp)
 				RemovePictureTile(
 					modifier = Modifier.focusRequester(removeFocus),
 					onClick = {
@@ -97,7 +96,6 @@ private fun RemovePictureTile(
 	modifier: Modifier = Modifier,
 	onClick: () -> Unit,
 ) {
-	val context = LocalContext.current
 	var focused by remember { mutableStateOf(false) }
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -122,8 +120,8 @@ private fun RemovePictureTile(
 		) {
 			Text("A", color = Color.White, fontSize = 28.sp)
 		}
-		Text(context.getString(R.string.lbl_remove_picture), color = Color.White)
-		Text(context.getString(R.string.lbl_use_initials), color = Color(0xFF9ED0F5), fontSize = 14.sp)
+		Text(stringResource(R.string.lbl_remove_picture), color = Color.White)
+		Text(stringResource(R.string.lbl_use_initials), color = Color(0xFF9ED0F5), fontSize = 14.sp)
 	}
 }
 

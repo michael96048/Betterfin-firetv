@@ -43,6 +43,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -103,8 +104,9 @@ fun WhoWatchingScreen(
 	val store = koinInject<WhoWatchingStore>()
 	val pictures = koinInject<ProfilePictureStore>()
 	val context = LocalContext.current
+	val storedServers by serverRepository.storedServers.collectAsState()
 	var profiles by remember {
-		mutableStateOf(serverRepository.storedServers.value.flatMap { serverUserRepository.getStoredServerUsers(it) })
+		mutableStateOf(storedServers.flatMap { serverUserRepository.getStoredServerUsers(it) })
 	}
 	val duplicateNames = profiles.groupingBy { it.name.lowercase() }.eachCount()
 	var pendingPinUser by remember { mutableStateOf<PrivateUser?>(null) }
@@ -149,14 +151,14 @@ fun WhoWatchingScreen(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(28.dp),
 		) {
-			Text(context.getString(R.string.lbl_who_watching_title), fontSize = 36.sp, color = Color.White)
+			Text(stringResource(R.string.lbl_who_watching_title), fontSize = 36.sp, color = Color.White)
 			LazyRow(
 				state = listState,
 				horizontalArrangement = Arrangement.spacedBy(28.dp),
 				contentPadding = PaddingValues(horizontal = 48.dp),
 			) {
 				itemsIndexed(profiles, key = { _, user -> user.id }) { index, user ->
-					val server = serverRepository.storedServers.value.firstOrNull { it.id == user.serverId }
+					val server = storedServers.firstOrNull { it.id == user.serverId }
 					val serverName = server?.name
 					val label = if ((duplicateNames[user.name.lowercase()] ?: 0) > 1 && !serverName.isNullOrBlank()) {
 						"${user.name} · $serverName"
@@ -181,7 +183,7 @@ fun WhoWatchingScreen(
 				}
 				item {
 					UserTile(
-						label = context.getString(R.string.lbl_add_user),
+						label = stringResource(R.string.lbl_add_user),
 						assetPath = null,
 						addTile = true,
 						onClick = onAddProfile,
@@ -189,10 +191,10 @@ fun WhoWatchingScreen(
 				}
 			}
 			pendingPinUser?.let { user ->
-				Text(context.getString(R.string.lbl_enter_profile_pin, user.name), color = Color.White)
+				Text(stringResource(R.string.lbl_enter_profile_pin, user.name), color = Color.White)
 				PinTextInput(pin = pin, onPinChange = { pin = it }, modifier = Modifier.width(280.dp))
 				UserTile(
-					label = context.getString(R.string.lbl_unlock),
+					label = stringResource(R.string.lbl_unlock),
 					assetPath = null,
 					addTile = true,
 					onClick = {
@@ -207,23 +209,23 @@ fun WhoWatchingScreen(
 				)
 			}
 			confirmRemove?.let { user ->
-				Text(context.getString(R.string.lbl_remove_user_confirm), color = Color.White)
+				Text(stringResource(R.string.lbl_remove_user_confirm), color = Color.White)
 				Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
 					UserTile(
-						label = context.getString(R.string.lbl_cancel),
+						label = stringResource(R.string.lbl_cancel),
 						assetPath = null,
 						addTile = true,
 						modifier = Modifier.focusRequester(cancelFocusRequester),
 						onClick = { confirmRemove = null },
 					)
 					UserTile(
-						label = context.getString(R.string.lbl_remove),
+						label = stringResource(R.string.lbl_remove),
 						assetPath = null,
 						addTile = true,
 						onClick = {
 							authenticationRepository.logout(user)
 							serverUserRepository.deleteStoredUser(user)
-							profiles = serverRepository.storedServers.value.flatMap { serverUserRepository.getStoredServerUsers(it) }
+							profiles = storedServers.flatMap { serverUserRepository.getStoredServerUsers(it) }
 							confirmRemove = null
 						},
 					)
@@ -246,7 +248,8 @@ private fun UserTile(
 	onChangePicture: (() -> Unit)? = null,
 ) {
 	var focused by remember { mutableStateOf(false) }
-	val context = LocalContext.current
+	val addUserLabel = stringResource(R.string.lbl_add_user)
+	val changePictureLabel = stringResource(R.string.lbl_change_picture)
 	val bitmap = rememberProfilePictureBitmap(assetPath)
 	val serverPainter = rememberAsyncImagePainter(imageUrl)
 	val serverImageState by serverPainter.state.collectAsState()
@@ -289,7 +292,7 @@ private fun UserTile(
 			when {
 				bitmap != null -> Image(bitmap = bitmap, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 				serverImageVisible -> Image(painter = serverPainter, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-				addTile -> Text(if (label == context.getString(R.string.lbl_add_user)) "+" else label, color = Color.White, fontSize = 28.sp)
+				addTile -> Text(if (label == addUserLabel) "+" else label, color = Color.White, fontSize = 28.sp)
 				else -> Text(label.take(1).uppercase(), color = Color.White, fontSize = 36.sp)
 			}
 		}
@@ -302,7 +305,7 @@ private fun UserTile(
 			modifier = Modifier.padding(top = 10.dp),
 		)
 		if (focused && onChangePicture != null) {
-			Text(context.getString(R.string.lbl_change_picture), color = Color(0xFF9ED0F5), fontSize = 14.sp)
+			Text(changePictureLabel, color = Color(0xFF9ED0F5), fontSize = 14.sp)
 		}
 	}
 }
