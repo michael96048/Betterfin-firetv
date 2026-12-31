@@ -13,6 +13,15 @@ import org.jellyfin.sdk.model.serializer.toUUID
 import timber.log.Timber
 import java.util.UUID
 
+object WatchLaterRemoval {
+	fun entryIds(items: List<BaseItemDto>, itemId: UUID): List<String>? {
+		val matches = items.filter { it.id == itemId }
+		if (matches.isEmpty()) return null
+		val entryIds = matches.mapNotNull { it.playlistItemId?.takeIf(String::isNotBlank) }
+		return entryIds.takeIf { it.size == matches.size }
+	}
+}
+
 object WatchLaterNames {
 	const val SERVER_PLAYLIST = "|My List|"
 
@@ -27,18 +36,7 @@ class WatchLaterRepository(
 
 	suspend fun items(): List<BaseItemDto> {
 		val id = findPlaylist() ?: return emptyList()
-		return try {
-			withContext(Dispatchers.IO) {
-				api.itemsApi.getItems(
-					parentId = id,
-					fields = ItemRepository.itemFields,
-					enableTotalRecordCount = false,
-				).content.items
-			}
-		} catch (error: Exception) {
-			Timber.w(error, "Unable to load Watch Later")
-			emptyList()
-		}
+		return playlistItems(id)
 	}
 
 	suspend fun contains(itemId: UUID): Boolean = items().any { it.id == itemId }
@@ -46,23 +44,34 @@ class WatchLaterRepository(
 	suspend fun setSaved(itemId: UUID, saved: Boolean): Boolean {
 		val playlistId = playlistId() ?: return false
 		return try {
-			withContext(Dispatchers.IO) {
-				if (saved) {
+			if (saved) {
+				withContext(Dispatchers.IO) {
 					api.playlistsApi.addItemToPlaylist(playlistId = playlistId, ids = listOf(itemId))
-				} else {
-					val entryIds = api.itemsApi.getItems(parentId = playlistId).content.items
-						.filter { it.id == itemId }
-						.mapNotNull { it.playlistItemId }
-					if (entryIds.isNotEmpty()) {
-						api.playlistsApi.removeItemFromPlaylist(playlistId = playlistId.toString(), entryIds = entryIds)
-					}
 				}
+				true
+			} else {
+				val entryIds = WatchLaterRemoval.entryIds(playlistItems(playlistId), itemId) ?: return false
+				withContext(Dispatchers.IO) {
+					api.playlistsApi.removeItemFromPlaylist(playlistId = playlistId.toString(), entryIds = entryIds)
+				}
+				true
 			}
-			true
 		} catch (error: Exception) {
 			Timber.w(error, "Unable to update Watch Later")
 			false
 		}
+	}
+
+	private suspend fun playlistItems(playlistId: UUID): List<BaseItemDto> = try {
+		withContext(Dispatchers.IO) {
+			api.playlistsApi.getPlaylistItems(
+				playlistId = playlistId,
+				fields = ItemRepository.itemFields,
+			).content.items
+		}
+	} catch (error: Exception) {
+		Timber.w(error, "Unable to load Watch Later")
+		emptyList()
 	}
 
 	private suspend fun findPlaylist(): UUID? = try {

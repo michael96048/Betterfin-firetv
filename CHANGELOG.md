@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.13
+- Remove from Watch Later uses the playlist entry id and reports an error when that id is missing.
+- The details Watch Later button shows Save or Remove for the current state.
+- Emulator and software decoder names are not treated as hardware for direct play.
+- About and What's New show version 0.9.13.
+
 ## v0.9.12
 - Cold launch shows Who's watching when that setting is on. The last user is focused, and nothing signs in until center or OK.
 - The Home avatar and Switch user open Who's watching. Choosing a server goes to username and password sign-in.

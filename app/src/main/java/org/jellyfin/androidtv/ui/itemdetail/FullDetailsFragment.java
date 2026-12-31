@@ -1001,6 +1001,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             if (baseItem.getType() == BaseItemKind.MOVIE || baseItem.getType() == BaseItemKind.SERIES || baseItem.getType() == BaseItemKind.EPISODE) {
                 TextUnderButton watchLaterButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_save_to_watch_later), v ->
                         org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(FullDetailsFragment.this, mBaseItem, (TextUnderButton) v));
+                org.jellyfin.androidtv.betterfin.ui.BetterfinActions.refreshWatchLaterButton(FullDetailsFragment.this, mBaseItem, watchLaterButton);
                 mDetailsOverviewRow.addAction(watchLaterButton);
             }
         }
