@@ -54,11 +54,11 @@ class MediaCodecCapabilitiesTest(
 
 	fun getHevcMain10Level(): Int = hevc.getMain10Level()
 
-	fun supportsVc1(): Boolean = codecQuery.hasCodecForMime(MimeTypes.VIDEO_VC1)
+	fun supportsVc1(): Boolean = codecQuery.hasCodecForMime(MimeTypes.VIDEO_VC1, hardwareOnly = true)
 
 	@OptIn(UnstableApi::class)
 	fun hasAudioDecoder(mimeType: String): Boolean =
 		codecQuery.hasCodecForMime(mimeType) || (softwareCodecsEnabled && FfmpegLibrary.supportsFormat(mimeType))
 
-	fun getMaxResolution(mime: String): Size = codecQuery.getMaxResolution(mime)
+	fun getMaxResolution(mime: String): Size = codecQuery.getMaxResolution(mime, hardwareOnly = true)
 }

@@ -35,29 +35,33 @@ class Av1CodecCapabilities(
 	private val level5: Int
 		get() = if (AndroidVersion.isAtLeastQ) CodecProfileLevel.AV1Level5 else AV1_LEVEL5
 
-	fun supportsAv1(): Boolean = query.hasCodecForMime(MIME_AV1)
+	fun supportsAv1(): Boolean = query.hasCodecForMime(MIME_AV1, hardwareOnly = true)
 
 	fun supportsAv1Main10(): Boolean = query.hasDecoder(
 		MIME_AV1,
 		profileMain10,
 		level5,
+		hardwareOnly = true,
 	)
 
 	fun supportsAv1DolbyVision(): Boolean = query.hasDecoder(
 		MIME_DOLBY_VISION,
 		dolbyVisionProfile10,
 		CodecProfileLevel.DolbyVisionLevelHd24,
+		hardwareOnly = true,
 	)
 
 	fun supportsAv1HDR10(): Boolean = query.hasDecoder(
 		MIME_AV1,
 		profileMain10HDR10,
 		level5,
+		hardwareOnly = true,
 	)
 
 	fun supportsAv1HDR10Plus(): Boolean = query.hasDecoder(
 		MIME_AV1,
 		profileMain10HDR10Plus,
 		level5,
+		hardwareOnly = true,
 	)
 }

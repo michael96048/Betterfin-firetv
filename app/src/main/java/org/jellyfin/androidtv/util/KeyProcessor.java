@@ -54,6 +54,8 @@ public class KeyProcessor {
     public static final int MENU_RESET_SERIES = 17;
     public static final int MENU_SHUFFLE_SHOWS = 18;
     public static final int MENU_PIN_PLAYLIST = 19;
+    public static final int MENU_WATCH_LATER = 20;
+    public static final int MENU_ADD_PLAYLIST = 21;
 
     private final Lazy<MediaManager> mediaManager = KoinJavaComponent.<MediaManager>inject(MediaManager.class);
     private final Lazy<NavigationRepository> navigationRepository = KoinJavaComponent.<NavigationRepository>inject(NavigationRepository.class);
@@ -276,6 +278,9 @@ public class KeyProcessor {
                     menu.getMenu().add(0, MENU_MARK_FAVORITE, order++, activity.getString(R.string.lbl_add_favorite));
                 }
             }
+
+            menu.getMenu().add(0, MENU_WATCH_LATER, order++, R.string.lbl_save_to_watch_later);
+            menu.getMenu().add(0, MENU_ADD_PLAYLIST, order++, R.string.lbl_add_to_playlist);
         }
 
         menu.setOnMenuItemClickListener(new KeyProcessorItemMenuClickListener(activity, rowItem));
@@ -394,6 +399,12 @@ public class KeyProcessor {
                     return true;
                 case MENU_PIN_PLAYLIST:
                     org.jellyfin.androidtv.betterfin.ui.BetterfinActions.togglePin(activity, item);
+                    return true;
+                case MENU_WATCH_LATER:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(activity, item);
+                    return true;
+                case MENU_ADD_PLAYLIST:
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addItemToPlaylist(activity, item);
                     return true;
             }
 

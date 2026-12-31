@@ -32,6 +32,22 @@ class WhoWatchingSignInTests {
 	}
 
 	@Test
+	fun coldLaunchShowsWhoWatchingWhenTheSettingIsOn() {
+		WhoWatchingSignIn.coldLaunchDestination(
+			enabled = true,
+			storedUserCount = 1,
+			hasSession = true,
+			completed = false,
+		) shouldBe org.jellyfin.androidtv.betterfin.profile.StartupDestination.WHO_WATCHING
+		WhoWatchingSignIn.coldLaunchDestination(
+			enabled = true,
+			storedUserCount = 0,
+			hasSession = true,
+			completed = false,
+		) shouldBe org.jellyfin.androidtv.betterfin.profile.StartupDestination.HOME
+	}
+
+	@Test
 	fun savedSessionDoesNotResumeWhileThePickerIsShowing() {
 		WhoWatchingSignIn.shouldPresentPicker(enabled = true, storedUserCount = 2, completed = false) shouldBe true
 		WhoWatchingSignIn.blocksSavedSessionResume(pickerVisible = true, explicitSelect = false) shouldBe true

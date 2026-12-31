@@ -113,6 +113,13 @@ fun FullDetailsFragment.showDetailsMenu(
 		item(getString(R.string.lbl_goto_series)) { gotoSeries() }
 	}
 
+	item(getString(R.string.lbl_save_to_watch_later)) {
+		org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(requireContext(), baseItemDto)
+	}
+	item(getString(R.string.lbl_add_to_playlist)) {
+		org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addItemToPlaylist(requireContext(), baseItemDto)
+	}
+
 	if (baseItemDto.type == BaseItemKind.SERIES) {
 		item(getString(R.string.lbl_add_show_to_playlist)) {
 			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.addShowToPlaylist(this@showDetailsMenu, baseItemDto)

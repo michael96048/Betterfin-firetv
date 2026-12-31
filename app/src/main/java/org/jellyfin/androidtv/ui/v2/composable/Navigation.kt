@@ -79,10 +79,16 @@ fun Navigation() {
 			},
 			prefix = {
 				val userImage = remember(currentUser, api) { currentUser?.primaryImage?.getUrl(api) }
+				val pictureStore = koinInject<org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore>()
+				val pictureRevision by pictureStore.revision.collectAsStateWithLifecycle()
+				val localAsset = remember(currentUser, pictureRevision) {
+					currentUser?.id?.toString()?.let(pictureStore::choice)
+				}
 				ProfilePicture(
 					url = userImage,
 					contentDescription = stringResource(R.string.lbl_switch_user),
 					displayName = currentUser?.name,
+					localAsset = localAsset,
 					modifier = Modifier.clip(CircleShape),
 				)
 			},

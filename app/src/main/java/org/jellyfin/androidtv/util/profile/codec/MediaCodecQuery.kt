@@ -18,13 +18,14 @@ class MediaCodecQuery(
 	private val MediaCodecInfo.isSoftwareCodec: Boolean
 		get() = AndroidVersion.isAtLeastQ && isSoftwareOnly
 
-	private fun decoderInfos(): Sequence<MediaCodecInfo> =
+	private fun decoderInfos(hardwareOnly: Boolean = false): Sequence<MediaCodecInfo> =
 		mediaCodecList.codecInfos.asSequence()
 			.filter { !it.isEncoder }
-			.filter { softwareCodecsEnabled || !it.isSoftwareCodec }
+			.filter { hardwareOnly || softwareCodecsEnabled || !it.isSoftwareCodec }
+			.filter { !hardwareOnly || !it.isSoftwareCodec }
 
-	fun hasCodecForMime(mime: String): Boolean {
-		val info = decoderInfos().firstOrNull { info ->
+	fun hasCodecForMime(mime: String, hardwareOnly: Boolean = false): Boolean {
+		val info = decoderInfos(hardwareOnly).firstOrNull { info ->
 			info.supportedTypes.any { it.equals(mime, ignoreCase = true) }
 		} ?: return false
 
@@ -32,13 +33,13 @@ class MediaCodecQuery(
 		return true
 	}
 
-	fun hasDecoder(mime: String, profile: Int, level: Int): Boolean =
-		decoderInfos().any { info -> supportsProfileLevel(info, mime, profile, level) }
+	fun hasDecoder(mime: String, profile: Int, level: Int, hardwareOnly: Boolean = false): Boolean =
+		decoderInfos(hardwareOnly).any { info -> supportsProfileLevel(info, mime, profile, level) }
 
-	fun getDecoderLevel(mime: String, profile: Int): Int {
+	fun getDecoderLevel(mime: String, profile: Int, hardwareOnly: Boolean = false): Int {
 		var maxLevel = 0
 
-		for (info in decoderInfos()) {
+		for (info in decoderInfos(hardwareOnly)) {
 			val capabilities = getCapabilitiesOrNull(info, mime) ?: continue
 			for (profileLevel in capabilities.profileLevels) {
 				if (profileLevel.profile == profile) {
@@ -50,11 +51,11 @@ class MediaCodecQuery(
 		return maxLevel
 	}
 
-	fun getMaxResolution(mime: String): Size {
+	fun getMaxResolution(mime: String, hardwareOnly: Boolean = false): Size {
 		val hardwareResolutions = mutableListOf<Size>()
 		val softwareResolutions = mutableListOf<Size>()
 
-		for (info in decoderInfos()) {
+		for (info in decoderInfos(hardwareOnly)) {
 			val capabilities = getCapabilitiesOrNull(info, mime)?.videoCapabilities ?: continue
 			val width = capabilities.supportedWidths?.upper ?: continue
 			val height = capabilities.supportedHeights?.upper ?: continue

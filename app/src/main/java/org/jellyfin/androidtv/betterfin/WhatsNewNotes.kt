@@ -2,7 +2,12 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.11.",
+		"Betterfin 0.9.12.",
+		"Cold launch shows Who's watching when that setting is on, and the Home avatar opens that screen.",
+		"The Home avatar updates as soon as a profile picture is chosen or removed.",
+		"Item options include Watch Later and Add To Playlist.",
+		"Direct play requires a hardware video decoder, so software-only devices transcode instead.",
+
 		"Profile picture pickers can remove a local picture and restore the server image or initials.",
 		"Removing a user from Who's watching asks for confirmation, with Cancel focused and Back acting as Cancel.",
 		"Add User opens manual server, username, and password sign-in so hidden users can sign in.",

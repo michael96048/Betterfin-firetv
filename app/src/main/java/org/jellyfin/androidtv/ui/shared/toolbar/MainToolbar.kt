@@ -64,7 +64,10 @@ fun MainToolbar(
 	val currentUser by remember { userRepository.currentUser.filterNotNull() }.collectAsState(null)
 	val userImage = remember(currentUser) { currentUser?.primaryImage?.getUrl(api) }
 	val pictureStore = koinInject<org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore>()
-	val localAsset = currentUser?.id?.toString()?.let(pictureStore::choice)
+	val pictureRevision by pictureStore.revision.collectAsState()
+	val localAsset = remember(currentUser, pictureRevision) {
+		currentUser?.id?.toString()?.let(pictureStore::choice)
+	}
 
 	MainToolbar(
 		userImage = userImage,

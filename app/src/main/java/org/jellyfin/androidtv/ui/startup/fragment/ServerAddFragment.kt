@@ -94,24 +94,14 @@ class ServerAddFragment : Fragment() {
 
 				is ConnectedState -> parentFragmentManager.commit {
 					replace<StartupToolbarFragment>(R.id.content_view)
-					if (credentialLogin) {
-						add<UserLoginFragment>(
-							R.id.content_view,
-							null,
-							createBundle {
-								putString(UserLoginFragment.ARG_SERVER_ID, state.id.toString())
-								putBoolean(UserLoginFragment.ARG_SKIP_QUICKCONNECT, true)
-							},
-						)
-					} else {
-						add<ServerFragment>(
-							R.id.content_view,
-							null,
-							createBundle {
-								putString(ServerFragment.ARG_SERVER_ID, state.id.toString())
-							},
-						)
-					}
+					add<UserLoginFragment>(
+						R.id.content_view,
+						null,
+						createBundle {
+							putString(UserLoginFragment.ARG_SERVER_ID, state.id.toString())
+							putBoolean(UserLoginFragment.ARG_SKIP_QUICKCONNECT, true)
+						},
+					)
 				}
 
 				null -> Unit
