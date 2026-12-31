@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.8
+- Direct-play resume and Next Episode start at the saved position again.
+- The 10 second early server start applies only to remux and transcode streams.
+- A manual seek on a direct-play file reopens that file at the seek target instead of restarting at 0.
+- About and What's New show version 0.9.8.
+
 ## v0.9.7
 - A permanent audio-focus pause now marks playback paused and clears keep-screen-on.
 - Next Episode and queued episodes start at the saved position. Show-Shuffle still starts at 0.

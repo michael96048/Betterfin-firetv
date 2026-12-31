@@ -11,9 +11,28 @@ object ResumeStart {
 	fun msToTicks(positionMs: Long): Long = positionMs * 10_000L
 
 	@JvmStatic
-	fun requestStartMs(savedPositionMs: Long, serverStream: Boolean): Long {
-		if (!serverStream || savedPositionMs <= 0L) return savedPositionMs.coerceAtLeast(0L)
-		return (savedPositionMs - EARLY_START_MS).coerceAtLeast(0L)
+	fun requestStartMs(savedPositionMs: Long, directPlay: Boolean): Long {
+		val saved = savedPositionMs.coerceAtLeast(0L)
+		if (directPlay || saved <= 0L) return saved
+		return (saved - EARLY_START_MS).coerceAtLeast(0L)
+	}
+
+	@JvmStatic
+	fun timelineRelativeToRequest(
+		directPlay: Boolean,
+		playerDurationMs: Long,
+		itemDurationMs: Long,
+		requestStartMs: Long,
+	): Boolean {
+		if (directPlay || requestStartMs <= 0L || playerDurationMs <= 0L || itemDurationMs <= 0L) return false
+		return playerDurationMs + 5_000L < itemDurationMs
+	}
+
+	@JvmStatic
+	fun playerSeekTargetMs(savedPositionMs: Long, requestStartMs: Long, relativeTimeline: Boolean): Long {
+		val saved = savedPositionMs.coerceAtLeast(0L)
+		if (!relativeTimeline) return saved
+		return (saved - requestStartMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 	}
 
 	@JvmStatic

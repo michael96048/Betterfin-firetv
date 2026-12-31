@@ -335,6 +335,14 @@ public class VideoManager {
         return isInitialized() && mExoPlayer.getDuration() > 0 ? mExoPlayer.getDuration() : mMetaDuration;
     }
 
+    public boolean hasPlayerDuration() {
+        return isInitialized() && mExoPlayer.getDuration() > 0;
+    }
+
+    public long getPlayerDuration() {
+        return hasPlayerDuration() ? mExoPlayer.getDuration() : -1;
+    }
+
     public long getBufferedPosition() {
         if (!isInitialized())
             return -1;
@@ -411,9 +419,7 @@ public class VideoManager {
             return -1;
 
         Timber.i("Exo length in seek is: %d", getDuration());
-        mExoPlayer.setSeekParameters(preferPreviousSync
-                ? androidx.media3.exoplayer.SeekParameters.PREVIOUS_SYNC
-                : androidx.media3.exoplayer.SeekParameters.DEFAULT);
+        mExoPlayer.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);
         mExoPlayer.seekTo(pos);
         return pos;
     }
@@ -426,6 +432,10 @@ public class VideoManager {
     }
 
     public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo) {
+        setMediaStreamInfo(api, streamInfo, 0L);
+    }
+
+    public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo, long startPositionMs) {
         String path = streamInfo.getMediaUrl();
         if (path == null) {
             Timber.w("Video path is null cannot continue");
@@ -458,7 +468,7 @@ public class VideoManager {
                     .setSubtitleConfigurations(subtitleConfigurations)
                     .build();
 
-            mExoPlayer.setMediaItem(mediaItem);
+            mExoPlayer.setMediaItem(mediaItem, Math.max(0L, startPositionMs));
             mExoPlayer.prepare();
         } catch (IllegalStateException e) {
             Timber.e(e, "Unable to set video path.  Probably backing out.");

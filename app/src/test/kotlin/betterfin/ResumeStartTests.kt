@@ -12,10 +12,26 @@ class ResumeStartTests : FunSpec({
 		ResumeStart.msToTicks(ResumeStart.ticksToMs(2_200_000_000L)) shouldBe 2_200_000_000L
 	}
 
-	test("server streams request resume ten seconds early") {
-		ResumeStart.requestStartMs(600_000L, serverStream = true) shouldBe 590_000L
-		ResumeStart.requestStartMs(4_000L, serverStream = true) shouldBe 0L
-		ResumeStart.requestStartMs(600_000L, serverStream = false) shouldBe 600_000L
+	test("direct play requests the exact saved position") {
+		ResumeStart.requestStartMs(300_000L, directPlay = true) shouldBe 300_000L
+		ResumeStart.requestStartMs(240_000L, directPlay = true) shouldBe 240_000L
+		ResumeStart.timelineRelativeToRequest(true, 1_200_000L, 1_200_000L, 300_000L) shouldBe false
+		ResumeStart.playerSeekTargetMs(300_000L, 300_000L, relativeTimeline = false) shouldBe 300_000L
+	}
+
+	test("remux and transcode request resume ten seconds early") {
+		ResumeStart.requestStartMs(600_000L, directPlay = false) shouldBe 590_000L
+		ResumeStart.requestStartMs(4_000L, directPlay = false) shouldBe 0L
+	}
+
+	test("a remux timeline that starts at the request seeks by the early offset") {
+		ResumeStart.timelineRelativeToRequest(false, 610_000L, 1_200_000L, 590_000L) shouldBe true
+		ResumeStart.playerSeekTargetMs(600_000L, 590_000L, relativeTimeline = true) shouldBe 10_000L
+	}
+
+	test("an absolute remux timeline seeks to the saved position") {
+		ResumeStart.timelineRelativeToRequest(false, 1_200_000L, 1_200_000L, 590_000L) shouldBe false
+		ResumeStart.playerSeekTargetMs(600_000L, 590_000L, relativeTimeline = false) shouldBe 600_000L
 	}
 
 	test("resume seek corrects a start that landed after the saved point") {
