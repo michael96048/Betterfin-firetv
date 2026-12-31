@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10038
+		versionCode = 10039
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
@@ -196,6 +196,8 @@ dependencies {
 
 	// Licenses
 	implementation(libs.aboutlibraries)
+	implementation("com.amazon.device:amazon-appstore-sdk:3.0.8")
+	implementation("com.google.zxing:core:3.5.3")
 
 	// Logging
 	implementation(libs.timber)

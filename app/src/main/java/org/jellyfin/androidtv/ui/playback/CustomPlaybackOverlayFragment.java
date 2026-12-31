@@ -362,10 +362,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     playbackControllerContainer.getValue().getPlaybackController().pause();
                     break;
                 case AudioManager.AUDIOFOCUS_LOSS:
-                    // We don't do anything here on purpose
-                    // On the Nexus we get this notification erroneously when first starting up
-                    // and in any instance that we navigate away from our page, we already handle
-                    // stopping video and handing back audio focus
+                    playbackControllerContainer.getValue().getPlaybackController().pause();
+                    mAudioManager.abandonAudioFocus(mAudioFocusChanged);
                     break;
             }
         }

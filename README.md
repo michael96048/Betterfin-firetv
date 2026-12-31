@@ -1,6 +1,6 @@
 <h1 align="center">Betterfin for Fire TV</h1>
 <p align="center">A polished, independent Amazon Fire TV, Fire Stick, Android TV, and Google TV streaming app for self-hosted media servers compatible with Jellyfin.</p>
-<p align="center">Current version: <strong>v0.9.2</strong></p>
+<p align="center">Current version: <strong>v0.9.3</strong></p>
 
 Betterfin for Fire TV is a living-room client for libraries you already host. Connect the app to your own media server, browse movies and TV, and play them with Betterfin’s watch-state, playlist, and home-screen tools.
 
@@ -27,7 +27,7 @@ The application id is `org.betterfin.androidtv`, so Betterfin installs alongside
 
 ## Privacy and Terms
 
-Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, passwords or tokens, IPs, and watch history, and they are sent to the Betterfin API, a Cloudflare Worker. Betterfin never collects or sends passwords. Otherwise Betterfin talks only to the Jellyfin server you configure. An on-device Movies and TV title cache stays in app private storage for faster search and is cleared on sign-out. Optional feedback and anonymous trial or unlock checks are described in [PRIVACY.md](PRIVACY.md). Usage terms are in [TERMS.md](TERMS.md).
+Betterfin ships with no personal server URL, credentials, or library data. Automatic sanitized error reports are on by default during beta and can be turned off in Betterfin Settings. Those reports omit server addresses, usernames, passwords or tokens, IPs, and watch history, and they are sent to the Betterfin API at `https://betterfin.pages.dev`. Betterfin never collects or sends passwords. Otherwise Betterfin talks only to the Jellyfin server you configure. An on-device Movies and TV title cache stays in app private storage for faster search and is cleared on sign-out. Optional feedback and anonymous trial or purchase checks are described in [PRIVACY.md](PRIVACY.md) and at https://betterfin.pages.dev/privacy. Usage terms are in [TERMS.md](TERMS.md) and at https://betterfin.pages.dev/terms.
 
 ## Building
 
@@ -43,7 +43,7 @@ The release APK is written to `app/build/outputs/apk/release/`.
 ## Sideloading
 
 1. Enable developer options and ADB on the Fire TV, Fire Stick, Android TV, or Google TV device.
-2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-0.9.2-firetv-10038-debug.apk`.
+2. Install the APK with `adb install -r app/build/outputs/apk/debug/betterfin-0.9.3-firetv-10039-debug.apk`.
 3. Launch **Betterfin** and connect to your own media server.
 
 ## Attribution and disclaimer

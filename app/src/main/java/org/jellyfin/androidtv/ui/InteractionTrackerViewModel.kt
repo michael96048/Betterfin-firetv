@@ -122,7 +122,7 @@ class InteractionTrackerViewModel(
 		}
 
 		// Update KEEP_SCREEN_ON flag value
-		_keepScreenOn.value = inAppEnabled || locks > 0
+		_keepScreenOn.value = false
 	}
 
 	/**

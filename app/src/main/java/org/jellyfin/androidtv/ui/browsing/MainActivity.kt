@@ -1,6 +1,13 @@
 package org.jellyfin.androidtv.ui.browsing
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -47,6 +54,18 @@ class MainActivity : FragmentActivity() {
 	private val interactionTrackerViewModel by inject<InteractionTrackerViewModel>()
 	private val workManager by inject<WorkManager>()
 	private val userPreferences by inject<UserPreferences>()
+	private val playbackControllerContainer by inject<org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer>()
+	private val playbackManager by inject<org.jellyfin.playback.core.PlaybackManager>()
+	private var mediaSession: MediaSession? = null
+	private val hdmiReceiver = object : BroadcastReceiver() {
+		override fun onReceive(context: Context, intent: Intent) {
+			val hdmiUnplugged = intent.action == AudioManager.ACTION_HDMI_AUDIO_PLUG &&
+				intent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, 1) == 0
+			if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY || hdmiUnplugged) {
+				pauseActivePlayback()
+			}
+		}
+	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		applyTheme()
@@ -55,11 +74,24 @@ class MainActivity : FragmentActivity() {
 
 		if (!validateAuthentication()) return
 
-		interactionTrackerViewModel.keepScreenOn.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
-			.onEach { keepScreenOn ->
-				if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+		org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.videoPlaying
+			.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
+			.onEach { videoPlaying ->
+				if (videoPlaying) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 				else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+				updateMediaSession(videoPlaying)
 			}.launchIn(lifecycleScope)
+
+		val hdmiFilter = IntentFilter().apply {
+			addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+			addAction(AudioManager.ACTION_HDMI_AUDIO_PLUG)
+		}
+		if (Build.VERSION.SDK_INT >= 33) {
+			registerReceiver(hdmiReceiver, hdmiFilter, Context.RECEIVER_NOT_EXPORTED)
+		} else {
+			registerReceiver(hdmiReceiver, hdmiFilter)
+		}
+		installMediaSession()
 
 		if (savedInstanceState == null && navigationRepository.canGoBack) navigationRepository.reset(clearHistory = true)
 
@@ -148,6 +180,53 @@ class MainActivity : FragmentActivity() {
 		var result = childFragmentManager.fragments.any { it.onKeyEvent(keyCode, event) }
 		if (!result && this is View.OnKeyListener) result = onKey(currentFocus, keyCode, event)
 		return result
+	}
+
+	private fun installMediaSession() {
+		mediaSession = MediaSession(this, "Betterfin").apply {
+			setCallback(object : MediaSession.Callback() {
+				override fun onPlay() {
+					resumeActivePlayback()
+				}
+
+				override fun onPause() {
+					pauseActivePlayback()
+				}
+			})
+			isActive = true
+		}
+	}
+
+	private fun updateMediaSession(playing: Boolean) {
+		val state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+		mediaSession?.setPlaybackState(
+			PlaybackState.Builder()
+				.setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+				.setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+				.build(),
+		)
+	}
+
+	private fun pauseActivePlayback() {
+		playbackControllerContainer.playbackController?.pause()
+		playbackManager.state.pause()
+		org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false)
+	}
+
+	private fun resumeActivePlayback() {
+		val controller = playbackControllerContainer.playbackController
+		if (controller != null && controller.hasFragment()) {
+			controller.play(controller.currentPosition)
+		} else {
+			playbackManager.state.unpause()
+		}
+	}
+
+	override fun onDestroy() {
+		runCatching { unregisterReceiver(hdmiReceiver) }
+		mediaSession?.release()
+		mediaSession = null
+		super.onDestroy()
 	}
 
 	private fun onKeyEvent(keyCode: Int, event: KeyEvent?): Boolean = supportFragmentManager.fragments

@@ -25,6 +25,8 @@ class VideoPlayerFragment : Fragment() {
 	private val videoQueueManager by inject<VideoQueueManager>()
 	private val playbackManager by inject<PlaybackManager>()
 	private val api by inject<ApiClient>()
+	private var resumePlayback = true
+	private var playingBeforePause = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
@@ -59,18 +61,22 @@ class VideoPlayerFragment : Fragment() {
 	override fun onPause() {
 		super.onPause()
 
+		playingBeforePause = playbackManager.state.playState.value == org.jellyfin.playback.core.model.PlayState.PLAYING
 		playbackManager.state.pause()
+		org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false)
 	}
 
 	override fun onResume() {
 		super.onResume()
 
-		playbackManager.state.unpause()
+		if (resumePlayback || playingBeforePause) playbackManager.state.unpause()
+		resumePlayback = false
 	}
 
 	override fun onStop() {
 		super.onStop()
 
 		playbackManager.state.stop()
+		org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false)
 	}
 }

@@ -1,8 +1,8 @@
 package org.jellyfin.androidtv.betterfin.trial
 
 /**
- * Stub for the Amazon Appstore one-time purchase planned for v1.0.0.
+ * Local cache of a verified Amazon entitlement. The Appstore receipt is the source of truth.
  */
 object AmazonIapEntitlement {
-	fun isPurchased(): Boolean = false
+	fun isPurchased(trialRepository: TrialRepository): Boolean = trialRepository.isIapUnlocked()
 }

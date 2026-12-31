@@ -21,11 +21,22 @@ class TrialRepository(
 		return DeviceHash.sha256(androidId)
 	}
 
-	fun isLocallyUnlocked(): Boolean =
-		prefs.getBoolean(KEY_UNLOCKED, false) || AmazonIapEntitlement.isPurchased()
+	fun isLegacyUnlocked(): Boolean = prefs.getBoolean(KEY_UNLOCKED, false)
+
+	fun isIapUnlocked(): Boolean = prefs.getBoolean(KEY_IAP_UNLOCKED, false)
+
+	fun isLocallyUnlocked(): Boolean = isLegacyUnlocked() || isIapUnlocked()
 
 	fun markUnlocked() {
 		prefs.edit { putBoolean(KEY_UNLOCKED, true) }
+	}
+
+	fun markIapUnlocked() {
+		prefs.edit { putBoolean(KEY_IAP_UNLOCKED, true) }
+	}
+
+	fun clearIapUnlock() {
+		prefs.edit { putBoolean(KEY_IAP_UNLOCKED, false) }
 	}
 
 	fun firstLaunchEpochMs(): Long {
@@ -72,6 +83,7 @@ class TrialRepository(
 	companion object {
 		const val PREFS_NAME = "betterfin_trial"
 		private const val KEY_UNLOCKED = "unlocked"
+		private const val KEY_IAP_UNLOCKED = "iap_unlocked"
 		private const val KEY_FIRST_LAUNCH = "first_launch_ms"
 	}
 }

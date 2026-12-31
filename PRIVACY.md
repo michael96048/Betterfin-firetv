@@ -14,7 +14,7 @@ Betterfin communicates with:
 
 1. The Jellyfin server URL that you enter or select on your Fire TV, Fire Stick, Android TV, or Google TV device.
 2. Standard Fire TV / Android TV platform services required to run an app (for example, the device itself). Betterfin does not add extra tracking on top of those platform services.
-3. The Betterfin API, a Cloudflare Worker, for automatic sanitized error reports, optional feedback, and anonymous trial or unlock checks.
+3. The Betterfin API at `https://betterfin.pages.dev`, for automatic sanitized error reports, optional feedback, anonymous trial checks, and Amazon purchase verification.
 
 Otherwise Betterfin talks only to the Jellyfin server you configure.
 
@@ -34,7 +34,7 @@ Automatic sanitized error reports are on by default during beta and can be turne
 
 If you choose **Report a Problem / Suggest a Feature**, Betterfin sends only the message you type or dictate, the selected report type, and the platform name `firetv`. You may optionally attach non-personal diagnostics: app version, OS version, device model, and an error code. These reports do not include server addresses, usernames, passwords or tokens, IP addresses, or watch history. Betterfin never collects or sends passwords.
 
-Betterfin may also send a one-way anonymous SHA-256 device hash to verify a 7-day free trial or redeem a single-use unlock code. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload.
+Betterfin may also send a one-way anonymous SHA-256 device hash to verify a 7-day free trial. A lifetime purchase is completed through Amazon In-App Purchasing. Betterfin sends the Amazon receipt id to `https://betterfin.pages.dev/v1/amazon/verify` so the purchase can be checked. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload. The privacy policy is also at https://betterfin.pages.dev/privacy.
 
 ## Your Jellyfin server
 

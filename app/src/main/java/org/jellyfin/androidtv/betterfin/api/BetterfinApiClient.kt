@@ -54,6 +54,22 @@ class BetterfinApiClient(
 		post("/v1/feedback", payload) != null
 	}
 
+	suspend fun verifyAmazonReceipt(
+		receiptId: String,
+		amazonUserId: String,
+		sku: String,
+		deviceHash: String,
+	): Boolean = withContext(Dispatchers.IO) {
+		val body = JSONObject()
+			.put("receiptId", receiptId)
+			.put("amazonUserId", amazonUserId)
+			.put("sku", sku)
+			.put("deviceHash", deviceHash)
+			.put("platform", "firetv")
+		val response = post("/v1/amazon/verify", body) ?: return@withContext false
+		response.optBoolean("ok") && (response.optBoolean("unlocked") || response.optString("status") == "unlocked")
+	}
+
 	private fun post(path: String, body: JSONObject): JSONObject? {
 		return try {
 			val connection = (URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {

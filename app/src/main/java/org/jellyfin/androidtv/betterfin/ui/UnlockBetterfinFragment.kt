@@ -3,32 +3,25 @@ package org.jellyfin.androidtv.betterfin.ui
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
-import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.trial.AmazonIapController
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
-import org.jellyfin.androidtv.betterfin.trial.UnlockCode
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.button.Button
-import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
 import org.koin.compose.koinInject
 
 class UnlockBetterfinFragment : Fragment() {
@@ -52,11 +45,12 @@ interface UnlockBetterfinHost {
 @Composable
 fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 	val trialRepository = koinInject<TrialRepository>()
-	val scope = rememberCoroutineScope()
-	val context = LocalContext.current
-	val unlockFailed = stringResource(R.string.msg_unlock_failed)
-	var code by remember { mutableStateOf("") }
-	var busy by remember { mutableStateOf(false) }
+	val iap = koinInject<AmazonIapController>()
+	val price by iap.price.collectAsState()
+	val status by iap.status.collectAsState()
+	val storeAvailable by iap.storeAvailable.collectAsState()
+
+	if (trialRepository.isLocallyUnlocked()) onUnlocked()
 
 	Column(
 		modifier = Modifier
@@ -66,34 +60,17 @@ fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 	) {
 		Text(stringResource(R.string.lbl_unlock_betterfin))
-		Text(stringResource(R.string.msg_unlock_code_hint))
-		SearchTextInput(
-			query = code,
-			onQueryChange = { code = UnlockCode.normalize(it) },
-			onQuerySubmit = {},
-		)
+		Text(stringResource(R.string.lbl_betterfin_lifetime_unlock))
+		Text(price ?: stringResource(R.string.msg_price_unavailable))
+		if (!status.isNullOrBlank()) Text(status.orEmpty())
 		Button(
-			enabled = !busy,
-			onClick = {
-				busy = true
-				scope.launch {
-					val result = trialRepository.redeem(code)
-					busy = false
-					if (result.ok && result.status == "unlocked") {
-						Toast.makeText(context, R.string.msg_unlock_success, Toast.LENGTH_LONG).show()
-						onUnlocked()
-					} else {
-						Toast.makeText(
-							context,
-							result.message ?: unlockFailed,
-							Toast.LENGTH_LONG,
-						).show()
-					}
-				}
-			},
+			enabled = storeAvailable,
+			onClick = { iap.purchase() },
 		) {
-			Text(stringResource(R.string.lbl_redeem_unlock_code))
+			Text(stringResource(R.string.lbl_buy_lifetime))
 		}
-		Text(stringResource(R.string.msg_amazon_purchase_coming))
+		Button(onClick = { iap.restore() }) {
+			Text(stringResource(R.string.lbl_restore_purchase))
+		}
 	}
 }

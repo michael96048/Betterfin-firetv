@@ -438,6 +438,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 // just resume
                 mVideoManager.play();
                 mPlaybackState = PlaybackState.PLAYING; // won't get another onPrepared call
+                org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
                 mFragment.setFadingEnabled(true);
                 startReportLoop();
                 break;
@@ -871,6 +872,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
         mPlaybackState = PlaybackState.PAUSED;
+        org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false);
         if (hasInitializedVideoManager()) mVideoManager.pause();
         if (mFragment != null) {
             mFragment.setFadingEnabled(false);
@@ -902,6 +904,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         stopReportLoop();
         if (mPlaybackState != PlaybackState.IDLE && mPlaybackState != PlaybackState.UNDEFINED) {
             mPlaybackState = PlaybackState.IDLE;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false);
 
             if (mVideoManager != null) mVideoManager.stopPlayback();
             if (getCurrentlyPlayingItem() != null && mCurrentStreamInfo != null) {
@@ -1076,6 +1079,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             } else {
                 mVideoManager.play();
                 mPlaybackState = PlaybackState.PLAYING;
+                org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
                 if (mFragment != null) mFragment.setFadingEnabled(true);
                 startReportLoop();
             }
@@ -1261,6 +1265,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
 
             mPlaybackState = PlaybackState.PLAYING;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
             interactionTracker.notifyStart(getCurrentlyPlayingItem());
             mCurrentTranscodeStartTime = mCurrentStreamInfo.getPlayMethod() == PlayMethod.TRANSCODE ? Instant.now().toEpochMilli() : 0;
             startReportLoop();

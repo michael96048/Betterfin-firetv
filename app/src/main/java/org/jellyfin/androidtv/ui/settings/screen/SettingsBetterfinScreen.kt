@@ -20,8 +20,8 @@ import org.jellyfin.androidtv.betterfin.profile.ProfilePinHasher
 import org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore
 import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.betterfin.trial.TrialAccess
+import org.jellyfin.androidtv.betterfin.trial.AmazonIapController
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
-import org.jellyfin.androidtv.betterfin.trial.UnlockCode
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -39,6 +39,8 @@ fun SettingsBetterfinScreen() {
 	val router = LocalRouter.current
 	val context = LocalContext.current
 	val trialRepository = koinInject<TrialRepository>()
+	val amazonIap = koinInject<AmazonIapController>()
+	val lifetimePrice by amazonIap.price.collectAsState()
 	val whoWatchingStore = koinInject<WhoWatchingStore>()
 	val userRepository = koinInject<UserRepository>()
 	val currentUser by userRepository.currentUser.collectAsState()
@@ -51,7 +53,6 @@ fun SettingsBetterfinScreen() {
 	var lowBandwidthMode by remember { mutableStateOf(userPreferences[UserPreferences.lowBandwidthMode]) }
 	var autoErrorReports by remember { mutableStateOf(userPreferences[UserPreferences.autoSendErrorReports]) }
 	var pin by remember { mutableStateOf("") }
-	var code by remember { mutableStateOf("") }
 
 	LaunchedEffect(Unit) {
 		trialAccess = trialRepository.refreshStatus()
@@ -77,22 +78,25 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
-			SearchTextInput(query = code, onQueryChange = { code = UnlockCode.normalize(it) }, onQuerySubmit = {})
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_betterfin_lifetime_unlock)) },
+				captionContent = { Text(lifetimePrice ?: stringResource(R.string.msg_price_unavailable)) },
+				onClick = { amazonIap.purchase() },
+				modifier = Modifier.focusKey("buy_lifetime"),
+			)
 		}
 		item {
 			ListButton(
-				headingContent = { Text(stringResource(R.string.lbl_redeem_unlock_code)) },
-				onClick = {
-					scope.launch {
-						val result = trialRepository.redeem(code)
-						Toast.makeText(
-							context,
-							if (result.ok && result.status == "unlocked") R.string.msg_unlock_success else R.string.msg_unlock_failed,
-							Toast.LENGTH_LONG,
-						).show()
-					}
-				},
-				modifier = Modifier.focusKey("redeem_code"),
+				headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
+				onClick = { amazonIap.restore() },
+				modifier = Modifier.focusKey("restore_purchase"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_about_privacy)) },
+				onClick = { router.push(Routes.BETTERFIN_PRIVACY) },
+				modifier = Modifier.focusKey(Routes.BETTERFIN_PRIVACY),
 			)
 		}
 		item {

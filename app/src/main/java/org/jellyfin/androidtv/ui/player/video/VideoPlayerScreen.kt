@@ -35,6 +35,13 @@ fun VideoPlayerScreen() {
 
 	ScreensaverLock(enabled = true)
 
+	val playState by playbackManager.state.playState.collectAsState()
+	LaunchedEffect(playState) {
+		org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(
+			playState == org.jellyfin.playback.core.model.PlayState.PLAYING,
+		)
+	}
+
 	val videoSize by playbackManager.state.videoSize.collectAsState()
 	val aspectRatio = videoSize.aspectRatio.takeIf { !it.isNaN() && it > 0f } ?: DefaultVideoAspectRatio
 

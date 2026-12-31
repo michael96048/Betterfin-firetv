@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.3
+- The lifetime unlock uses Amazon In-App Purchasing. Unlock codes are no longer entered in the app. Existing unlock-code users stay unlocked.
+- The screen stays on only while video is playing. Playback pauses when HDMI audio disconnects.
+- Settings, Betterfin, About/Privacy shows the privacy policy and terms with a QR code.
+- About and What's New show version 0.9.3.
+
 ## v0.9.2
 - The launcher icon, adaptive icon layers, and TV banner use the Betterfin chrome fin artwork. The banner is full-bleed 16:9.
 - About and What's New show version 0.9.2.

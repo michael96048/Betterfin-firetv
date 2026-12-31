@@ -124,6 +124,7 @@ object Routes {
 	const val CUSTOMIZE_HOME_ROWS = "/home/customize-rows"
 	const val BETTERFIN = "/betterfin"
 	const val BETTERFIN_SCREENSAVER = "/betterfin/screensaver"
+	const val BETTERFIN_PRIVACY = "/betterfin/privacy"
 	const val LICENSES = "/licenses"
 	const val LICENSE = "/license/{artifactId}"
 }
@@ -322,6 +323,9 @@ val routes = mapOf<String, RouteComposable>(
 	},
 	Routes.BETTERFIN_SCREENSAVER to {
 		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinScreensaverScreen()
+	},
+	Routes.BETTERFIN_PRIVACY to {
+		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinPrivacyScreen()
 	},
 	Routes.ABOUT to { context ->
 		SettingsAboutScreen(context.parameters["fromLogin"] == "true")
