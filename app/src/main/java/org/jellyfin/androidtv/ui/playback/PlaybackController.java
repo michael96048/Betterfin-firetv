@@ -1052,16 +1052,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mVideoManager.stopPlayback();
             mPlaybackState = PlaybackState.BUFFERING;
 
-            if (mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY) {
-                // A static direct-play URL ignores StartTimeTicks, so reopen the same file at the seek target.
-                mStartPosition = pos;
-                mRequestStartMs = pos;
-                mVideoManager.setMediaStreamInfo(api.getValue(), mCurrentStreamInfo, pos);
-                mVideoManager.start();
-                return;
-            }
-
-            playbackManager.getValue().changeVideoStream(mFragment, mCurrentStreamInfo, mCurrentOptions, requestStartTicks(pos), new Response<StreamInfo>(mFragment.getLifecycle()) {
+            long remuxStartMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(seekPos, false);
+            playbackManager.getValue().changeVideoStream(mFragment, mCurrentStreamInfo, mCurrentOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(remuxStartMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
                 @Override
                 public void onResponse(StreamInfo response) {
                     if (!isActive()) return;
@@ -1233,6 +1225,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 } else if (!mVideoManager.isSeekable() && mInitialSeekAttempts < 40) {
                     mInitialSeekAttempts++;
                     mHandler.postDelayed(this, 50);
+                } else if (!mVideoManager.isSeekable() && position > 0 && mCurrentStreamInfo != null && mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY) {
+                    switchDirectPlayToRemux(position);
+                    finishedInitialSeek = true;
                 } else {
                     boolean directPlay = mCurrentStreamInfo != null && mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY;
                     long itemDurationMs = getCurrentlyPlayingItem() != null && getCurrentlyPlayingItem().getRunTimeTicks() != null
@@ -1406,6 +1401,24 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     private void startResolvedItem(BaseItemDto item, long position, VideoOptions options, StreamInfo response) {
         boolean directPlay = response.getPlayMethod() == PlayMethod.DIRECT_PLAY;
+        String container = response.getContainer() != null ? response.getContainer() : response.getMediaSource() != null ? response.getMediaSource().getContainer() : null;
+        if (org.jellyfin.androidtv.betterfin.playback.ResumeStart.shouldRemuxDirectPlay(directPlay, container, false, false, position)) {
+            long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, false);
+            playbackManager.getValue().getRemuxStreamInfo(mFragment, options, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(earlyMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
+                @Override
+                public void onResponse(StreamInfo remuxResponse) {
+                    if (!isActive()) return;
+                    startItem(item, position, remuxResponse);
+                }
+
+                @Override
+                public void onError(Exception exception) {
+                    if (!isActive()) return;
+                    startItem(item, position, response);
+                }
+            });
+            return;
+        }
         long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, directPlay);
         if (directPlay || earlyMs == position || position <= 0L) {
             startItem(item, position, response);
@@ -1422,6 +1435,34 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             public void onError(Exception exception) {
                 if (!isActive()) return;
                 startItem(item, position, response);
+            }
+        });
+    }
+
+    private void switchDirectPlayToRemux(long positionMs) {
+        if (mFragment == null || mCurrentOptions == null || mCurrentStreamInfo == null) return;
+        mVideoManager.stopPlayback();
+        mPlaybackState = PlaybackState.BUFFERING;
+        long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(positionMs, false);
+        playbackManager.getValue().getRemuxStreamInfo(mFragment, mCurrentOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(earlyMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
+            @Override
+            public void onResponse(StreamInfo remuxResponse) {
+                if (!isActive()) return;
+                mCurrentStreamInfo = remuxResponse;
+                mStartPosition = positionMs;
+                mRequestStartMs = earlyMs;
+                mInitialSeekAttempts = 0;
+                finishedInitialSeek = false;
+                if (mVideoManager != null) {
+                    mVideoManager.setMediaStreamInfo(api.getValue(), remuxResponse, 0L);
+                    mVideoManager.start();
+                }
+            }
+
+            @Override
+            public void onError(Exception exception) {
+                if (!isActive()) return;
+                Timber.e(exception, "Unable to remux an unseekable direct-play stream");
             }
         });
     }

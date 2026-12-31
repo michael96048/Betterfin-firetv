@@ -42,6 +42,25 @@ object ResumeStart {
 	}
 
 	@JvmStatic
+	fun isMatroska(container: String?): Boolean {
+		val value = container?.lowercase().orEmpty()
+		return value.contains("mkv") || value.contains("matroska") || value.contains("webm")
+	}
+
+	@JvmStatic
+	fun shouldRemuxDirectPlay(
+		directPlay: Boolean,
+		container: String?,
+		seekableKnown: Boolean,
+		seekable: Boolean,
+		positionMs: Long,
+	): Boolean {
+		if (!directPlay || positionMs <= 0L) return false
+		if (isMatroska(container)) return true
+		return seekableKnown && !seekable
+	}
+
+	@JvmStatic
 	fun shouldCorrectEarlySeek(landedMs: Long, targetMs: Long, alreadyCorrected: Boolean): Boolean {
 		if (alreadyCorrected) return false
 		return landedMs < targetMs - SEEK_EARLY_TOLERANCE_MS

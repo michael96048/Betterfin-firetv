@@ -2,7 +2,8 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.8.",
+		"Betterfin 0.9.9.",
+		"Direct-play MKV resume and seeks use a server remux when the file cannot be seeked.",
 		"Resume and Next Episode start at the saved position on direct-play files.",
 		"A pause from another app clears the playing state and the keep-screen-on flag.",
 		"Next Episode starts at the saved position, and an unfinished Show-Shuffle no longer hides later normal progress.",

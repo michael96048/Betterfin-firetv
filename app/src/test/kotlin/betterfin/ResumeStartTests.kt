@@ -40,6 +40,16 @@ class ResumeStartTests : FunSpec({
 		ResumeStart.shouldSeekToSaved(600_000L, 600_000L) shouldBe false
 	}
 
+	test("direct-play MKV resume and seeks use a remux stream") {
+		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = false, seekable = false, positionMs = 300_000L) shouldBe true
+		ResumeStart.shouldRemuxDirectPlay(true, "matroska,webm", seekableKnown = true, seekable = true, positionMs = 240_000L) shouldBe true
+		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = true, seekable = false, positionMs = 0L) shouldBe false
+		ResumeStart.shouldRemuxDirectPlay(true, "mp4", seekableKnown = true, seekable = true, positionMs = 300_000L) shouldBe false
+		ResumeStart.shouldRemuxDirectPlay(true, "mp4", seekableKnown = true, seekable = false, positionMs = 91_000L) shouldBe true
+		ResumeStart.shouldRemuxDirectPlay(false, "mkv", seekableKnown = true, seekable = false, positionMs = 300_000L) shouldBe false
+		ResumeStart.requestStartMs(300_000L, directPlay = false) shouldBe 290_000L
+	}
+
 	test("manual HLS seek corrects only a landing more than three seconds early, once") {
 		ResumeStart.shouldCorrectEarlySeek(10_000L, 14_000L, alreadyCorrected = false) shouldBe true
 		ResumeStart.shouldCorrectEarlySeek(12_000L, 14_000L, alreadyCorrected = false) shouldBe false

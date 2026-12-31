@@ -49,7 +49,17 @@ val playbackModule = module {
 			requestTimeout = Duration.ZERO
 		)
 
-		OkHttpDataSource.Factory(okHttpFactory.createClient(httpClientOptions))
+		val playbackClient = okHttpFactory.createClient(httpClientOptions).newBuilder()
+			.addInterceptor { chain ->
+				// Keep Content-Length and byte ranges intact so Matroska can read cues at the end of the file.
+				chain.proceed(
+					chain.request().newBuilder()
+						.header("Accept-Encoding", "identity")
+						.build(),
+				)
+			}
+			.build()
+		OkHttpDataSource.Factory(playbackClient)
 	}
 
 	single { createPlaybackManager() }

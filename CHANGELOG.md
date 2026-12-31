@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.9
+- Direct-play MKV resume and manual seeks switch to a server HLS remux so playback does not restart at 0.
+- Playback requests ask for an uncompressed response so Matroska cue reads can use byte ranges.
+- About and What's New show version 0.9.9.
+
 ## v0.9.8
 - Direct-play resume and Next Episode start at the saved position again.
 - The 10 second early server start applies only to remux and transcode streams.
