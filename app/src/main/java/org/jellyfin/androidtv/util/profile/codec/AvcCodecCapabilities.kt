@@ -34,12 +34,13 @@ class AvcCodecCapabilities(
 		private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 	}
 
-	fun supportsAvc(): Boolean = query.hasCodecForMime(MIME)
+	fun supportsAvc(): Boolean = query.hasCodecForMime(MIME, hardwareOnly = true)
 
 	fun supportsAvcHigh10(): Boolean = query.hasDecoder(
 		MIME,
 		CodecProfileLevel.AVCProfileHigh10,
 		CodecProfileLevel.AVCLevel4,
+		hardwareOnly = true,
 	)
 
 	fun getMainLevel(): Int = getLevel(CodecProfileLevel.AVCProfileMain)
@@ -47,7 +48,7 @@ class AvcCodecCapabilities(
 	fun getHigh10Level(): Int = getLevel(CodecProfileLevel.AVCProfileHigh10)
 
 	private fun getLevel(profile: Int): Int {
-		val level = query.getDecoderLevel(MIME, profile)
+		val level = query.getDecoderLevel(MIME, profile, hardwareOnly = true)
 
 		return LEVEL_MAP.asReversed().find { (codecLevel, _) ->
 			level >= codecLevel

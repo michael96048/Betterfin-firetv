@@ -2,9 +2,14 @@ package org.jellyfin.androidtv.betterfin.profile
 
 import android.content.Context
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class ProfilePictureStore(context: Context) {
 	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+	private val _revision = MutableStateFlow(0)
+	val revision: StateFlow<Int> = _revision.asStateFlow()
 
 	fun choice(userId: String): String? = prefs.getString(key(userId), null)
 
@@ -13,6 +18,7 @@ class ProfilePictureStore(context: Context) {
 			if (assetPath.isNullOrBlank()) remove(key(userId))
 			else putString(key(userId), assetPath)
 		}
+		_revision.value = _revision.value + 1
 	}
 
 	companion object {

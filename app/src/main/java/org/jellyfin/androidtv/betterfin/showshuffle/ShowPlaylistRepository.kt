@@ -33,6 +33,16 @@ class ShowPlaylistRepository(
 		return ShowShuffleEngine.mergeSeriesIds(serverIds, nativeIds)
 	}
 
+	suspend fun addItem(playlistId: UUID, itemId: UUID): Boolean = try {
+		withContext(Dispatchers.IO) {
+			api.playlistsApi.addItemToPlaylist(playlistId = playlistId, ids = listOf(itemId))
+		}
+		true
+	} catch (error: Exception) {
+		Timber.e(error, "Unable to add item to playlist")
+		false
+	}
+
 	suspend fun addSeries(playlistId: UUID, seriesId: UUID): Boolean {
 		val ids = getSeriesIds(playlistId).toMutableList()
 		if (ids.none { it.equals(seriesId.toString(), ignoreCase = true) }) {

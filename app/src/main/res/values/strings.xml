@@ -76,6 +76,7 @@
     <string name="lbl_favorites">Favorites</string>
     <string name="lbl_watch_later">Watch Later</string>
     <string name="lbl_save_to_watch_later">Save to Watch Later</string>
+    <string name="lbl_add_to_playlist">Add To Playlist</string>
     <string name="lbl_remove_from_watch_later">Remove from Watch Later</string>
     <string name="lbl_profile_pin_field">Profile PIN</string>
     <string name="lbl_change_picture">Change picture</string>

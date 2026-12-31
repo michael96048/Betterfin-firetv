@@ -31,6 +31,57 @@ object BetterfinActions {
 	}
 
 	@JvmStatic
+	fun toggleWatchLater(context: Context, item: BaseItemDto) {
+		val repo by inject<org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository>(org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository::class.java)
+		ProcessLifecycleOwner.get().lifecycleScope.launch {
+			val saved = repo.contains(item.id)
+			val ok = repo.setSaved(item.id, !saved)
+			Toast.makeText(
+				context,
+				if (!ok) R.string.msg_playlist_update_failed
+				else if (!saved) R.string.lbl_save_to_watch_later
+				else R.string.lbl_remove_from_watch_later,
+				Toast.LENGTH_SHORT,
+			).show()
+		}
+	}
+
+	@JvmStatic
+	fun addItemToPlaylist(context: Context, item: BaseItemDto) {
+		val repo by inject<ShowPlaylistRepository>(ShowPlaylistRepository::class.java)
+		ProcessLifecycleOwner.get().lifecycleScope.launch {
+			val playlists = repo.listPlaylists().filter {
+				it.name?.startsWith(org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.SERVER_PLAYLIST) != true
+			}
+			val labels = playlists.map { it.name ?: context.getString(R.string.lbl_playlists) }.toMutableList()
+			labels.add(0, context.getString(R.string.lbl_new_playlist))
+			AlertDialog.Builder(context)
+				.setTitle(R.string.lbl_add_to_playlist)
+				.setItems(labels.toTypedArray()) { _, which ->
+					ProcessLifecycleOwner.get().lifecycleScope.launch {
+						val playlistId = if (which == 0) {
+							repo.createPlaylist(item.name ?: context.getString(R.string.lbl_playlists))
+						} else {
+							playlists.getOrNull(which - 1)?.id
+						}
+						if (playlistId == null) {
+							Toast.makeText(context, R.string.msg_playlist_update_failed, Toast.LENGTH_LONG).show()
+							return@launch
+						}
+						val ok = repo.addItem(playlistId, item.id)
+						Toast.makeText(
+							context,
+							if (ok) R.string.lbl_add_to_playlist else R.string.msg_playlist_update_failed,
+							Toast.LENGTH_LONG,
+						).show()
+					}
+				}
+				.setNegativeButton(R.string.lbl_cancel, null)
+				.show()
+		}
+	}
+
+	@JvmStatic
 	fun addShowToPlaylist(fragment: Fragment, series: BaseItemDto) {
 		addShowToPlaylist(fragment.requireContext(), series)
 	}

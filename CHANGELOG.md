@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.12
+- Cold launch shows Who's watching when that setting is on. The last user is focused, and nothing signs in until center or OK.
+- The Home avatar and Switch user open Who's watching. Choosing a server goes to username and password sign-in.
+- The Home avatar updates as soon as a profile picture is chosen or removed.
+- Item options include Save to Watch Later or Remove from Watch Later, and Add To Playlist.
+- Direct play requires a hardware video decoder. Software-only decode, including the emulator, falls back to transcoding.
+- About and What's New show version 0.9.12.
+
 ## v0.9.11
 - Both profile picture pickers can remove the device-local picture and restore the server image or initials.
 - Who's watching asks before removing a user. Cancel is focused, and Back cancels.

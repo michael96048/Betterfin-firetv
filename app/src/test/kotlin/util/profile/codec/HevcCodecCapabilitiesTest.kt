@@ -27,49 +27,49 @@ class HevcCodecCapabilitiesTest : FunSpec({
 
 	test("supportsHevc returns true when device has HEVC decoder") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeHevc) } returns true
+			every { hasCodecForMime(mimeHevc, hardwareOnly = true) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevc() shouldBe true
 	}
 
 	test("supportsHevc returns false when device has no HEVC decoder") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeHevc) } returns false
+			every { hasCodecForMime(mimeHevc, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevc() shouldBe false
 	}
 
 	test("supportsHevcMain10 returns true when device supports Main10 at Level 4") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevcMain10() shouldBe true
 	}
 
 	test("supportsHevcMain10 returns false when device lacks Main10 support") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcMain10() shouldBe false
 	}
 
 	test("supportsHevcDolbyVision returns true when device has Dolby Vision codec") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeDolbyVision) } returns true
+			every { hasCodecForMime(mimeDolbyVision, hardwareOnly = true) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevcDolbyVision() shouldBe true
 	}
 
 	test("supportsHevcDolbyVision returns false when device has no Dolby Vision codec") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeDolbyVision) } returns false
+			every { hasCodecForMime(mimeDolbyVision, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcDolbyVision() shouldBe false
 	}
 
 	test("supportsHevcDolbyVisionEL returns true when device has Profile 7 decoder and multi-instance HEVC") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24) } returns true
+			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24, hardwareOnly = true) } returns true
 			every { supportsMultiInstance(mimeHevc) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevcDolbyVisionEL() shouldBe true
@@ -77,7 +77,7 @@ class HevcCodecCapabilitiesTest : FunSpec({
 
 	test("supportsHevcDolbyVisionEL returns false when device has Profile 7 but no multi-instance") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24) } returns true
+			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24, hardwareOnly = true) } returns true
 			every { supportsMultiInstance(mimeHevc) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcDolbyVisionEL() shouldBe false
@@ -85,21 +85,21 @@ class HevcCodecCapabilitiesTest : FunSpec({
 
 	test("supportsHevcDolbyVisionEL returns false when device lacks Profile 7 decoder") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24) } returns false
+			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcDolbyVisionEL() shouldBe false
 	}
 
 	test("supportsHevcHDR10 returns true when device supports Main10 HDR10") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevcHDR10() shouldBe true
 	}
 
 	test("supportsHevcHDR10 returns false when device lacks Main10 HDR10") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcHDR10() shouldBe false
 	}
@@ -113,7 +113,7 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("supportsHevcHDR10Plus returns true when sdkInt >= 29 and device supports Main10 HDR10Plus") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns true
 		}
 		HevcCodecCapabilities(query).supportsHevcHDR10Plus() shouldBe true
 	}
@@ -121,35 +121,35 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("supportsHevcHDR10Plus returns false when sdkInt >= 29 but device lacks Main10 HDR10Plus") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
 		}
 		HevcCodecCapabilities(query).supportsHevcHDR10Plus() shouldBe false
 	}
 
 	test("getMainLevel returns mapped level for device with Main Level 4.1") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns CodecProfileLevel.HEVCMainTierLevel41
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel41
 		}
 		HevcCodecCapabilities(query).getMainLevel() shouldBe 123
 	}
 
 	test("getMainLevel returns mapped level for device with Main Level 5.1") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns CodecProfileLevel.HEVCMainTierLevel51
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel51
 		}
 		HevcCodecCapabilities(query).getMainLevel() shouldBe 153
 	}
 
 	test("getMainLevel returns mapped level for device with Main Level 6.2") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns CodecProfileLevel.HEVCMainTierLevel62
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel62
 		}
 		HevcCodecCapabilities(query).getMainLevel() shouldBe 186
 	}
 
 	test("getMainLevel returns 0 when device reports no HEVC Main support") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns 0
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns 0
 		}
 		HevcCodecCapabilities(query).getMainLevel() shouldBe 0
 	}
@@ -157,21 +157,21 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("getMainLevel maps level between known values to the lower known level") {
 		val query = mockk<MediaCodecQuery> {
 			// Return a value between HEVCMainTierLevel4 and HEVCMainTierLevel41
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns (CodecProfileLevel.HEVCMainTierLevel4 + 1)
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns (CodecProfileLevel.HEVCMainTierLevel4 + 1)
 		}
 		HevcCodecCapabilities(query).getMainLevel() shouldBe 120
 	}
 
 	test("getMain10Level returns mapped level for device with Main10 Level 5.1") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10) } returns CodecProfileLevel.HEVCMainTierLevel51
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel51
 		}
 		HevcCodecCapabilities(query).getMain10Level() shouldBe 153
 	}
 
 	test("getMain10Level returns 0 when device has no Main10 support") {
 		val query = mockk<MediaCodecQuery> {
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10) } returns 0
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10, hardwareOnly = true) } returns 0
 		}
 		HevcCodecCapabilities(query).getMain10Level() shouldBe 0
 	}
@@ -190,14 +190,14 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("Shield TV profile: Main10 + HDR10 + Level 5.1") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeHevc) } returns true
-			every { hasCodecForMime(mimeDolbyVision) } returns true
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4) } returns true
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4) } returns true
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24) } returns false
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns CodecProfileLevel.HEVCMainTierLevel51
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10) } returns CodecProfileLevel.HEVCMainTierLevel51
+			every { hasCodecForMime(mimeHevc, hardwareOnly = true) } returns true
+			every { hasCodecForMime(mimeDolbyVision, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24, hardwareOnly = true) } returns false
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel51
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel51
 		}
 		val hevc = HevcCodecCapabilities(query)
 
@@ -214,13 +214,13 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("Budget device profile: basic HEVC only, no HDR") {
 		every { AndroidVersion.sdkInt } returns apiN
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeHevc) } returns true
-			every { hasCodecForMime(mimeDolbyVision) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns CodecProfileLevel.HEVCMainTierLevel41
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10) } returns 0
+			every { hasCodecForMime(mimeHevc, hardwareOnly = true) } returns true
+			every { hasCodecForMime(mimeDolbyVision, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns CodecProfileLevel.HEVCMainTierLevel41
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10, hardwareOnly = true) } returns 0
 		}
 		val hevc = HevcCodecCapabilities(query)
 
@@ -236,14 +236,14 @@ class HevcCodecCapabilitiesTest : FunSpec({
 	test("No HEVC support at all") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeHevc) } returns false
-			every { hasCodecForMime(mimeDolbyVision) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4) } returns false
-			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24) } returns false
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain) } returns 0
-			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10) } returns 0
+			every { hasCodecForMime(mimeHevc, hardwareOnly = true) } returns false
+			every { hasCodecForMime(mimeDolbyVision, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeHevc, CodecProfileLevel.HEVCProfileMain10HDR10Plus, CodecProfileLevel.HEVCMainTierLevel4, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeDolbyVision, CodecProfileLevel.DolbyVisionProfileDvheDtb, CodecProfileLevel.DolbyVisionLevelHd24, hardwareOnly = true) } returns false
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain, hardwareOnly = true) } returns 0
+			every { getDecoderLevel(mimeHevc, CodecProfileLevel.HEVCProfileMain10, hardwareOnly = true) } returns 0
 		}
 		val hevc = HevcCodecCapabilities(query)
 

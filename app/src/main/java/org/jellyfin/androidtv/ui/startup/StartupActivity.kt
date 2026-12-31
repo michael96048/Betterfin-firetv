@@ -41,7 +41,6 @@ import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.startup.fragment.SelectServerFragment
-import org.jellyfin.androidtv.ui.startup.fragment.ServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.SplashFragment
 import org.jellyfin.androidtv.ui.startup.fragment.StartupToolbarFragment
 import org.jellyfin.androidtv.util.applyTheme
@@ -141,27 +140,12 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 						}
 						else -> trialGateCompleted = true
 					}
-					if (shouldShowWhoWatching()) {
-						holdSavedSessionForWhoWatching()
-						showWhoWatching()
-						return@launch
-					}
-					openNextActivity()
+					routeAfterServersLoaded(hasSession = true)
 				}
 			} else {
 				// Clear audio queue in case left over from last run
 				mediaManager.clearAudioQueue()
-
-				val storedUsers = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
-				if (storedUsers > 0) {
-					holdSavedSessionForWhoWatching()
-					showWhoWatching()
-				}
-				else {
-					val server = startupViewModel.getLastServer()
-					if (server != null) showServer(server.id)
-					else showServerSelection()
-				}
+				lifecycleScope.launch { routeAfterServersLoaded(hasSession = false) }
 			}
 		}.launchIn(lifecycleScope)
 
@@ -229,22 +213,42 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		}
 	}
 
-	private fun showServer(id: UUID) = supportFragmentManager.commit {
+	private fun showCredentialLogin(id: UUID) = supportFragmentManager.commit {
 		replace<StartupToolbarFragment>(R.id.content_view)
-		add<ServerFragment>(
-			R.id.content_view, null, createBundle {
-				putString(ServerFragment.ARG_SERVER_ID, id.toString())
-			}
+		add<org.jellyfin.androidtv.ui.startup.fragment.UserLoginFragment>(
+			R.id.content_view,
+			null,
+			createBundle {
+				putString(org.jellyfin.androidtv.ui.startup.fragment.UserLoginFragment.ARG_SERVER_ID, id.toString())
+				putBoolean(org.jellyfin.androidtv.ui.startup.fragment.UserLoginFragment.ARG_SKIP_QUICKCONNECT, true)
+			},
 		)
 	}
 
-	private fun shouldShowWhoWatching(): Boolean {
-		val count = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
-		return org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.shouldPresentPicker(
+	private suspend fun storedUserCount(): Int {
+		serverRepository.loadStoredServers()
+		return serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
+	}
+
+	private suspend fun routeAfterServersLoaded(hasSession: Boolean) {
+		val destination = org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.coldLaunchDestination(
 			enabled = whoWatchingStore.isEnabled(),
-			storedUserCount = count,
+			storedUserCount = storedUserCount(),
+			hasSession = hasSession,
 			completed = whoWatchingCompleted,
 		)
+		when (destination) {
+			org.jellyfin.androidtv.betterfin.profile.StartupDestination.WHO_WATCHING -> {
+				holdSavedSessionForWhoWatching()
+				showWhoWatching()
+			}
+			org.jellyfin.androidtv.betterfin.profile.StartupDestination.HOME -> openNextActivity()
+			org.jellyfin.androidtv.betterfin.profile.StartupDestination.SERVER_SETUP -> {
+				val server = startupViewModel.getLastServer()
+				if (server != null) showCredentialLogin(server.id)
+				else showServerSelection()
+			}
+		}
 	}
 
 	private fun holdSavedSessionForWhoWatching() {
@@ -292,8 +296,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	override fun onBetterfinUnlocked() {
 		trialGateCompleted = true
 		lifecycleScope.launch {
-			if (shouldShowWhoWatching()) showWhoWatching()
-			else openNextActivity()
+			routeAfterServersLoaded(hasSession = sessionRepository.currentSession.value != null)
 		}
 	}
 

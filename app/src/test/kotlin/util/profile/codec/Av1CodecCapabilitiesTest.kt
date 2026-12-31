@@ -29,14 +29,14 @@ class Av1CodecCapabilitiesTest : FunSpec({
 
 	test("supportsAv1 returns true when device has AV1 decoder") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeAv1) } returns true
+			every { hasCodecForMime(mimeAv1, hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1() shouldBe true
 	}
 
 	test("supportsAv1 returns false when device has no AV1 decoder") {
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeAv1) } returns false
+			every { hasCodecForMime(mimeAv1, hardwareOnly = true) } returns false
 		}
 		Av1CodecCapabilities(query).supportsAv1() shouldBe false
 	}
@@ -44,7 +44,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1Main10 returns true when device supports Main10 at Level 5") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns true
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1Main10() shouldBe true
 	}
@@ -52,7 +52,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1Main10 returns false when device lacks Main10 support") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns false
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns false
 		}
 		Av1CodecCapabilities(query).supportsAv1Main10() shouldBe false
 	}
@@ -60,7 +60,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1Main10 uses fallback constants on pre-Q devices") {
 		every { AndroidVersion.sdkInt } returns apiQ - 1
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(any(), any(), any()) } returns true
+			every { hasDecoder(any(), any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1Main10()
 
@@ -69,6 +69,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 				mimeAv1,
 				Av1CodecCapabilities.AV1_PROFILE_MAIN10,
 				Av1CodecCapabilities.AV1_LEVEL5,
+				hardwareOnly = true,
 			)
 		}
 	}
@@ -76,7 +77,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1DolbyVision returns true when device has DV decoder") {
 		every { AndroidVersion.sdkInt } returns apiN
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeDolbyVision, any(), any()) } returns true
+			every { hasDecoder(mimeDolbyVision, any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1DolbyVision() shouldBe true
 	}
@@ -84,7 +85,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1DolbyVision returns false when device has no DV decoder") {
 		every { AndroidVersion.sdkInt } returns apiN
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeDolbyVision, any(), any()) } returns false
+			every { hasDecoder(mimeDolbyVision, any(), any(), hardwareOnly = true) } returns false
 		}
 		Av1CodecCapabilities(query).supportsAv1DolbyVision() shouldBe false
 	}
@@ -92,7 +93,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1DolbyVision uses fallback DV constant on pre-R devices") {
 		every { AndroidVersion.sdkInt } returns apiN
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(any(), any(), any()) } returns true
+			every { hasDecoder(any(), any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1DolbyVision()
 
@@ -101,6 +102,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 				mimeDolbyVision,
 				Av1CodecCapabilities.DV_PROFILE_DVAV1_10,
 				CodecProfileLevel.DolbyVisionLevelHd24,
+				hardwareOnly = true,
 			)
 		}
 	}
@@ -108,7 +110,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10 returns true when device supports Main10 HDR10") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns true
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10() shouldBe true
 	}
@@ -116,7 +118,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10 returns false when device lacks Main10 HDR10") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns false
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns false
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10() shouldBe false
 	}
@@ -124,7 +126,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10 uses fallback constants on pre-Q devices") {
 		every { AndroidVersion.sdkInt } returns apiQ - 1
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(any(), any(), any()) } returns true
+			every { hasDecoder(any(), any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10()
 
@@ -133,6 +135,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 				mimeAv1,
 				Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10,
 				Av1CodecCapabilities.AV1_LEVEL5,
+				hardwareOnly = true,
 			)
 		}
 	}
@@ -140,7 +143,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10Plus returns true when device supports Main10 HDR10Plus") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns true
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10Plus() shouldBe true
 	}
@@ -148,7 +151,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10Plus returns false when device lacks Main10 HDR10Plus") {
 		every { AndroidVersion.sdkInt } returns apiQ
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(mimeAv1, any(), any()) } returns false
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns false
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10Plus() shouldBe false
 	}
@@ -156,7 +159,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("supportsAv1HDR10Plus uses fallback constants on pre-Q devices") {
 		every { AndroidVersion.sdkInt } returns apiQ - 1
 		val query = mockk<MediaCodecQuery> {
-			every { hasDecoder(any(), any(), any()) } returns true
+			every { hasDecoder(any(), any(), any(), hardwareOnly = true) } returns true
 		}
 		Av1CodecCapabilities(query).supportsAv1HDR10Plus()
 
@@ -165,6 +168,7 @@ class Av1CodecCapabilitiesTest : FunSpec({
 				mimeAv1,
 				Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10_PLUS,
 				Av1CodecCapabilities.AV1_LEVEL5,
+				hardwareOnly = true,
 			)
 		}
 	}
@@ -173,9 +177,9 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("Modern device profile: full AV1 + DolbyVision + HDR10+") {
 		every { AndroidVersion.sdkInt } returns apiR
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeAv1) } returns true
-			every { hasDecoder(mimeAv1, any(), any()) } returns true
-			every { hasDecoder(mimeDolbyVision, any(), any()) } returns true
+			every { hasCodecForMime(mimeAv1, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns true
+			every { hasDecoder(mimeDolbyVision, any(), any(), hardwareOnly = true) } returns true
 		}
 		val av1 = Av1CodecCapabilities(query)
 
@@ -189,11 +193,11 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("Fire TV profile: AV1 on older API with fallback constants, no DolbyVision") {
 		every { AndroidVersion.sdkInt } returns apiN
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeAv1) } returns true
-			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10, Av1CodecCapabilities.AV1_LEVEL5) } returns true
-			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10, Av1CodecCapabilities.AV1_LEVEL5) } returns true
-			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10_PLUS, Av1CodecCapabilities.AV1_LEVEL5) } returns false
-			every { hasDecoder(mimeDolbyVision, any(), any()) } returns false
+			every { hasCodecForMime(mimeAv1, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10, Av1CodecCapabilities.AV1_LEVEL5, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10, Av1CodecCapabilities.AV1_LEVEL5, hardwareOnly = true) } returns true
+			every { hasDecoder(mimeAv1, Av1CodecCapabilities.AV1_PROFILE_MAIN10_HDR10_PLUS, Av1CodecCapabilities.AV1_LEVEL5, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeDolbyVision, any(), any(), hardwareOnly = true) } returns false
 		}
 		val av1 = Av1CodecCapabilities(query)
 
@@ -207,9 +211,9 @@ class Av1CodecCapabilitiesTest : FunSpec({
 	test("No AV1 support at all") {
 		every { AndroidVersion.sdkInt } returns apiR
 		val query = mockk<MediaCodecQuery> {
-			every { hasCodecForMime(mimeAv1) } returns false
-			every { hasDecoder(mimeAv1, any(), any()) } returns false
-			every { hasDecoder(mimeDolbyVision, any(), any()) } returns false
+			every { hasCodecForMime(mimeAv1, hardwareOnly = true) } returns false
+			every { hasDecoder(mimeAv1, any(), any(), hardwareOnly = true) } returns false
+			every { hasDecoder(mimeDolbyVision, any(), any(), hardwareOnly = true) } returns false
 		}
 		val av1 = Av1CodecCapabilities(query)
 

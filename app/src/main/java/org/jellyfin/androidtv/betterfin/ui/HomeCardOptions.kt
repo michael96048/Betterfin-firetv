@@ -11,12 +11,14 @@ import org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository
 import org.jellyfin.androidtv.betterfin.home.HomeRowItems
 import org.jellyfin.androidtv.betterfin.home.HomeRowSnapshot
 import org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore
+import org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository
 import org.jellyfin.androidtv.constant.CustomMessage
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.sdk.model.api.BaseItemDto
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.koin.java.KoinJavaComponent.inject
 
 object HomeCardOptions {
@@ -27,11 +29,34 @@ object HomeCardOptions {
 		continueWatchingRow: Boolean,
 	) {
 		val item = rowItem.baseItem ?: return
+		activity.lifecycleScope.launch {
+			val watchLater by inject<WatchLaterRepository>(WatchLaterRepository::class.java)
+			val saved = runCatching { watchLater.contains(item.id) }.getOrDefault(false)
+			showMenu(activity, item, rowItem, adapter, continueWatchingRow, saved)
+		}
+	}
+
+	private fun showMenu(
+		activity: FragmentActivity,
+		item: BaseItemDto,
+		rowItem: BaseRowItem,
+		adapter: MutableObjectAdapter<*>?,
+		continueWatchingRow: Boolean,
+		savedToWatchLater: Boolean,
+	) {
 		val labels = mutableListOf<String>()
 		val played = item.userData?.played == true
 		labels += activity.getString(if (played) R.string.lbl_mark_unwatched else R.string.lbl_mark_watched)
 		if (continueWatchingRow) {
 			labels += activity.getString(R.string.lbl_remove_continue_watching)
+		}
+		if (canOfferWatchLater(item)) {
+			labels += activity.getString(
+				if (savedToWatchLater) R.string.lbl_remove_from_watch_later else R.string.lbl_save_to_watch_later,
+			)
+		}
+		if (canOfferPlaylist(item)) {
+			labels += activity.getString(R.string.lbl_add_to_playlist)
 		}
 
 		AlertDialog.Builder(activity)
@@ -39,11 +64,31 @@ object HomeCardOptions {
 			.setItems(labels.toTypedArray()) { _, which ->
 				when (labels[which]) {
 					activity.getString(R.string.lbl_remove_continue_watching) -> confirmRemove(activity, item, rowItem, adapter)
+					activity.getString(R.string.lbl_save_to_watch_later),
+					activity.getString(R.string.lbl_remove_from_watch_later),
+					-> BetterfinActions.toggleWatchLater(activity, item)
+					activity.getString(R.string.lbl_add_to_playlist) -> BetterfinActions.addItemToPlaylist(activity, item)
 					else -> markPlayed(activity, item, rowItem, adapter, played = !played, continueWatchingRow)
 				}
 			}
 			.show()
 	}
+
+	private fun canOfferWatchLater(item: BaseItemDto): Boolean = item.type in setOf(
+		BaseItemKind.MOVIE,
+		BaseItemKind.EPISODE,
+		BaseItemKind.SERIES,
+		BaseItemKind.SEASON,
+		BaseItemKind.VIDEO,
+		BaseItemKind.MUSIC_VIDEO,
+		BaseItemKind.BOX_SET,
+	)
+
+	private fun canOfferPlaylist(item: BaseItemDto): Boolean = item.type !in setOf(
+		BaseItemKind.COLLECTION_FOLDER,
+		BaseItemKind.USER_VIEW,
+		BaseItemKind.PLAYLIST,
+	)
 
 	private fun confirmRemove(
 		activity: FragmentActivity,

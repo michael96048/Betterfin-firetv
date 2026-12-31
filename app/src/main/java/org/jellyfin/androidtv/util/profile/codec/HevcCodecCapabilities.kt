@@ -29,26 +29,29 @@ class HevcCodecCapabilities(
 		private const val MIME_DOLBY_VISION = MimeTypes.VIDEO_DOLBY_VISION
 	}
 
-	fun supportsHevc(): Boolean = query.hasCodecForMime(MIME_HEVC)
+	fun supportsHevc(): Boolean = query.hasCodecForMime(MIME_HEVC, hardwareOnly = true)
 
 	fun supportsHevcMain10(): Boolean = query.hasDecoder(
 		MIME_HEVC,
 		CodecProfileLevel.HEVCProfileMain10,
 		CodecProfileLevel.HEVCMainTierLevel4,
+		hardwareOnly = true,
 	)
 
-	fun supportsHevcDolbyVision(): Boolean = query.hasCodecForMime(MIME_DOLBY_VISION)
+	fun supportsHevcDolbyVision(): Boolean = query.hasCodecForMime(MIME_DOLBY_VISION, hardwareOnly = true)
 
 	fun supportsHevcDolbyVisionEL(): Boolean = query.hasDecoder(
 		MIME_DOLBY_VISION,
 		CodecProfileLevel.DolbyVisionProfileDvheDtb,
 		CodecProfileLevel.DolbyVisionLevelHd24,
+		hardwareOnly = true,
 	) && query.supportsMultiInstance(MIME_HEVC)
 
 	fun supportsHevcHDR10(): Boolean = query.hasDecoder(
 		MIME_HEVC,
 		CodecProfileLevel.HEVCProfileMain10HDR10,
 		CodecProfileLevel.HEVCMainTierLevel4,
+		hardwareOnly = true,
 	)
 
 	fun supportsHevcHDR10Plus(): Boolean =
@@ -57,6 +60,7 @@ class HevcCodecCapabilities(
 				MIME_HEVC,
 				CodecProfileLevel.HEVCProfileMain10HDR10Plus,
 				CodecProfileLevel.HEVCMainTierLevel4,
+				hardwareOnly = true,
 			)
 
 	fun getMainLevel(): Int = getLevel(CodecProfileLevel.HEVCProfileMain)
@@ -64,7 +68,7 @@ class HevcCodecCapabilities(
 	fun getMain10Level(): Int = getLevel(CodecProfileLevel.HEVCProfileMain10)
 
 	private fun getLevel(profile: Int): Int {
-		val level = query.getDecoderLevel(MIME_HEVC, profile)
+		val level = query.getDecoderLevel(MIME_HEVC, profile, hardwareOnly = true)
 
 		return LEVEL_MAP.asReversed().find { (codecLevel, _) ->
 			level >= codecLevel
