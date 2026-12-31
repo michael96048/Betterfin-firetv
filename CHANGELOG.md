@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.1.0-beta.17
+- Preferences opens without crashing. Settings icons use a raster copy of the launcher icon.
 - Details keep the title, logo, status badges, and rating badges inside the top of the screen. The series logo shows when the library has one.
 - Series, season, and episode details show the real title logo and never a BlurHash placeholder. The title text stays visible until the logo loads.
 - Search uses an on-screen keyboard and title suggestions, and voice search is removed.
