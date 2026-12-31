@@ -21,7 +21,7 @@ class MyDetailsOverviewRowPresenter(
 		private val binding get() = detailRowView.binding
 
 		fun setItem(row: MyDetailsOverviewRow) {
-			setTitle(row.item.name)
+			setTitle(org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.displayName(row.item.name))
 
 			InfoLayoutHelper.addInfoRow(view.context, row.item, row.item.mediaSources?.getOrNull(row.selectedMediaSourceIndex), binding.fdMainInfoRow, false)
 			binding.fdGenreRow.text = row.item.genres?.joinToString(" / ")

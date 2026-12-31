@@ -151,9 +151,13 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				// Clear audio queue in case left over from last run
 				mediaManager.clearAudioQueue()
 
-				val server = startupViewModel.getLastServer()
-				if (server != null) showServer(server.id)
-				else showServerSelection()
+				val storedUsers = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
+				if (storedUsers > 0) showWhoWatching()
+				else {
+					val server = startupViewModel.getLastServer()
+					if (server != null) showServer(server.id)
+					else showServerSelection()
+				}
 			}
 		}.launchIn(lifecycleScope)
 
@@ -233,7 +237,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	private fun shouldShowWhoWatching(): Boolean {
 		if (whoWatchingCompleted || !whoWatchingStore.isEnabled()) return false
 		val count = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
-		return count >= 2
+		return count >= 1
 	}
 
 	private fun showWhoWatching() = supportFragmentManager.commit {
@@ -259,6 +263,19 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	override fun onWhoWatchingAddProfile() {
 		whoWatchingCompleted = true
 		showServerSelection()
+	}
+
+	override fun onWhoWatchingChangePicture(user: org.jellyfin.androidtv.auth.model.PrivateUser) {
+		supportFragmentManager.commit {
+			replace<org.jellyfin.androidtv.betterfin.ui.ProfilePicturePickerFragment>(
+				R.id.content_view,
+				null,
+				org.jellyfin.androidtv.util.createBundle {
+					putString(org.jellyfin.androidtv.betterfin.ui.ProfilePicturePickerFragment.ARG_USER_ID, user.id.toString())
+				},
+			)
+			addToBackStack(null)
+		}
 	}
 
 	override fun onBetterfinUnlocked() {

@@ -145,6 +145,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 						}
 				}
 			}
+			rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentWatchLaterRow(lifecycleScope))
 			if (!continueWatchingAdded && nextUpVisible) {
 				val row = org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope)
 				continueWatchingRow = row

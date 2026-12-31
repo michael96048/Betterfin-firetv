@@ -170,6 +170,8 @@ val appModule = module {
 	single { org.jellyfin.androidtv.betterfin.trial.TrialRepository(androidContext(), get()) }
 	single { org.jellyfin.androidtv.betterfin.trial.AmazonIapController(androidContext(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository(get()) }
 	single { org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository(get(), get(), get()) }

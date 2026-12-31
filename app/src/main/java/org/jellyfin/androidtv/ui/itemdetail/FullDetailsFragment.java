@@ -997,6 +997,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             });
             favButton.setActivated(userData.isFavorite());
             mDetailsOverviewRow.addAction(favButton);
+
+            if (baseItem.getType() == BaseItemKind.MOVIE || baseItem.getType() == BaseItemKind.SERIES || baseItem.getType() == BaseItemKind.EPISODE) {
+                TextUnderButton watchLaterButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_save_to_watch_later), v ->
+                        org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(FullDetailsFragment.this, mBaseItem, (TextUnderButton) v));
+                mDetailsOverviewRow.addAction(watchLaterButton);
+            }
         }
 
         if (mBaseItem.getType() == BaseItemKind.MOVIE

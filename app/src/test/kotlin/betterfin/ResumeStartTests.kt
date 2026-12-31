@@ -41,9 +41,10 @@ class ResumeStartTests : FunSpec({
 	}
 
 	test("direct-play MKV resume and seeks use a remux stream") {
-		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = false, seekable = false, positionMs = 300_000L) shouldBe true
-		ResumeStart.shouldRemuxDirectPlay(true, "matroska,webm", seekableKnown = true, seekable = true, positionMs = 240_000L) shouldBe true
+		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = false, seekable = false, positionMs = 300_000L) shouldBe false
+		ResumeStart.shouldRemuxDirectPlay(true, "matroska,webm", seekableKnown = true, seekable = true, positionMs = 240_000L) shouldBe false
 		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = true, seekable = false, positionMs = 0L) shouldBe false
+		ResumeStart.shouldRemuxDirectPlay(true, "mkv", seekableKnown = true, seekable = false, positionMs = 300_000L) shouldBe true
 		ResumeStart.shouldRemuxDirectPlay(true, "mp4", seekableKnown = true, seekable = true, positionMs = 300_000L) shouldBe false
 		ResumeStart.shouldRemuxDirectPlay(true, "mp4", seekableKnown = true, seekable = false, positionMs = 91_000L) shouldBe true
 		ResumeStart.shouldRemuxDirectPlay(false, "mkv", seekableKnown = true, seekable = false, positionMs = 300_000L) shouldBe false

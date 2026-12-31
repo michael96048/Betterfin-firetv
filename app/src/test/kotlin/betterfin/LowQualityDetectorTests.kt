@@ -30,6 +30,16 @@ class LowQualityDetectorTests : FunSpec({
 		LowQualityDetector.isLowQualityCamMovie(movie("/movies/The Catch/The Catch.mkv")) shouldBe false
 		LowQualityDetector.containsLowQualityToken("Camp Rock") shouldBe false
 		LowQualityDetector.containsLowQualityToken("The Catch") shouldBe false
+		LowQualityDetector.isLowQualityCamMovie(movie("/movies/MacArthur (1977)/MacArthur.1080p.mkv")) shouldBe false
+		LowQualityDetector.isLowQualityCamMovie(movie("/movies/MacArthur (1977)/MacArthur.ts")) shouldBe false
+		LowQualityDetector.isLowQualityCamMovie(
+			BaseItemDto(
+				id = UUID.fromString("22222222-2222-2222-2222-222222222222"),
+				type = BaseItemKind.EPISODE,
+				name = "Episode",
+				path = "/shows/Example/S01E01.HDCAM.mkv",
+			),
+		) shouldBe false
 	}
 
 	test("upgraded movies are pinned to the front without duplicates") {

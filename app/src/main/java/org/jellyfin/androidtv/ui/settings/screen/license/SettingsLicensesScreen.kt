@@ -32,6 +32,14 @@ fun SettingsLicensesScreen() {
 
 	SettingsColumn {
 		item {
+			ListButton(
+				headingContent = { Text("Microsoft Fluent Emoji") },
+				captionContent = { Text("Copyright (c) Microsoft Corporation. MIT License.") },
+				onClick = {},
+			)
+		}
+
+		item {
 			ListSection(
 				overlineContent = { Text(stringResource(R.string.settings).uppercase()) },
 				headingContent = { Text(stringResource(R.string.licenses_link)) },

@@ -23,9 +23,16 @@ class WhoWatchingStore(context: Context) {
 
 	fun hasPin(userId: String): Boolean = !pinHash(userId).isNullOrBlank()
 
+	fun lastUserId(): String? = prefs.getString(KEY_LAST_USER, null)
+
+	fun setLastUserId(userId: String) {
+		prefs.edit { putString(KEY_LAST_USER, userId) }
+	}
+
 	companion object {
 		const val PREFS_NAME = "betterfin_who_watching"
 		private const val KEY_ENABLED = "enabled"
+		private const val KEY_LAST_USER = "last_user"
 		private fun pinKey(userId: String) = "pin_$userId"
 	}
 }

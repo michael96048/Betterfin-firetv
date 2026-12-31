@@ -1402,23 +1402,6 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private void startResolvedItem(BaseItemDto item, long position, VideoOptions options, StreamInfo response) {
         boolean directPlay = response.getPlayMethod() == PlayMethod.DIRECT_PLAY;
         String container = response.getContainer() != null ? response.getContainer() : response.getMediaSource() != null ? response.getMediaSource().getContainer() : null;
-        if (org.jellyfin.androidtv.betterfin.playback.ResumeStart.shouldRemuxDirectPlay(directPlay, container, false, false, position)) {
-            long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, false);
-            playbackManager.getValue().getRemuxStreamInfo(mFragment, options, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(earlyMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
-                @Override
-                public void onResponse(StreamInfo remuxResponse) {
-                    if (!isActive()) return;
-                    startItem(item, position, remuxResponse);
-                }
-
-                @Override
-                public void onError(Exception exception) {
-                    if (!isActive()) return;
-                    startItem(item, position, response);
-                }
-            });
-            return;
-        }
         long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, directPlay);
         if (directPlay || earlyMs == position || position <= 0L) {
             startItem(item, position, response);

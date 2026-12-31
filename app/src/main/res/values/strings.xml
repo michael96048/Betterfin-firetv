@@ -74,6 +74,14 @@
     <string name="lbl_latest_in">Recently added in %1$s</string>
     <string name="lbl_by_name">By name</string>
     <string name="lbl_favorites">Favorites</string>
+    <string name="lbl_watch_later">Watch Later</string>
+    <string name="lbl_save_to_watch_later">Save to Watch Later</string>
+    <string name="lbl_remove_from_watch_later">Remove from Watch Later</string>
+    <string name="lbl_profile_pin_field">Profile PIN</string>
+    <string name="lbl_change_picture">Change picture</string>
+    <string name="lbl_who_watching_title">Who\'s watching?</string>
+    <string name="lbl_add_user">Add User</string>
+    <string name="lbl_remove_user_confirm">Remove this user from this device?</string>
     <string name="lbl_coming_up">Coming up</string>
     <string name="lbl_favorite_channels">Favorite channels</string>
     <string name="lbl_other_channels">Other channels</string>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.10
+- Watch Later replaces the My List display name. The server playlist stays |My List|.
+- Change User replaces the old user picker. Profile pictures can be chosen on the device.
+- Seekable direct-play files stay on direct play. Unseekable files still remux for resume and seeks.
+- About and What's New show version 0.9.10.
+
 ## v0.9.9
 - Direct-play MKV resume and manual seeks switch to a server HLS remux so playback does not restart at 0.
 - Playback requests ask for an uncompressed response so Matroska cue reads can use byte ranges.

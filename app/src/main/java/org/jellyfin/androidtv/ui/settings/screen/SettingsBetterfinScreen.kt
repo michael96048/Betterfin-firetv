@@ -101,6 +101,16 @@ fun SettingsBetterfinScreen() {
 		}
 		item {
 			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_change_picture)) },
+				onClick = {
+					val userId = currentUser?.id?.toString() ?: return@ListButton
+					router.push(Routes.BETTERFIN_PICTURE, mapOf("userId" to userId))
+				},
+				modifier = Modifier.focusKey("change_picture"),
+			)
+		}
+		item {
+			ListButton(
 				headingContent = { Text(stringResource(R.string.lbl_who_watching_on_launch)) },
 				trailingContent = { Checkbox(checked = whoWatchingEnabled) },
 				onClick = {
@@ -111,7 +121,11 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
-			SearchTextInput(query = pin, onQueryChange = { if (it.length <= 4) pin = it.filter(Char::isDigit) }, onQuerySubmit = {})
+			Text(stringResource(R.string.lbl_profile_pin_field))
+			org.jellyfin.androidtv.betterfin.ui.PinTextInput(
+				pin = pin,
+				onPinChange = { pin = it },
+			)
 		}
 		item {
 			ListButton(

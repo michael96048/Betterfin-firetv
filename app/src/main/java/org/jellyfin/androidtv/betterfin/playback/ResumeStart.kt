@@ -56,7 +56,7 @@ object ResumeStart {
 		positionMs: Long,
 	): Boolean {
 		if (!directPlay || positionMs <= 0L) return false
-		if (isMatroska(container)) return true
+		// Seekable files, including MKV with an index, stay on direct play.
 		return seekableKnown && !seekable
 	}
 

@@ -71,11 +71,11 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 		baseItem?.type == BaseItemKind.AUDIO && baseItem.albumArtist != null -> baseItem.albumArtist
 		baseItem?.type == BaseItemKind.AUDIO && baseItem.album != null -> baseItem.album
 
-		else -> baseItem?.getFullName(context)
+		else -> org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.displayName(baseItem?.name) ?: baseItem?.getFullName(context)
 	}
 
 	override fun getFullName(context: Context) = baseItem?.getFullName(context)
-	override fun getName(context: Context) = when (baseItem?.type) {
+	override fun getName(context: Context) = org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.displayName(baseItem?.name) ?: when (baseItem?.type) {
 		BaseItemKind.AUDIO -> baseItem.getFullName(context)
 		else -> baseItem?.name
 	}
