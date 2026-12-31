@@ -17,6 +17,7 @@ class ScreensaverIdleTests : FunSpec({
 			File("src/main/java/org/jellyfin/androidtv/ui/browsing/MainActivity.kt"),
 			File("app/src/main/java/org/jellyfin/androidtv/ui/browsing/MainActivity.kt"),
 		).first { it.isFile }.readText()
+		source.shouldContain("window.callback")
 		source.shouldContain("override fun dispatchKeyEvent(event: KeyEvent)")
 		source.shouldContain("notifyInteraction(canCancel = false, userInitiated = true)")
 		source.shouldContain("return true")

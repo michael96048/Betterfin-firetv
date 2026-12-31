@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -79,6 +80,28 @@ class MainActivity : FragmentActivity() {
 				}
 			}
 		}
+
+		installIdleKeyInterceptor()
+	}
+
+	private fun installIdleKeyInterceptor() {
+		val previous = window.callback
+		window.callback = object : Window.Callback by previous {
+			override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+				if (interactionTrackerViewModel.visible.value && !event.isMediaSessionKeyEvent()) {
+					if (event.action == KeyEvent.ACTION_UP) {
+						interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = true)
+					}
+					return true
+				}
+
+				if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
+					interactionTrackerViewModel.notifyInteraction(canCancel = false, userInitiated = true)
+				}
+
+				return previous.dispatchKeyEvent(event)
+			}
+		}
 	}
 
 	override fun onResume() {
@@ -129,21 +152,6 @@ class MainActivity : FragmentActivity() {
 
 	private fun onKeyEvent(keyCode: Int, event: KeyEvent?): Boolean = supportFragmentManager.fragments
 		.any { it.onKeyEvent(keyCode, event) }
-
-	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-		if (interactionTrackerViewModel.visible.value && !event.isMediaSessionKeyEvent()) {
-			if (event.action == KeyEvent.ACTION_UP) {
-				interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = true)
-			}
-			return true
-		}
-
-		if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
-			interactionTrackerViewModel.notifyInteraction(canCancel = false, userInitiated = true)
-		}
-
-		return super.dispatchKeyEvent(event)
-	}
 
 	override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean =
 		onKeyEvent(keyCode, event) || super.onKeyDown(keyCode, event)
