@@ -86,11 +86,19 @@ class ImageHelper(
 			parentLogoTag = parentTag,
 			parentLogoBlurHash = parentBlurHash,
 		) ?: return null
-		val image = when (source.itemId) {
-			item.id.toString() -> item.itemImages[ImageType.LOGO]
-			else -> item.parentImages[ImageType.LOGO]
-		}
-		return image?.takeIf { it.tag == source.tag }?.getUrl(api, maxWidth = maxWidth)
+		return org.jellyfin.androidtv.util.apiclient.JellyfinImage(
+			item = java.util.UUID.fromString(source.itemId),
+			source = if (source.itemId == item.id.toString()) {
+				org.jellyfin.androidtv.util.apiclient.JellyfinImageSource.ITEM
+			} else {
+				org.jellyfin.androidtv.util.apiclient.JellyfinImageSource.PARENT
+			},
+			type = ImageType.LOGO,
+			tag = source.tag,
+			blurHash = null,
+			aspectRatio = null,
+			index = null,
+		).getUrl(api, maxWidth = maxWidth)
 	}
 
 	/**

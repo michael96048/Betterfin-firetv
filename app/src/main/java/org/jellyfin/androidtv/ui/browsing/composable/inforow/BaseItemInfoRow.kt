@@ -3,11 +3,15 @@ package org.jellyfin.androidtv.ui.browsing.composable.inforow
 import android.content.Context
 import android.util.AttributeSet
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -271,6 +275,9 @@ fun BaseItemInfoRow(
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 		verticalAlignment = Alignment.CenterVertically,
+		modifier = Modifier
+			.height(IntrinsicSize.Min)
+			.wrapContentHeight(),
 	) {
 		item.communityRating?.let { InfoRowCommunityRating(it / 10f) }
 		item.criticRating?.let { InfoRowCriticRating(it / 100f) }
@@ -430,6 +437,7 @@ class BaseItemInfoRowView @JvmOverloads constructor(
 	init {
 		isFocusable = false
 		descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+		layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
 	}
 
 	@Composable

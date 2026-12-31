@@ -4,9 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,7 +40,7 @@ fun InfoRowItem(
 	val modifier = when {
 		backgroundColor.alpha > 0f -> Modifier
 			.background(backgroundColor, RoundedCornerShape(3.dp))
-			.padding(horizontal = 5.dp)
+			.padding(horizontal = 5.dp, vertical = 2.dp)
 
 		else -> Modifier
 	}
@@ -55,7 +55,7 @@ fun InfoRowItem(
 		Row(
 			horizontalArrangement = Arrangement.spacedBy(3.dp),
 			verticalAlignment = Alignment.CenterVertically,
-			modifier = modifier.fillMaxHeight(),
+			modifier = modifier.wrapContentHeight(),
 		) {
 			if (icon != null) {
 				Icon(

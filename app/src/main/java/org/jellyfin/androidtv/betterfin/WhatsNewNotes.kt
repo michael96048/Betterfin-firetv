@@ -9,6 +9,7 @@ object WhatsNewNotes {
 		"The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.",
 		"Series and episode details keep titles and overviews inside the screen margins.",
 		"Details show the real title logo, and the title text stays visible until that logo loads.",
+		"Details keep the title, logo, and info badges inside the top of the screen.",
 		"Show-Shuffle playback stays out of Continue Watching, and stopping an unfinished shuffled episode keeps its previous watched state.",
 		"The Fire TV launcher uses a full-bleed Betterfin banner.",
 	)

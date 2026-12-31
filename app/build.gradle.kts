@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10032
+		versionCode = 10033
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
@@ -115,6 +115,7 @@ android {
 	testOptions.unitTests.all {
 		it.useJUnitPlatform()
 	}
+	testOptions.unitTests.isIncludeAndroidResources = true
 }
 
 base.archivesName.set("betterfin-firetv-v${project.getVersionName()}")
@@ -207,4 +208,7 @@ dependencies {
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
+	testImplementation("org.robolectric:robolectric:4.14.1")
+	testImplementation("junit:junit:4.13.2")
+	testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.13.4")
 }
