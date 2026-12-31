@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.1.0-beta.17
+- Series, season, and episode details show the real title logo and never a BlurHash placeholder. The title text stays visible until the logo loads.
 - Search uses an on-screen keyboard and title suggestions, and voice search is removed.
 - The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.
 - Series and episode details keep the title and overview inside the screen margins, and a missing title logo no longer draws a colored block.

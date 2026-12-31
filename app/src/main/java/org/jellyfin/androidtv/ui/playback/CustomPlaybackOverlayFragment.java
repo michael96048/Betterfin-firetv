@@ -1263,14 +1263,16 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             }
             // Update the logo
             String imageUrl = imageHelper.getValue().getLogoImageUrl(current, 440);
+            binding.itemLogo.setVisibility(View.GONE);
+            binding.itemTitle.setVisibility(View.VISIBLE);
             if (imageUrl != null) {
-                binding.itemLogo.setVisibility(View.VISIBLE);
-                binding.itemTitle.setVisibility(View.GONE);
                 binding.itemLogo.setContentDescription(current.getName());
-                binding.itemLogo.load(imageUrl, null, null, 1.0, 0);
-            } else {
-                binding.itemLogo.setVisibility(View.GONE);
-                binding.itemTitle.setVisibility(View.VISIBLE);
+                binding.itemLogo.load(imageUrl, null, null, 1.0, 0, loaded -> {
+                    binding.itemLogo.setVisibility(loaded ? View.VISIBLE : View.GONE);
+                    binding.itemTitle.setVisibility(loaded ? View.GONE : View.VISIBLE);
+                    if (!loaded) binding.itemLogo.setImageDrawable(null);
+                    return kotlin.Unit.INSTANCE;
+                });
             }
 
             if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {

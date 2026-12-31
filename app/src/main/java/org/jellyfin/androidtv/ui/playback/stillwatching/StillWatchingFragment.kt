@@ -108,7 +108,7 @@ fun StillWatchingScreen(
 					.overscan()
 					.height(75.dp),
 				url = logo.getUrl(api),
-				blurHash = logo.blurHash,
+				blurHash = null,
 				aspectRatio = logo.aspectRatio ?: 1f,
 			)
 		}

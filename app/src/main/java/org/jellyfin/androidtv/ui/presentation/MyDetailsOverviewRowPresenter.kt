@@ -46,12 +46,22 @@ class MyDetailsOverviewRowPresenter(
 			binding.mainImage.setImageDrawable(null)
 			binding.mainImage.background = null
 			binding.mainImage.visibility = View.GONE
-			val imageUrl = row.imageDrawable
-			if (DetailsHeaderImage.visibleAfterLoad(imageUrl, loaded = true)) {
-				binding.mainImage.load(imageUrl, null, null, 1.0, 0) { loaded ->
-					val show = DetailsHeaderImage.visibleAfterLoad(imageUrl, loaded)
-					binding.mainImage.visibility = if (show) View.VISIBLE else View.GONE
-					if (!show) binding.mainImage.setImageDrawable(null)
+			binding.headerLogo.setImageDrawable(null)
+			binding.headerLogo.background = null
+			binding.headerLogo.visibility = View.GONE
+			binding.headerLogo.scaleType = android.widget.ImageView.ScaleType.FIT_START
+			val logoBlurHash = row.item.imageBlurHashes
+				?.get(org.jellyfin.sdk.model.api.ImageType.LOGO)
+				?.values
+				?.firstOrNull()
+			val logoLoad = DetailsHeaderImage.logoLoad(row.imageDrawable, logoBlurHash)
+			binding.fdTitle.visibility = View.VISIBLE
+			if (!logoLoad.url.isNullOrBlank()) {
+				binding.headerLogo.load(logoLoad.url, logoLoad.blurHash, null, 1.0, 0) { loaded ->
+					val showLogo = DetailsHeaderImage.visibleAfterLoad(logoLoad.url, loaded)
+					binding.headerLogo.visibility = if (showLogo) View.VISIBLE else View.GONE
+					binding.fdTitle.visibility = if (DetailsHeaderImage.showTitle(logoLoad.url, loaded)) View.VISIBLE else View.GONE
+					if (!showLogo) binding.headerLogo.setImageDrawable(null)
 				}
 			}
 

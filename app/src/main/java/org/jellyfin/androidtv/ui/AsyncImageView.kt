@@ -74,17 +74,19 @@ class AsyncImageView @JvmOverloads constructor(
 		// Cancel the previous load if still running
 		loadJob?.cancel()
 
-		loadJob = lifeCycleOwner?.lifecycleScope?.launch(Dispatchers.IO) {
+		loadJob = lifeCycleOwner?.lifecycleScope?.launch {
 			var placeholderOrBlurHash = placeholder
 
 			// Only show blurhash if an image is going to be loaded from the network
 			val isLowRamDevice = context.getSystemService<ActivityManager>()?.isLowRamDevice == true
-			if (url != null && blurHash != null && !isLowRamDevice && aspectRatio > 0) withContext(Dispatchers.IO) {
-				val blurHashBitmap = BlurHashDecoder.decode(
-					blurHash,
-					if (aspectRatio > 1) round(blurHashResolution * aspectRatio).toInt() else blurHashResolution,
-					if (aspectRatio >= 1) blurHashResolution else round(blurHashResolution / aspectRatio).toInt(),
-				)
+			if (url != null && blurHash != null && !isLowRamDevice && aspectRatio > 0) {
+				val blurHashBitmap = withContext(Dispatchers.IO) {
+					BlurHashDecoder.decode(
+						blurHash,
+						if (aspectRatio > 1) round(blurHashResolution * aspectRatio).toInt() else blurHashResolution,
+						if (aspectRatio >= 1) blurHashResolution else round(blurHashResolution / aspectRatio).toInt(),
+					)
+				}
 				if (blurHashBitmap != null) placeholderOrBlurHash = blurHashBitmap.toDrawable(resources)
 			}
 
@@ -109,7 +111,7 @@ class AsyncImageView @JvmOverloads constructor(
 				}.build()
 			}
 
-			val result = imageLoader.enqueue(request).job.await()
+			val result = withContext(Dispatchers.IO) { imageLoader.enqueue(request).job.await() }
 			val loaded = result is SuccessResult && drawable != null
 			if (!loaded && url != null) setImageDrawable(null)
 			onFinished?.invoke(loaded)

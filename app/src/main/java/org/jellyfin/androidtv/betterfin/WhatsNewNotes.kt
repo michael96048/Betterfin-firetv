@@ -8,6 +8,7 @@ object WhatsNewNotes {
 		"Search uses an on-screen keyboard, suggests titles from the on-device cache, and does not use voice search.",
 		"The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.",
 		"Series and episode details keep titles and overviews inside the screen margins.",
+		"Details show the real title logo, and the title text stays visible until that logo loads.",
 		"Show-Shuffle playback stays out of Continue Watching, and stopping an unfinished shuffled episode keeps its previous watched state.",
 		"The Fire TV launcher uses a full-bleed Betterfin banner.",
 	)

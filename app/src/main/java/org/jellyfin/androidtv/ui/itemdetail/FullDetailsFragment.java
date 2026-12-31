@@ -397,8 +397,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (mRecordButton != null) mRecordButton.setActivated(id != null);
     }
 
-    private int posterHeight;
-
     @Override
     public void setRecSeriesTimer(String id) {
         if (mProgramInfo != null) mProgramInfo = JavaCompat.copyWithTimerId(mProgramInfo, id);
@@ -414,18 +412,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         protected MyDetailsOverviewRow doInBackground(BaseItemDto... params) {
             BaseItemDto item = params[0];
 
-            // Figure image size
-            Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
-            posterHeight = aspect > 1 ? Utils.convertDpToPixel(requireContext(), 160) : Utils.convertDpToPixel(requireContext(), item.getType() == BaseItemKind.PERSON || item.getType() == BaseItemKind.MUSIC_ARTIST ? 300 : 200);
-
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
-            // Prefer the title logo. A missing logo falls back to the poster, and a failed
-            // load hides the image so the title text stays visible.
+            // Use the title logo only. Episodes and seasons use the parent series logo.
+            // A missing or failed logo leaves the title text visible. Never fall back to a poster.
             String primaryImageUrl = imageHelper.getValue().getLogoImageUrl(mBaseItem, 600);
-            if (primaryImageUrl == null) {
-                primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
-            }
 
             mDetailsOverviewRow.setSummary(item.getOverview());
             switch (item.getType()) {

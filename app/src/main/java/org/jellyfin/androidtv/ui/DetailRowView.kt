@@ -51,5 +51,9 @@ class DetailRowView @JvmOverloads constructor(
 		binding.mainImage.clipToOutline = false
 		binding.mainImage.background = null
 		binding.mainImage.visibility = android.view.View.GONE
+		binding.headerLogo.clipToOutline = false
+		binding.headerLogo.background = null
+		binding.headerLogo.visibility = android.view.View.GONE
+		binding.headerLogo.scaleType = android.widget.ImageView.ScaleType.FIT_START
 	}
 }

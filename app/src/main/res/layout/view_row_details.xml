@@ -59,6 +59,19 @@
             app:layout_constraintGuide_percent="0.05" />
 
         <!-- Top -->
+        <org.jellyfin.androidtv.ui.AsyncImageView
+            android:id="@+id/headerLogo"
+            android:layout_width="0dp"
+            android:layout_height="96dp"
+            android:adjustViewBounds="true"
+            android:scaleType="fitStart"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@id/fdMainInfoRow"
+            app:layout_constraintEnd_toEndOf="@id/guide_main_end"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toStartOf="@id/guide_main_start"
+            app:layout_constraintWidth_max="520dp" />
+
         <TextView
             android:id="@+id/fdTitle"
             android:layout_width="0dp"
