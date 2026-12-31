@@ -10,7 +10,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.betterfin.profile.ProfilePictureCatalog
 import org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore
 import org.jellyfin.androidtv.ui.base.Text
@@ -30,6 +32,16 @@ fun SettingsProfilePictureScreen(userId: String) {
 		}
 	}
 	SettingsColumn {
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_remove_picture)) },
+				captionContent = { Text(stringResource(R.string.lbl_use_initials)) },
+				onClick = {
+					store.setChoice(userId, null)
+					router.back()
+				},
+			)
+		}
 		groups.forEach { group ->
 			item { Text(group.title) }
 			group.assets.forEach { asset ->

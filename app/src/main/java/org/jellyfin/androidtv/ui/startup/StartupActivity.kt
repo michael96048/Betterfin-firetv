@@ -262,7 +262,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 
 	override fun onWhoWatchingAddProfile() {
 		whoWatchingCompleted = true
-		showServerSelection()
+		showServerSelection(credentialLogin = true)
 	}
 
 	override fun onWhoWatchingChangePicture(user: org.jellyfin.androidtv.auth.model.PrivateUser) {
@@ -286,9 +286,16 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		}
 	}
 
-	private fun showServerSelection() = supportFragmentManager.commit {
+	private fun showServerSelection(credentialLogin: Boolean = false) = supportFragmentManager.commit {
 		replace<StartupToolbarFragment>(R.id.content_view)
-		add<SelectServerFragment>(R.id.content_view)
+		add<SelectServerFragment>(
+			R.id.content_view,
+			null,
+			createBundle {
+				putBoolean(SelectServerFragment.ARG_CREDENTIAL_LOGIN, credentialLogin)
+			},
+		)
+		if (credentialLogin) addToBackStack(null)
 	}
 
 	override fun onNewIntent(intent: Intent) {
