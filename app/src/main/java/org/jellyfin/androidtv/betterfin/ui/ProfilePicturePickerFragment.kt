@@ -1,7 +1,6 @@
 package org.jellyfin.androidtv.betterfin.ui
 
 import android.os.Bundle
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.compose.foundation.Image
@@ -31,7 +30,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -40,8 +38,8 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
-import org.jellyfin.androidtv.betterfin.profile.ProfilePictureCatalog
 import org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore
+import org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.koin.compose.koinInject
@@ -52,11 +50,7 @@ class ProfilePicturePickerFragment : Fragment() {
 		JellyfinTheme {
 			val context = LocalContext.current
 			val store = koinInject<ProfilePictureStore>()
-			val groups = remember {
-				ProfilePictureCatalog.groups { folder ->
-					context.assets.list(folder).orEmpty().map { "$folder/$it" }
-				}
-			}
+			val groups = rememberProfilePictureGroups()
 			val removeFocus = remember { FocusRequester() }
 			LaunchedEffect(Unit) { removeFocus.requestFocus() }
 			Column(
@@ -110,8 +104,7 @@ private fun RemovePictureTile(
 		modifier = modifier
 			.onFocusChanged { focused = it.isFocused }
 			.onPreviewKeyEvent { event ->
-				if (event.nativeKeyEvent.action != KeyEvent.ACTION_UP) return@onPreviewKeyEvent false
-				if (RemoteSelectKeys.isSelectKey(event.nativeKeyEvent.keyCode)) {
+				if (WhoWatchingSignIn.acceptsSelect(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.action)) {
 					onClick()
 					true
 				} else false
@@ -140,27 +133,30 @@ private fun PickerAvatarTile(
 	contentDescription: String,
 	onClick: () -> Unit,
 ) {
-	val context = LocalContext.current
 	var focused by remember { mutableStateOf(false) }
-	val bitmap = remember(asset) {
-		context.assets.open(asset).use { android.graphics.BitmapFactory.decodeStream(it) }.asImageBitmap()
-	}
-	Image(
-		bitmap = bitmap,
-		contentDescription = contentDescription,
-		contentScale = ContentScale.Crop,
+	val bitmap = rememberProfilePictureBitmap(asset)
+	Box(
 		modifier = Modifier
 			.size(88.dp)
 			.clip(CircleShape)
+			.background(Color(0xFF16324A))
 			.border(if (focused) 4.dp else 2.dp, Color(0xFF7EC8FF), CircleShape)
 			.onFocusChanged { focused = it.isFocused }
 			.onPreviewKeyEvent { event ->
-				if (event.nativeKeyEvent.action != KeyEvent.ACTION_UP) return@onPreviewKeyEvent false
-				if (RemoteSelectKeys.isSelectKey(event.nativeKeyEvent.keyCode)) {
+				if (WhoWatchingSignIn.acceptsSelect(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.action)) {
 					onClick()
 					true
 				} else false
 			}
 			.focusable(),
-	)
+	) {
+		if (bitmap != null) {
+			Image(
+				bitmap = bitmap,
+				contentDescription = contentDescription,
+				contentScale = ContentScale.Crop,
+				modifier = Modifier.fillMaxSize(),
+			)
+		}
+	}
 }

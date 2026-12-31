@@ -39,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -248,13 +247,7 @@ private fun UserTile(
 ) {
 	var focused by remember { mutableStateOf(false) }
 	val context = LocalContext.current
-	val bitmap = remember(assetPath) {
-		assetPath?.let { path ->
-			runCatching {
-				context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
-			}.getOrNull()
-		}
-	}
+	val bitmap = rememberProfilePictureBitmap(assetPath)
 	val serverPainter = rememberAsyncImagePainter(imageUrl)
 	val serverImageState by serverPainter.state.collectAsState()
 	val serverImageVisible = imageUrl != null && serverImageState is AsyncImagePainter.State.Success
@@ -270,13 +263,12 @@ private fun UserTile(
 					onChangePicture()
 					return@onPreviewKeyEvent true
 				}
-				if (key.action != KeyEvent.ACTION_UP) return@onPreviewKeyEvent false
 				when {
-					key.keyCode == KeyEvent.KEYCODE_MENU -> {
+					key.action == KeyEvent.ACTION_UP && key.keyCode == KeyEvent.KEYCODE_MENU -> {
 						onMenu?.invoke()
 						onMenu != null
 					}
-					RemoteSelectKeys.isSelectKey(key.keyCode) -> {
+					org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.acceptsSelect(key.keyCode, key.action) -> {
 						onClick()
 						true
 					}

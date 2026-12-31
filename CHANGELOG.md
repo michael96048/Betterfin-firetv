@@ -4,6 +4,8 @@
 - Both profile picture pickers can remove the device-local picture and restore the server image or initials.
 - Who's watching asks before removing a user. Cancel is focused, and Back cancels.
 - Add User opens manual server, username, and password sign-in so hidden users can sign in.
+- Who's watching signs in only on D-pad center or OK. Focus changes, timers, and a saved session do not sign in while the picker is showing.
+- Profile picture lists load off the main thread.
 - About and What's New show version 0.9.11.
 
 ## v0.9.10

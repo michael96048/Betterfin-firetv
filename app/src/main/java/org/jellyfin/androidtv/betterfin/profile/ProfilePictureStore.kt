@@ -29,4 +29,8 @@ object ProfilePictureCatalog {
 		Group("Animals", assetNames("avatars/animals").sorted()),
 		Group("Planets", assetNames("avatars/planets").sorted()),
 	)
+
+	fun load(assets: android.content.res.AssetManager): List<Group> = groups { folder ->
+		assets.list(folder).orEmpty().map { "$folder/$it" }
+	}
 }
