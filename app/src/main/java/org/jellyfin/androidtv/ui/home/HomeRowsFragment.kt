@@ -80,6 +80,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private var loadingLock: (() -> Unit)? = null
 
 	private val helper by lazy { HomeFragmentHelper(requireContext(), userRepository, userPreferences) }
+	private var continueWatchingRow: org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow? = null
 
 	// Data
 	private var currentItem: BaseRowItem? = null
@@ -126,7 +127,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 							rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentRecommendedRow(lifecycleScope))
 						}
 					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.CONTINUE_WATCHING -> {
-						rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope))
+						val row = org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope)
+						continueWatchingRow = row
+						rows.add(row)
 						continueWatchingAdded = true
 					}
 					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.NEXT_UP ->
@@ -143,7 +146,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				}
 			}
 			if (!continueWatchingAdded && nextUpVisible) {
-				rows.add(0, org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope))
+				val row = org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope)
+				continueWatchingRow = row
+				rows.add(0, row)
 			}
 			@Suppress("UNUSED_VARIABLE")
 			val unusedHomeSections = homesections
@@ -215,7 +220,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			org.jellyfin.androidtv.betterfin.ui.HomeCardOptions.show(
 				requireActivity(),
 				currentItem!!,
-				currentRow?.adapter as? androidx.leanback.widget.ArrayObjectAdapter,
+				currentRow?.adapter as? MutableObjectAdapter<*>,
 				continueWatchingRow,
 			)
 			return true
@@ -262,6 +267,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				if (force) rowAdapter?.Retrieve()
 				else rowAdapter?.ReRetrieveIfNeeded()
 			}
+			if (force) continueWatchingRow?.reload()
 		}
 	}
 

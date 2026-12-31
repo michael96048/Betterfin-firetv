@@ -28,12 +28,24 @@ class HomeFragmentContinueWatchingRow(
 	private val continueWatching by inject<ContinueWatchingRepository>()
 	private val snapshots by inject<HomeSnapshotStore>()
 	private val sessionRepository by inject<SessionRepository>()
+	private var adapter: MutableObjectAdapter<Any>? = null
+	private var row: ListRow? = null
+	private var rowsAdapter: MutableObjectAdapter<Row>? = null
 
 	override fun addToRowsAdapter(context: Context, cardPresenter: CardPresenter, rowsAdapter: MutableObjectAdapter<Row>) {
 		val adapter = MutableObjectAdapter<Any>(cardPresenter)
 		val row = ListRow(HeaderItem(context.getString(R.string.lbl_continue_watching)), adapter)
+		this.adapter = adapter
+		this.row = row
+		this.rowsAdapter = rowsAdapter
 		rowsAdapter.add(row)
+		reload(hydrate = true)
+	}
 
+	fun reload(hydrate: Boolean = false) {
+		val adapter = adapter ?: return
+		val row = row ?: return
+		val rowsAdapter = rowsAdapter ?: return
 		scope.launch {
 			fun show(items: List<BaseItemDto>) {
 				adapter.replaceAll(
@@ -55,7 +67,7 @@ class HomeFragmentContinueWatchingRow(
 			}
 
 			val session = sessionRepository.currentSession.value
-			if (session != null) {
+			if (hydrate && session != null) {
 				val hydrated = HomeSnapshotHydration.safeApply(
 					continueJson = snapshots.readContinueWatching(session.serverId.toString(), session.userId.toString()),
 					recommendedJson = null,
@@ -80,6 +92,8 @@ class HomeFragmentContinueWatchingRow(
 			if (adapter.size() == 0) {
 				val index = rowsAdapter.indexOf(row)
 				if (index >= 0) rowsAdapter.removeAt(index)
+			} else if (rowsAdapter.indexOf(row) < 0) {
+				rowsAdapter.add(0, row)
 			}
 		}
 	}

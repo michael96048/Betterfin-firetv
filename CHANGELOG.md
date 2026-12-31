@@ -1,6 +1,7 @@
 # Changelog
 
 ## v0.9.0
+- Removing a title from Continue Watching, or marking it watched, removes that card from the Home row immediately.
 - The in-app screensaver waits for five minutes of idle time, resets on every remote key, and stays hidden during loading, playback, dialogs, and the search keyboard.
 - A key that dismisses the screensaver does not also act on the screen below.
 - The screensaver fin faces the direction it is swimming.

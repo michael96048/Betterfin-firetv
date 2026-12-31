@@ -3,16 +3,19 @@ package org.jellyfin.androidtv.betterfin.ui
 import android.app.AlertDialog
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
-import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository
+import org.jellyfin.androidtv.betterfin.home.HomeRowItems
 import org.jellyfin.androidtv.betterfin.home.HomeRowSnapshot
 import org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore
+import org.jellyfin.androidtv.constant.CustomMessage
+import org.jellyfin.androidtv.data.repository.CustomMessageRepository
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
+import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.koin.java.KoinJavaComponent.inject
 
@@ -20,7 +23,7 @@ object HomeCardOptions {
 	fun show(
 		activity: FragmentActivity,
 		rowItem: BaseRowItem,
-		adapter: ArrayObjectAdapter?,
+		adapter: MutableObjectAdapter<*>?,
 		continueWatchingRow: Boolean,
 	) {
 		val item = rowItem.baseItem ?: return
@@ -46,22 +49,23 @@ object HomeCardOptions {
 		activity: FragmentActivity,
 		item: BaseItemDto,
 		rowItem: BaseRowItem,
-		adapter: ArrayObjectAdapter?,
+		adapter: MutableObjectAdapter<*>?,
 	) {
 		AlertDialog.Builder(activity)
 			.setTitle(R.string.lbl_remove_continue_watching_confirm)
 			.setMessage(R.string.msg_remove_continue_watching)
 			.setPositiveButton(R.string.lbl_yes) { _, _ ->
-				val index = adapter?.indexOf(rowItem) ?: -1
-				if (index >= 0) adapter?.removeItems(index, 1)
+				val index = HomeRowItems.remove(adapter, rowItem)
 				persistContinueSnapshot(adapter)
 				activity.lifecycleScope.launch {
 					val repo by inject<ContinueWatchingRepository>(ContinueWatchingRepository::class.java)
 					val ok = repo.removeWithoutMarkingWatched(item)
 					if (!ok) {
-						if (index >= 0) adapter?.add(index, rowItem)
+						HomeRowItems.restore(adapter, index, rowItem)
 						persistContinueSnapshot(adapter)
 						Toast.makeText(activity, R.string.msg_remove_continue_watching_failed, Toast.LENGTH_LONG).show()
+					} else {
+						refreshHomeRows()
 					}
 				}
 			}
@@ -73,25 +77,26 @@ object HomeCardOptions {
 		activity: FragmentActivity,
 		item: BaseItemDto,
 		rowItem: BaseRowItem,
-		adapter: ArrayObjectAdapter?,
+		adapter: MutableObjectAdapter<*>?,
 		played: Boolean,
 		continueWatchingRow: Boolean,
 	) {
-		val index = adapter?.indexOf(rowItem) ?: -1
-		if (played && continueWatchingRow && index >= 0) adapter?.removeItems(index, 1)
+		val index = if (played && continueWatchingRow) HomeRowItems.remove(adapter, rowItem) else -1
 		persistContinueSnapshot(adapter)
 		activity.lifecycleScope.launch {
 			val mutations by inject<ItemMutationRepository>(ItemMutationRepository::class.java)
 			val ok = runCatching { mutations.setPlayed(item.id, played) }.isSuccess
 			if (!ok) {
-				if (played && continueWatchingRow && index >= 0) adapter?.add(index, rowItem)
+				if (played && continueWatchingRow) HomeRowItems.restore(adapter, index, rowItem)
 				persistContinueSnapshot(adapter)
 				Toast.makeText(activity, R.string.msg_mark_watched_failed, Toast.LENGTH_LONG).show()
+			} else if (continueWatchingRow) {
+				refreshHomeRows()
 			}
 		}
 	}
 
-	private fun persistContinueSnapshot(adapter: ArrayObjectAdapter?) {
+	private fun persistContinueSnapshot(adapter: MutableObjectAdapter<*>?) {
 		if (adapter == null) return
 		val session by inject<SessionRepository>(SessionRepository::class.java)
 		val snapshots by inject<HomeSnapshotStore>(HomeSnapshotStore::class.java)
@@ -107,5 +112,10 @@ object HomeCardOptions {
 			current.userId.toString(),
 			HomeRowSnapshot.encode(items),
 		)
+	}
+
+	private fun refreshHomeRows() {
+		val messages by inject<CustomMessageRepository>(CustomMessageRepository::class.java)
+		messages.pushMessage(CustomMessage.RefreshHomeRows)
 	}
 }
