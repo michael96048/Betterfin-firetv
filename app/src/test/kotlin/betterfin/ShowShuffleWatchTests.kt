@@ -38,23 +38,27 @@ class ShowShuffleWatchTests : FunSpec({
 			played = true,
 			playCount = 2,
 			lastPlayedDate = LocalDateTime.of(2026, 3, 4, 18, 30),
+			playbackPositionTicks = 3_000_000_000L,
 		)
 		val after = ShowShuffleStopState.afterStop(before, finished = false)
 		after.played shouldBe true
 		after.playCount shouldBe 2
 		after.lastPlayedDate shouldBe before.lastPlayedDate
+		after.playbackPositionTicks shouldBe 3_000_000_000L
 	}
 
-	test("unwatched shuffle episode stopped partway stays unwatched with no server resume point") {
+	test("unfinished shuffle stop restores the snapshot resume position") {
 		val before = ShuffleWatchSnapshot(
 			played = false,
 			playCount = 0,
 			lastPlayedDate = null,
+			playbackPositionTicks = 3_000_000_000L,
 		)
 		val after = ShowShuffleStopState.afterStop(before, finished = false)
 		after.played shouldBe false
 		after.playCount shouldBe 0
 		after.lastPlayedDate shouldBe null
+		after.playbackPositionTicks shouldBe 3_000_000_000L
 	}
 
 	test("finished shuffle episode becomes played") {
@@ -62,7 +66,19 @@ class ShowShuffleWatchTests : FunSpec({
 			played = false,
 			playCount = 0,
 			lastPlayedDate = null,
+			playbackPositionTicks = 0L,
 		)
 		ShowShuffleStopState.afterStop(before, finished = true).played shouldBe true
+	}
+
+	test("shuffle restore writes the snapshot position instead of clearing it") {
+		val repository = java.io.File("src/main/java/org/jellyfin/androidtv/betterfin/watch/ShuffleWatchStateRepository.kt")
+			.takeIf { it.isFile }
+			?: java.io.File("app/src/main/java/org/jellyfin/androidtv/betterfin/watch/ShuffleWatchStateRepository.kt")
+		val source = repository.readText()
+		source.contains("playbackPositionTicks = preserved.playbackPositionTicks") shouldBe true
+		source.contains("fun restoreUnfinished") shouldBe true
+		val restoreBody = source.substringAfter("fun restoreUnfinished").substringBefore("fun clearParentResume")
+		restoreBody.contains("playbackPositionTicks = 0") shouldBe false
 	}
 })

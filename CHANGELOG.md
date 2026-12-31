@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.6
+- Stopping an unfinished Show-Shuffle episode restores the previous server PlaybackPositionTicks, Played, PlayCount, and LastPlayedDate.
+- About and What's New show version 0.9.6.
+
 ## v0.9.5
 - Play and Resume start video without pausing for a second audio-focus request. ExoPlayer is the only audio-focus owner.
 - About and What's New show version 0.9.5.

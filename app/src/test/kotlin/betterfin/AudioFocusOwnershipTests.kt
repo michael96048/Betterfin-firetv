@@ -33,6 +33,15 @@ class AudioFocusOwnershipTests : FunSpec({
 			.contains("requestAudioFocus") shouldBe false
 	}
 
+	test("ExoPlayer audio attributes request permanent media focus") {
+		val videoManager = read("src/main/java/org/jellyfin/androidtv/ui/playback/VideoManager.java")
+		videoManager.shouldContain("setAudioAttributes")
+		videoManager.contains("setWillPauseWhenDucked(true)") shouldBe false
+		val backend = read("playback/media3/exoplayer/src/main/kotlin/ExoPlayerBackend.kt")
+		backend.shouldContain("setUsage(C.USAGE_MEDIA)")
+		backend.contains("setWillPauseWhenDucked(true)") shouldBe false
+	}
+
 	test("HDMI disconnect and becoming noisy still pause playback") {
 		val activity = read("src/main/java/org/jellyfin/androidtv/ui/browsing/MainActivity.kt")
 		activity.shouldContain("ACTION_AUDIO_BECOMING_NOISY")

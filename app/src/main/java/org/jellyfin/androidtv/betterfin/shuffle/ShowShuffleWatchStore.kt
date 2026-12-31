@@ -33,6 +33,7 @@ data class ShuffleWatchSnapshot(
 	val played: Boolean,
 	val playCount: Int,
 	val lastPlayedDate: LocalDateTime?,
+	val playbackPositionTicks: Long,
 )
 
 object ShowShuffleStopState {
@@ -49,6 +50,7 @@ class ShowShuffleWatchStore(context: Context) {
 		prefs.edit {
 			putBoolean(playedKey(episodeId), userData.played)
 			putInt(playCountKey(episodeId), userData.playCount)
+			putLong(positionKey(episodeId), userData.playbackPositionTicks)
 			val playedAt = userData.lastPlayedDate
 			if (playedAt != null) putString(lastPlayedKey(episodeId), playedAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
 			else remove(lastPlayedKey(episodeId))
@@ -75,6 +77,7 @@ class ShowShuffleWatchStore(context: Context) {
 			played = prefs.getBoolean(playedKey(episodeId), false),
 			playCount = prefs.getInt(playCountKey(episodeId), 0),
 			lastPlayedDate = lastPlayed,
+			playbackPositionTicks = prefs.getLong(positionKey(episodeId), 0L),
 		)
 	}
 
@@ -148,6 +151,8 @@ class ShowShuffleWatchStore(context: Context) {
 	private fun playCountKey(episodeId: String) = "play_count_${episodeId.lowercase()}"
 
 	private fun lastPlayedKey(episodeId: String) = "last_played_${episodeId.lowercase()}"
+
+	private fun positionKey(episodeId: String) = "position_${episodeId.lowercase()}"
 
 	companion object {
 		const val PREFS_NAME = "betterfin_show_shuffle_watch"

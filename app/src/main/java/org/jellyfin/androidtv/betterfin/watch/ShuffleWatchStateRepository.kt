@@ -55,18 +55,17 @@ class ShuffleWatchStateRepository(
 	}
 
 	private suspend fun restoreUnfinished(itemId: UUID, before: ShuffleWatchSnapshot?): Boolean {
-		val data = if (before == null) {
-			UpdateUserItemDataDto(playbackPositionTicks = 0)
-		} else {
-			val preserved = ShowShuffleStopState.afterStop(before, finished = false)
+		val snapshot = before ?: loadItem(itemId)?.userData?.toShuffleSnapshot() ?: return false
+		val preserved = ShowShuffleStopState.afterStop(snapshot, finished = false)
+		return updateUserData(
+			itemId,
 			UpdateUserItemDataDto(
-				playbackPositionTicks = 0,
+				playbackPositionTicks = preserved.playbackPositionTicks,
 				played = preserved.played,
 				playCount = preserved.playCount,
 				lastPlayedDate = preserved.lastPlayedDate,
-			)
-		}
-		return updateUserData(itemId, data)
+			),
+		)
 	}
 
 	private suspend fun clearParentResume(itemId: UUID?) {
@@ -105,5 +104,6 @@ class ShuffleWatchStateRepository(
 		played = played,
 		playCount = playCount,
 		lastPlayedDate = lastPlayedDate,
+		playbackPositionTicks = playbackPositionTicks,
 	)
 }

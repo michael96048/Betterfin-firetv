@@ -2,7 +2,8 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.5.",
+		"Betterfin 0.9.6.",
+		"Stopping an unfinished Show-Shuffle episode restores its previous server resume point.",
 		"Play and Resume start the movie without a second Play press.",
 		"Betterfin does not request the microphone. Dictation uses the Fire TV system keyboard.",
 		"The lifetime unlock uses Amazon In-App Purchasing. Privacy and terms are in Settings, Betterfin, About/Privacy.",
