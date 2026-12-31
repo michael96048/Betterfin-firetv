@@ -18,6 +18,7 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.betterfin.profile.ProfilePinHasher
 import org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.betterfin.trial.TrialAccess
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
 import org.jellyfin.androidtv.betterfin.trial.UnlockCode
@@ -29,6 +30,7 @@ import org.jellyfin.androidtv.ui.navigation.LocalRouter
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
 import org.jellyfin.androidtv.ui.settings.Routes
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.settings.composable.SettingsColumn
 import org.koin.compose.koinInject
 
@@ -42,12 +44,12 @@ fun SettingsBetterfinScreen() {
 	val currentUser by userRepository.currentUser.collectAsState()
 	val scope = rememberCoroutineScope()
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
-	val userPreferences = koinInject<org.jellyfin.androidtv.preference.UserPreferences>()
+	val userPreferences = koinInject<UserPreferences>()
 	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexRepository>()
 	val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
-	var lowBandwidthMode by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.lowBandwidthMode]) }
-	var autoErrorReports by remember { mutableStateOf(userPreferences[org.jellyfin.androidtv.preference.UserPreferences.autoSendErrorReports]) }
+	var lowBandwidthMode by remember { mutableStateOf(userPreferences[UserPreferences.lowBandwidthMode]) }
+	var autoErrorReports by remember { mutableStateOf(userPreferences[UserPreferences.autoSendErrorReports]) }
 	var pin by remember { mutableStateOf("") }
 	var code by remember { mutableStateOf("") }
 
@@ -134,6 +136,27 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
+			val screensaverChoice = ScreensaverDelay.choiceMs(
+				enabled = userPreferences[UserPreferences.screensaverInAppEnabled],
+				storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],
+			)
+			val screensaverCaption = if (screensaverChoice == ScreensaverDelay.OFF_MS) {
+				stringResource(R.string.pref_screensaver_off)
+			} else {
+				pluralStringResource(
+					R.plurals.minutes,
+					ScreensaverDelay.minutesOf(screensaverChoice),
+					ScreensaverDelay.minutesOf(screensaverChoice),
+				)
+			}
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_screensaver)) },
+				captionContent = { Text(screensaverCaption) },
+				onClick = { router.push(Routes.BETTERFIN_SCREENSAVER) },
+				modifier = Modifier.focusKey(Routes.BETTERFIN_SCREENSAVER),
+			)
+		}
+		item {
 			ListButton(
 				headingContent = { Text(stringResource(R.string.lbl_customize_home_rows)) },
 				onClick = { router.push(Routes.CUSTOMIZE_HOME_ROWS) },
@@ -154,7 +177,7 @@ fun SettingsBetterfinScreen() {
 				trailingContent = { Checkbox(checked = lowBandwidthMode) },
 				onClick = {
 					lowBandwidthMode = !lowBandwidthMode
-					userPreferences[org.jellyfin.androidtv.preference.UserPreferences.lowBandwidthMode] = lowBandwidthMode
+					userPreferences[UserPreferences.lowBandwidthMode] = lowBandwidthMode
 					org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.active = lowBandwidthMode
 				},
 				modifier = Modifier.focusKey("low_bandwidth_toggle"),
@@ -181,7 +204,7 @@ fun SettingsBetterfinScreen() {
 				trailingContent = { Checkbox(checked = autoErrorReports) },
 				onClick = {
 					autoErrorReports = !autoErrorReports
-					userPreferences[org.jellyfin.androidtv.preference.UserPreferences.autoSendErrorReports] = autoErrorReports
+					userPreferences[UserPreferences.autoSendErrorReports] = autoErrorReports
 				},
 				modifier = Modifier.focusKey("auto_error_reports_toggle"),
 			)

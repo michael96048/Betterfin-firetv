@@ -51,4 +51,19 @@ class SearchKeyboardTests : FunSpec({
 		searchable.contains("voiceSearchMode") shouldBe false
 		voiceInput.none { it.exists() } shouldBe true
 	}
+
+	test("search docks a compact keyboard and shows the short-query hint") {
+		val roots = listOf(File("."), File("app"), File(".."))
+		val screen = roots.map { File(it, "src/main/java/org/jellyfin/androidtv/ui/search/composable/SearchScreen.kt") }
+			.first { it.isFile }
+			.readText()
+
+		screen.contains("maxWidth * 0.25f") shouldBe true
+		screen.contains("private val KeySize = 26.dp") shouldBe true
+		screen.contains("fontSize = 20.sp") shouldBe true
+		screen.contains("Type at least two characters") shouldBe true
+		screen.contains("LazyVerticalGrid") shouldBe true
+		screen.contains("right = resultsFocusRequester") shouldBe true
+		screen.contains("left = keyboardFocusRequester") shouldBe true
+	}
 })

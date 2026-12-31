@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.1
+- Search keeps a compact keyboard on the left and shows suggestions and poster results in the rest of the screen.
+- Settings, Betterfin, Screensaver sets the idle delay to Off, 1, 2, 5, 10, 15, or 30 minutes. The default is 5 minutes.
+- About and What's New show version 0.9.1.
+
 ## v0.9.0
 - Removing a title from Continue Watching, or marking it watched, removes that card from the Home row immediately.
 - The in-app screensaver waits for five minutes of idle time, resets on every remote key, and stays hidden during loading, playback, dialogs, and the search keyboard.

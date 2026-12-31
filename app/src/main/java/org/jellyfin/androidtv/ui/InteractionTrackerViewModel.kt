@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.sdk.model.api.BaseItemDto
@@ -38,7 +39,6 @@ class InteractionTrackerViewModel(
 	// Preferences
 
 	private val inAppEnabled get() = userPreferences[UserPreferences.screensaverInAppEnabled]
-	private val timeout get() = IDLE_TIMEOUT
 	private val stillWatchingBehavior get() = userPreferences[UserPreferences.stillWatchingBehavior]
 
 	// State
@@ -90,6 +90,10 @@ class InteractionTrackerViewModel(
 		if (item.type == BaseItemKind.EPISODE) isWatchingEpisodes = true
 	}
 
+	fun applyScreensaverPreference() {
+		notifyInteraction(canCancel = true, userInitiated = false)
+	}
+
 	fun notifyInteraction(canCancel: Boolean, userInitiated: Boolean) {
 		// Cancel pending screensaver timer (if any)
 		timer?.cancel()
@@ -106,9 +110,13 @@ class InteractionTrackerViewModel(
 		}
 
 		// Create new timer to show screensaver when enabled
-		if (inAppEnabled && !activityPaused && locks == 0) {
+		val delayForScreensaver = ScreensaverDelay.timeout(
+			enabled = inAppEnabled,
+			storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],
+		)
+		if (delayForScreensaver != null && !activityPaused && locks == 0) {
 			timer = ProcessLifecycleOwner.get().lifecycleScope.launch {
-				delay(timeout)
+				delay(delayForScreensaver)
 				_screensaverVisible.value = true
 			}
 		}

@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -22,6 +24,7 @@ import org.koin.compose.koinInject
 fun SettingsScreensaverScreen() {
 	val router = LocalRouter.current
 	val userPreferences = koinInject<UserPreferences>()
+	val interactionTracker = koinInject<InteractionTrackerViewModel>()
 
 	SettingsColumn {
 		item {
@@ -38,16 +41,26 @@ fun SettingsScreensaverScreen() {
 				headingContent = { Text(stringResource(R.string.pref_screensaver_inapp_enabled)) },
 				trailingContent = { Checkbox(checked = screensaverInAppEnabled) },
 				captionContent = { Text(stringResource(R.string.pref_screensaver_inapp_enabled_description)) },
-				onClick = { screensaverInAppEnabled = !screensaverInAppEnabled },
+				onClick = {
+					screensaverInAppEnabled = !screensaverInAppEnabled
+					userPreferences[UserPreferences.screensaverInAppEnabled] = screensaverInAppEnabled
+					interactionTracker.applyScreensaverPreference()
+				},
 				modifier = Modifier.focusKey("screensaver_in_app_enabled")
 			)
 		}
 
 		item {
 			var screensaverInAppTimeout by rememberPreference(userPreferences, UserPreferences.screensaverInAppTimeout)
-			val caption = getScreensaverTimeoutOptions()
-				.firstOrNull { (duration) -> duration.inWholeMilliseconds == screensaverInAppTimeout }
-				?.second.orEmpty()
+			val caption = if (!userPreferences[UserPreferences.screensaverInAppEnabled]) {
+				stringResource(R.string.pref_screensaver_off)
+			} else {
+				getScreensaverTimeoutOptions()
+					.firstOrNull { (duration) ->
+						duration.inWholeMilliseconds == ScreensaverDelay.choiceMs(true, screensaverInAppTimeout)
+					}
+					?.second.orEmpty()
+			}
 
 			ListButton(
 				headingContent = { Text(stringResource(R.string.pref_screensaver_inapp_timeout)) },
