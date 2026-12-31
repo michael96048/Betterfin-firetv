@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.4
+- Betterfin does not request the microphone. Feedback no longer shows an in-app voice input button.
+- About and What's New show version 0.9.4.
+
 ## v0.9.3
 - The lifetime unlock uses Amazon In-App Purchasing. Unlock codes are no longer entered in the app. Existing unlock-code users stay unlocked.
 - The screen stays on only while video is playing. Playback pauses when HDMI audio disconnects.

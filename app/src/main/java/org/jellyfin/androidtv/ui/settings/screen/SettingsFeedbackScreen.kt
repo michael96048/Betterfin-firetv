@@ -1,12 +1,7 @@
 package org.jellyfin.androidtv.ui.settings.screen
 
-import android.app.Activity
-import android.content.Intent
 import android.os.Build
-import android.speech.RecognizerIntent
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +31,6 @@ import org.jellyfin.androidtv.ui.base.list.ListSection
 import org.jellyfin.androidtv.ui.navigation.LocalRouter
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.search.composable.FeedbackTextInput
-import org.jellyfin.androidtv.util.speech.rememberSpeechRecognizerAvailability
 import org.json.JSONObject
 import org.koin.compose.koinInject
 
@@ -46,18 +40,10 @@ fun SettingsFeedbackScreen(errorCode: String? = null) {
 	val router = LocalRouter.current
 	val api = koinInject<BetterfinApiClient>()
 	val scope = rememberCoroutineScope()
-	val speechAvailable = rememberSpeechRecognizerAvailability()
 	var type by remember { mutableStateOf("bug") }
 	var message by remember { mutableStateOf("") }
 	var attachDiagnostics by remember { mutableStateOf(false) }
 	var sending by remember { mutableStateOf(false) }
-
-	val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-		if (result.resultCode == Activity.RESULT_OK) {
-			val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-			if (!spoken.isNullOrBlank()) message = spoken
-		}
-	}
 
 	Column(
 		modifier = Modifier
@@ -94,20 +80,6 @@ fun SettingsFeedbackScreen(errorCode: String? = null) {
 			}
 		}
 		FeedbackTextInput(value = message, onValueChange = { message = it }, onSubmit = {})
-		if (speechAvailable) {
-			ListButton(
-				headingContent = { Text(stringResource(R.string.lbl_voice_input)) },
-				onClick = {
-					val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-						putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-					}
-					if (context.packageManager.resolveActivity(intent, 0) != null) {
-						voiceLauncher.launch(intent)
-					}
-				},
-				modifier = Modifier.focusKey("feedback_voice"),
-			)
-		}
 		ListButton(
 			headingContent = { Text(stringResource(R.string.lbl_attach_diagnostics)) },
 			captionContent = { Text(stringResource(R.string.msg_attach_diagnostics)) },

@@ -24,7 +24,7 @@ Show-shuffle playlist membership (which TV series belong to a playlist) is store
 
 Betterfin keeps an on-device title cache of Movies and TV Series names, years, and image tags so search can show local matches quickly. That cache stays in app private storage for the signed-in server and user. It is not sent to the Betterfin developers. You can clear and rebuild it in Betterfin Settings, and Betterfin clears it when you sign out.
 
-Search uses an on-screen keyboard and does not use the microphone. If you choose voice input while sending optional feedback, the device speech service handles that dictation. Betterfin does not keep the recording.
+Search and feedback use the on-screen keyboard. Betterfin does not request the microphone. Dictation, if used, comes from the Fire TV system keyboard.
 
 ## Automatic error reports
 

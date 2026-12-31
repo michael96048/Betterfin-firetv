@@ -14,8 +14,10 @@
         tools:ignore="LeanbackUsesWifi" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
-    <!-- Feedback dictation. Search itself does not use the microphone. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Search and feedback use the system keyboard. Do not request the microphone. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove" />
 
     <!-- Device feature requirements -->
     <uses-feature
@@ -26,7 +28,8 @@
         android:required="false" />
     <uses-feature
         android:name="android.hardware.microphone"
-        android:required="false" />
+        android:required="false"
+        tools:node="remove" />
 
     <queries>
         <intent>
@@ -46,9 +49,6 @@
             <data android:mimeType="video/*" />
         </intent>
 
-        <intent>
-            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
-        </intent>
         <package android:name="com.amazon.sdktestclient" />
         <package android:name="com.amazon.venezia" />
     </queries>

@@ -28,6 +28,31 @@ class AmazonIapAccessTests : FunSpec({
 			.shouldContain("awaitStoreAvailability")
 	}
 
+	test("microphone permission and unlock-code redemption are absent") {
+		fun read(path: String) = listOf(File(path), File("app/$path")).first { it.isFile }.readText()
+		val manifest = read("src/main/AndroidManifest.xml")
+		manifest.shouldContain("android.permission.RECORD_AUDIO")
+		manifest.shouldContain("tools:node=\"remove\"")
+		read("src/main/java/org/jellyfin/androidtv/ui/settings/screen/SettingsFeedbackScreen.kt")
+			.contains("RecognizerIntent") shouldBe false
+		read("src/main/java/org/jellyfin/androidtv/ui/settings/screen/SettingsFeedbackScreen.kt")
+			.contains("lbl_voice_input") shouldBe false
+		read("src/main/java/org/jellyfin/androidtv/ui/settings/screen/SettingsBetterfinScreen.kt")
+			.contains("Redeem Unlock Code") shouldBe false
+		read("src/main/java/org/jellyfin/androidtv/ui/settings/screen/SettingsBetterfinScreen.kt")
+			.contains("lbl_redeem_unlock_code") shouldBe false
+		read("src/main/res/values/strings.xml")
+			.contains("Redeem Unlock Code") shouldBe false
+		read("src/main/java/org/jellyfin/androidtv/betterfin/BetterfinConstants.kt")
+			.contains("garner6583") shouldBe false
+		read("src/main/java/org/jellyfin/androidtv/betterfin/BetterfinConstants.kt")
+			.contains("workers.dev") shouldBe false
+		listOf(
+			File("src/main/java/org/jellyfin/androidtv/util/speech"),
+			File("app/src/main/java/org/jellyfin/androidtv/util/speech"),
+		).none { dir -> dir.isDirectory && dir.listFiles()?.isNotEmpty() == true } shouldBe true
+	}
+
 	test("screen stays on only while video is playing") {
 		fun read(path: String) = listOf(File(path), File("app/$path")).first { it.isFile }.readText()
 		read("src/main/java/org/jellyfin/androidtv/ui/browsing/MainActivity.kt")
