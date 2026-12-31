@@ -230,7 +230,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             startClock();
         }
 
-        if (mBaseItem != null) {
+        UUID requestedId = Utils.uuidOrNull(getArguments() != null ? getArguments().getString("ItemId") : null);
+        if (requestedId != null && (mItemId == null || !requestedId.equals(mItemId))) {
+            mItemId = requestedId;
+            loadItem(requestedId);
+        } else if (mBaseItem != null) {
             backgroundService.getValue().setBackground(mBaseItem);
         }
 
@@ -256,7 +260,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                         FullDetailsFragmentHelperKt.getItem(FullDetailsFragment.this, mBaseItem.getId(), item -> {
                             if (item == null) return null;
 
-                            mBaseItem = item;
+                            setBaseItem(item);
                             if (mResumeButton != null) {
                                 boolean resumeVisible = (mBaseItem.getType() == BaseItemKind.SERIES && !mBaseItem.getUserData().getPlayed()) || JavaCompat.getCanResume(mBaseItem);
                                 mResumeButton.setVisibility(resumeVisible ? View.VISIBLE : View.GONE);
@@ -301,7 +305,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         } else if ((keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) && BaseItemExtensionsKt.canPlay(mBaseItem)) {
             //default play action
             Long pos = mBaseItem.getUserData().getPlaybackPositionTicks() / 10000;
-            play(mBaseItem, pos.intValue(), false);
+            play(mBaseItem, pos, false);
             return true;
         }
 
@@ -397,8 +401,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (mRecordButton != null) mRecordButton.setActivated(id != null);
     }
 
-    private int posterHeight;
-
     @Override
     public void setRecSeriesTimer(String id) {
         if (mProgramInfo != null) mProgramInfo = JavaCompat.copyWithTimerId(mProgramInfo, id);
@@ -414,16 +416,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         protected MyDetailsOverviewRow doInBackground(BaseItemDto... params) {
             BaseItemDto item = params[0];
 
-            // Figure image size
-            Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
-            posterHeight = aspect > 1 ? Utils.convertDpToPixel(requireContext(), 160) : Utils.convertDpToPixel(requireContext(), item.getType() == BaseItemKind.PERSON || item.getType() == BaseItemKind.MUSIC_ARTIST ? 300 : 200);
-
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
+            // Use the title logo only. Episodes and seasons use the parent series logo.
+            // A missing or failed logo leaves the title text visible. Never fall back to a poster.
             String primaryImageUrl = imageHelper.getValue().getLogoImageUrl(mBaseItem, 600);
-            if (primaryImageUrl == null) {
-                primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
-            }
 
             mDetailsOverviewRow.setSummary(item.getOverview());
             switch (item.getType()) {
@@ -759,6 +756,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     TextUnderButton favButton = null;
     TextUnderButton shuffleButton = null;
+    TextUnderButton removeContinueWatchingButton = null;
     TextUnderButton goToSeriesButton = null;
     TextUnderButton queueButton = null;
     TextUnderButton deleteButton = null;
@@ -834,7 +832,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 mDetailsOverviewRow.addAction(queueButton);
             }
 
-            if (Utils.getSafeValue(mBaseItem.isFolder(), false) || baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
+            if (baseItem.getType() == BaseItemKind.SERIES
+                    || baseItem.getType() == BaseItemKind.SEASON
+                    || baseItem.getType() == BaseItemKind.MUSIC_ARTIST) {
                 shuffleButton = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2, getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
@@ -997,6 +997,20 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             });
             favButton.setActivated(userData.isFavorite());
             mDetailsOverviewRow.addAction(favButton);
+
+            if (baseItem.getType() == BaseItemKind.MOVIE || baseItem.getType() == BaseItemKind.SERIES || baseItem.getType() == BaseItemKind.EPISODE) {
+                TextUnderButton watchLaterButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2, getString(R.string.lbl_save_to_watch_later), v ->
+                        org.jellyfin.androidtv.betterfin.ui.BetterfinActions.toggleWatchLater(FullDetailsFragment.this, mBaseItem, (TextUnderButton) v));
+                mDetailsOverviewRow.addAction(watchLaterButton);
+            }
+        }
+
+        if (mBaseItem.getType() == BaseItemKind.MOVIE
+                || mBaseItem.getType() == BaseItemKind.EPISODE
+                || mBaseItem.getType() == BaseItemKind.SERIES) {
+            removeContinueWatchingButton = TextUnderButton.create(requireContext(), R.drawable.ic_delete, buttonSize, 0, getString(R.string.lbl_remove_continue_watching), v ->
+                    org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatchingAndReturnHome(FullDetailsFragment.this, mBaseItem));
+            mDetailsOverviewRow.addAction(removeContinueWatchingButton);
         }
 
         if (mBaseItem.getType() == BaseItemKind.EPISODE && mBaseItem.getSeriesId() != null) {
@@ -1081,7 +1095,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         }
 
         //Now, create a more button to show if needed
-        moreButton = TextUnderButton.create(requireContext(), R.drawable.ic_more, buttonSize, 0, getString(R.string.lbl_other_options), new View.OnClickListener() {
+        moreButton = TextUnderButton.create(requireContext(), R.drawable.ic_settings, buttonSize, 0, getString(R.string.lbl_other_options), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 FullDetailsFragmentHelperKt.showDetailsMenu(FullDetailsFragment.this, v, mBaseItem);
@@ -1153,6 +1167,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
+        if (removeContinueWatchingButton != null) actionsList.add(removeContinueWatchingButton);
 
         // reverse the list so the less important actions are hidden first
         Collections.reverse(actionsList);
@@ -1172,7 +1187,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 collapsedOptions++;
             }
         }
-        moreButton.setVisibility(collapsedOptions > 0 ? View.VISIBLE : View.GONE);
+        boolean keepMoreForContinueWatching = mBaseItem != null && (
+                mBaseItem.getType() == BaseItemKind.MOVIE
+                        || mBaseItem.getType() == BaseItemKind.EPISODE
+                        || mBaseItem.getType() == BaseItemKind.SERIES
+        );
+        moreButton.setVisibility(collapsedOptions > 0 || keepMoreForContinueWatching ? View.VISIBLE : View.GONE);
     }
 
     RecordPopup mRecordPopup;
@@ -1240,7 +1260,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         play(mBaseItem, 0, true);
     }
 
-    void play(final BaseItemDto item, final int pos, final boolean shuffle) {
+    void play(final BaseItemDto item, final long pos, final boolean shuffle) {
         playbackHelper.getValue().getItemsToPlay(getContext(), item, pos == 0 && item.getType() == BaseItemKind.MOVIE, shuffle, new Response<List<BaseItemDto>>(getLifecycle()) {
             @Override
             public void onResponse(List<BaseItemDto> response) {
@@ -1256,7 +1276,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         });
     }
 
-    void play(final List<BaseItemDto> items, final int pos, final boolean shuffle) {
+    void play(final List<BaseItemDto> items, final long pos, final boolean shuffle) {
         if (items.isEmpty()) return;
         if (shuffle) Collections.shuffle(items);
         KoinJavaComponent.<PlaybackLauncher>get(PlaybackLauncher.class).launch(getContext(), items, pos);

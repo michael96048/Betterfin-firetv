@@ -241,6 +241,9 @@ class ShowPlaylistRepository(
 		id = id.toString(),
 		seriesId = seriesId?.toString().orEmpty(),
 		seasonNumber = parentIndexNumber,
-		lastPlayedEpochSeconds = shuffleHistoryStore.lastShuffledEpochSeconds(id.toString()),
+		lastPlayedEpochSeconds = maxOf(
+			shuffleHistoryStore.lastShuffledEpochSeconds(id.toString()),
+			if (userData?.played == true) userData?.lastPlayedDate?.toEpochSecond(java.time.ZoneOffset.UTC) ?: 0L else 0L,
+		),
 	)
 }

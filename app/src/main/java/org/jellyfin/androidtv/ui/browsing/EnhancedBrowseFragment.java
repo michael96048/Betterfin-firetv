@@ -339,6 +339,7 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
 
         CoroutineUtils.readCustomMessagesOnLifecycle(getLifecycle(), customMessageRepository.getValue(), message -> {
             if (message.equals(CustomMessage.RefreshCurrentItem.INSTANCE)) refreshCurrentItem();
+            if (message.equals(CustomMessage.RefreshHomeRows.INSTANCE)) refreshCurrentItem();
             return null;
         });
     }

@@ -11,12 +11,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 class InteractionTrackerViewModel(
 	private val userPreferences: UserPreferences,
@@ -37,7 +39,6 @@ class InteractionTrackerViewModel(
 	// Preferences
 
 	private val inAppEnabled get() = userPreferences[UserPreferences.screensaverInAppEnabled]
-	private val timeout get() = userPreferences[UserPreferences.screensaverInAppTimeout].milliseconds
 	private val stillWatchingBehavior get() = userPreferences[UserPreferences.stillWatchingBehavior]
 
 	// State
@@ -89,6 +90,10 @@ class InteractionTrackerViewModel(
 		if (item.type == BaseItemKind.EPISODE) isWatchingEpisodes = true
 	}
 
+	fun applyScreensaverPreference() {
+		notifyInteraction(canCancel = true, userInitiated = false)
+	}
+
 	fun notifyInteraction(canCancel: Boolean, userInitiated: Boolean) {
 		// Cancel pending screensaver timer (if any)
 		timer?.cancel()
@@ -105,15 +110,19 @@ class InteractionTrackerViewModel(
 		}
 
 		// Create new timer to show screensaver when enabled
-		if (inAppEnabled && !activityPaused && locks == 0) {
+		val delayForScreensaver = ScreensaverDelay.timeout(
+			enabled = inAppEnabled,
+			storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],
+		)
+		if (delayForScreensaver != null && !activityPaused && locks == 0) {
 			timer = ProcessLifecycleOwner.get().lifecycleScope.launch {
-				delay(timeout)
+				delay(delayForScreensaver)
 				_screensaverVisible.value = true
 			}
 		}
 
 		// Update KEEP_SCREEN_ON flag value
-		_keepScreenOn.value = inAppEnabled || locks > 0
+		_keepScreenOn.value = false
 	}
 
 	/**
@@ -157,5 +166,9 @@ class InteractionTrackerViewModel(
 	private fun resetSession() {
 		watchTime = 0L
 		episodeCount = 0
+	}
+
+	companion object {
+		val IDLE_TIMEOUT = 5.minutes
 	}
 }

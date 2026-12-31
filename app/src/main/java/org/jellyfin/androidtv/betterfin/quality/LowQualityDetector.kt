@@ -17,9 +17,10 @@ object LowQualityDetector {
 
 	fun containsLowQualityToken(value: String?): Boolean {
 		if (value.isNullOrBlank()) return false
+		val withoutExtension = value.replace(Regex("""\.(ts|m2ts|mts)$""", RegexOption.IGNORE_CASE), "")
 		return tokens.any { token ->
 			Regex("""(^|[^A-Za-z0-9])${Regex.escape(token)}([^A-Za-z0-9]|$)""", RegexOption.IGNORE_CASE)
-				.containsMatchIn(value)
+				.containsMatchIn(withoutExtension)
 		}
 	}
 

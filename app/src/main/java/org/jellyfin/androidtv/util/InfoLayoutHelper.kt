@@ -29,7 +29,13 @@ object InfoLayoutHelper {
 
 		if (baseItemInfoRowView == null) {
 			baseItemInfoRowView = BaseItemInfoRowView(context)
-			layout.addView(baseItemInfoRowView)
+			layout.addView(
+				baseItemInfoRowView,
+				LinearLayout.LayoutParams(
+					LinearLayout.LayoutParams.WRAP_CONTENT,
+					LinearLayout.LayoutParams.WRAP_CONTENT,
+				),
+			)
 		}
 
 		// Update item info

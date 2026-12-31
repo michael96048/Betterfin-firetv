@@ -10,8 +10,9 @@ object SessionBitrateStore {
 		private set
 
 	fun apply(configuredBps: Int): Int {
-		val session = sessionMaxBitrateBps ?: return configuredBps
-		return minOf(configuredBps, session)
+		val session = sessionMaxBitrateBps
+		val capped = if (session == null) configuredBps else minOf(configuredBps, session)
+		return org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.applyBitrate(capped)
 	}
 
 	fun stepDown(currentPlayingBps: Int, measuredBitrateBps: Int = 0): Int {

@@ -11,5 +11,4 @@
     android:searchSuggestIntentData="@string/app_search_suggest_intent_data"
     android:searchSuggestPath="suggestions"
     android:searchSuggestSelection=" ?"
-    android:searchSuggestThreshold="2"
-    android:voiceSearchMode="launchRecognizer|showVoiceSearchButton" />
+    android:searchSuggestThreshold="2" />

@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.RadioButton
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -22,8 +24,14 @@ import org.koin.compose.koinInject
 fun SettingsScreensaverTimeoutScreen() {
 	val router = LocalRouter.current
 	val userPreferences = koinInject<UserPreferences>()
+	val interactionTracker = koinInject<InteractionTrackerViewModel>()
 	var screensaverInAppTimeout by rememberPreference(userPreferences, UserPreferences.screensaverInAppTimeout)
-	val options = getScreensaverTimeoutOptions()
+	var screensaverInAppEnabled by rememberPreference(userPreferences, UserPreferences.screensaverInAppEnabled)
+	val selected = ScreensaverDelay.choiceMs(screensaverInAppEnabled, screensaverInAppTimeout)
+	val options = buildList {
+		add(kotlin.time.Duration.ZERO to stringResource(R.string.pref_screensaver_off))
+		addAll(getScreensaverTimeoutOptions())
+	}
 
 	SettingsColumn {
 		item {
@@ -36,13 +44,18 @@ fun SettingsScreensaverTimeoutScreen() {
 		items(options) { (duration, heading) ->
 			ListButton(
 				headingContent = { Text(heading) },
-				trailingContent = { RadioButton(checked = screensaverInAppTimeout == duration.inWholeMilliseconds) },
+				trailingContent = { RadioButton(checked = selected == duration.inWholeMilliseconds) },
 				onClick = {
-					screensaverInAppTimeout = duration.inWholeMilliseconds
+					val choiceMs = duration.inWholeMilliseconds
+					screensaverInAppEnabled = choiceMs != ScreensaverDelay.OFF_MS
+					screensaverInAppTimeout = ScreensaverDelay.timeoutAfterChoice(choiceMs, screensaverInAppTimeout)
+					userPreferences[UserPreferences.screensaverInAppEnabled] = screensaverInAppEnabled
+					userPreferences[UserPreferences.screensaverInAppTimeout] = screensaverInAppTimeout
+					interactionTracker.applyScreensaverPreference()
 					router.back()
 				},
 				modifier = Modifier
-					.focusKey("timeout_${duration.inWholeMilliseconds}", initialFocus = screensaverInAppTimeout == duration.inWholeMilliseconds)
+					.focusKey("timeout_${duration.inWholeMilliseconds}", initialFocus = selected == duration.inWholeMilliseconds)
 			)
 		}
 	}

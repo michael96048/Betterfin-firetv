@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.ui.playback.overlay.action
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
@@ -12,7 +13,7 @@ import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
 
 abstract class CustomAction(
 	private val context: Context,
-	private val customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
+	protected val customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
 ) : PlaybackControlsRow.MultiAction(0) {
 	fun onCustomActionClicked(view: View?) {
 		// We need a custom onClicked implementation for showing the popup
@@ -20,7 +21,11 @@ abstract class CustomAction(
 	}
 
 	fun initializeWithIcon(@DrawableRes resourceId: Int) {
-		icon = ContextCompat.getDrawable(context, resourceId)
+		initializeWithDrawable(ContextCompat.getDrawable(context, resourceId))
+	}
+
+	fun initializeWithDrawable(drawable: Drawable?) {
+		icon = drawable
 		setDrawables(arrayOf(icon))
 	}
 

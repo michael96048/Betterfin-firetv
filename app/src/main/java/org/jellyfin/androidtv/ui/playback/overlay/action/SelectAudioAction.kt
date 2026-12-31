@@ -5,6 +5,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.PopupMenu
 import org.jellyfin.androidtv.R
+import org.jellyfin.androidtv.betterfin.playback.AudioTrackBadge
+import org.jellyfin.androidtv.betterfin.playback.AudioTrackLabels
 import org.jellyfin.androidtv.ui.playback.PlaybackController
 import org.jellyfin.androidtv.ui.playback.overlay.CustomPlaybackTransportControlGlue
 import org.jellyfin.androidtv.ui.playback.overlay.VideoPlayerAdapter
@@ -14,9 +16,23 @@ class SelectAudioAction(
 	customPlaybackTransportControlGlue: CustomPlaybackTransportControlGlue,
 ) : CustomAction(context, customPlaybackTransportControlGlue) {
 	private var popup: PopupMenu? = null
+	private val actionContext = context
 
 	init {
-		initializeWithIcon(R.drawable.ic_select_audio)
+		initializeWithIcon(R.drawable.ic_audio_speaker_waves)
+	}
+
+	fun updateBadge(playbackController: PlaybackController) {
+		val tracks = playbackController.currentStreamInfo?.selectableAudioStreams.orEmpty()
+		if (tracks.isEmpty()) {
+			initializeWithIcon(R.drawable.ic_audio_speaker_waves)
+			return
+		}
+		val currentIndex = playbackController.audioStreamIndex
+		val currentTrackIndex = tracks.indexOfFirst { it.index == currentIndex }.takeIf { it >= 0 } ?: 0
+		val currentTrack = tracks[currentTrackIndex]
+		val label = AudioTrackLabels.badgeLabel(currentTrack.language, currentTrackIndex + 1)
+		initializeWithDrawable(AudioTrackBadge.create(actionContext, label))
 	}
 
 	override fun handleClickAction(
@@ -46,6 +62,7 @@ class SelectAudioAction(
 			}
 			setOnMenuItemClickListener { item ->
 				playbackController.switchAudioStream(item.itemId)
+				updateBadge(playbackController)
 				true
 			}
 		}

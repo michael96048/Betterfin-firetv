@@ -87,7 +87,10 @@ fun StillWatchingScreen(
 	LaunchedEffect(state) {
 		when (state) {
 			// Open next item
-			StillWatchingState.STILL_WATCHING -> navigationRepository.navigate(Destinations.videoPlayer(0), true)
+			StillWatchingState.STILL_WATCHING -> navigationRepository.navigate(
+				Destinations.videoPlayer(org.jellyfin.androidtv.betterfin.playback.ResumeStart.nextQueueStartMs()),
+				true,
+			)
 			// Close activity
 			StillWatchingState.CLOSE -> navigationRepository.goBack()
 			// Unknown state
@@ -108,7 +111,7 @@ fun StillWatchingScreen(
 					.overscan()
 					.height(75.dp),
 				url = logo.getUrl(api),
-				blurHash = logo.blurHash,
+				blurHash = null,
 				aspectRatio = logo.aspectRatio ?: 1f,
 			)
 		}

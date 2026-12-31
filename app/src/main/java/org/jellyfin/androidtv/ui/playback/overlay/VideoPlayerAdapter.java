@@ -108,6 +108,10 @@ public class VideoPlayerAdapter extends PlayerAdapter {
         return StreamHelper.getAudioStreams(playbackController.getCurrentMediaSource()).size() > 1;
     }
 
+    public boolean hasAudio() {
+        return StreamHelper.getAudioStreams(playbackController.getCurrentMediaSource()).size() > 0;
+    }
+
     boolean hasNextItem() {
         return playbackController.hasNextItem();
     }
@@ -172,7 +176,7 @@ public class VideoPlayerAdapter extends PlayerAdapter {
         return playbackController.getCurrentMediaSource();
     }
 
-    boolean hasChapters() {
+    public boolean hasChapters() {
         org.jellyfin.sdk.model.api.BaseItemDto item = getCurrentlyPlayingItem();
         List<ChapterInfo> chapters = item.getChapters();
         return chapters != null && chapters.size() > 0;

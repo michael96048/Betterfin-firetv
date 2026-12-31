@@ -1,0 +1,112 @@
+# Changelog
+
+## v0.9.10
+- Watch Later replaces the My List display name. The server playlist stays |My List|.
+- Change User replaces the old user picker. Profile pictures can be chosen on the device.
+- Seekable direct-play files stay on direct play. Unseekable files still remux for resume and seeks.
+- About and What's New show version 0.9.10.
+
+## v0.9.9
+- Direct-play MKV resume and manual seeks switch to a server HLS remux so playback does not restart at 0.
+- Playback requests ask for an uncompressed response so Matroska cue reads can use byte ranges.
+- About and What's New show version 0.9.9.
+
+## v0.9.8
+- Direct-play resume and Next Episode start at the saved position again.
+- The 10 second early server start applies only to remux and transcode streams.
+- A manual seek on a direct-play file reopens that file at the seek target instead of restarting at 0.
+- About and What's New show version 0.9.8.
+
+## v0.9.7
+- A permanent audio-focus pause now marks playback paused and clears keep-screen-on.
+- Next Episode and queued episodes start at the saved position. Show-Shuffle still starts at 0.
+- Resume on remux and transcode requests the stream 10 seconds early, then seeks to the saved point.
+- Continue Watching hides a shuffled episode only while its server position still matches the shuffle snapshot.
+- Details artwork reloads when returning from playback or opening a different item.
+- About and What's New show version 0.9.7.
+
+## v0.9.6
+- Stopping an unfinished Show-Shuffle episode restores the previous server PlaybackPositionTicks, Played, PlayCount, and LastPlayedDate.
+- About and What's New show version 0.9.6.
+
+## v0.9.5
+- Play and Resume start video without pausing for a second audio-focus request. ExoPlayer is the only audio-focus owner.
+- About and What's New show version 0.9.5.
+
+## v0.9.4
+- Betterfin does not request the microphone. Feedback no longer shows an in-app voice input button.
+- About and What's New show version 0.9.4.
+
+## v0.9.3
+- The lifetime unlock uses Amazon In-App Purchasing. Unlock codes are no longer entered in the app. Existing unlock-code users stay unlocked.
+- The screen stays on only while video is playing. Playback pauses when HDMI audio disconnects.
+- Settings, Betterfin, About/Privacy shows the privacy policy and terms with a QR code.
+- About and What's New show version 0.9.3.
+
+## v0.9.2
+- The launcher icon, adaptive icon layers, and TV banner use the Betterfin chrome fin artwork. The banner is full-bleed 16:9.
+- About and What's New show version 0.9.2.
+
+## v0.9.1
+- Search keeps a compact keyboard on the left and shows suggestions and poster results in the rest of the screen.
+- Settings, Betterfin, Screensaver sets the idle delay to Off, 1, 2, 5, 10, 15, or 30 minutes. The default is 5 minutes.
+- About and What's New show version 0.9.1.
+
+## v0.9.0
+- Removing a title from Continue Watching, or marking it watched, removes that card from the Home row immediately.
+- The in-app screensaver waits for five minutes of idle time, resets on every remote key, and stays hidden during loading, playback, dialogs, and the search keyboard.
+- A key that dismisses the screensaver does not also act on the screen below.
+- The screensaver fin faces the direction it is swimming.
+- About and What's New show version 0.9.0.
+
+## v0.1.0-beta.17
+- Preferences opens without crashing. Settings icons use a raster copy of the launcher icon.
+- Details keep the title, logo, status badges, and rating badges inside the top of the screen. The series logo shows when the library has one.
+- Series, season, and episode details show the real title logo and never a BlurHash placeholder. The title text stays visible until the logo loads.
+- Search uses an on-screen keyboard and title suggestions, and voice search is removed.
+- The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.
+- Series and episode details keep the title and overview inside the screen margins, and a missing title logo no longer draws a colored block.
+- The idle screensaver and the system screensaver show the Betterfin fin circling movie and series titles on a starry ocean.
+- Screensaver titles stay unique, do not overlap, and wrap instead of being shortened.
+- The screensaver fin stays in the water area and inside the screen edges.
+- The screensaver water lines are continuous, and a highlighted title stays clear of the fin.
+- The screensaver fin swims forward, turns smoothly, and routes around other titles.
+- The screensaver follows the shared timed routes, lights a title only during its visit, and fades between layouts.
+- The screensaver draws one fin through a turn, and the wake tapers away behind it.
+- The screensaver wake trails behind the fin, and a highlighted title is drawn once while it grows.
+- About and What's New show the beta.17 version, build number, and build time.
+
+## v0.1.0-beta.16
+- Search waits for two characters and a 300 ms pause, cancels the previous request, and ignores stale results.
+- An on-device Movies and Series title cache shows local matches immediately, then merges server results.
+- The title cache syncs added, changed, and removed items, and can be cleared and rebuilt from Settings.
+- Resume sync fetches only titles changed since the last sync, and removal checks run at most once a day.
+- The first title-cache sync requests fewer fields and larger pages, and search can show partial local matches while that sync is still running.
+- Show-Shuffle playback stays out of Continue Watching. The shuffle session stays open for the whole queue, unfinished progress stays on the device, and a finished episode is marked played.
+- Stopping an unfinished Show-Shuffle episode keeps the episode's previous watched state, play count, and last played date. Only a finished episode is marked played.
+- The Fire TV launcher uses a full-bleed 16:9 Betterfin banner.
+- About and What's New show the version, build number, and build time in the device time zone.
+
+## v0.1.0-beta.15
+- Unified Continue Watching merges Resume and Next Up, deduplicated per series and ordered by last played.
+- Fire TV Menu on a focused card opens Mark as Watched / Mark as Unwatched, plus Remove from Continue Watching on that row. Removal asks once and does not mark the item watched.
+- Home loads Continue Watching and Recommended from on-device snapshots, then refreshes in the background. Row failures stay isolated, and Recommended times out after 20 seconds.
+- Recommended For You falls back to unwatched titles from recently watched genres.
+- Profile avatars without an image show two-letter initials.
+- Player audio language labels sit on the speaker glyph baseline.
+- Sanitized automatic error reports are on by default during beta and can be turned off anytime.
+- Low Bandwidth Mode manual toggle, default off.
+- Larger Coil image cache for Fire TV browsing.
+- Report a Problem uses side-by-side type buttons, Send, and Cancel.
+- Search returns Movies and TV Series only.
+- Low Bandwidth Mode caps playback at 3 Mbps.
+- Library cards open Betterfin options from the Menu key.
+- Player options open from the Menu key or a labeled Options button.
+- Launcher icons use the full Option 4 Chrome blue horizon fin artwork.
+- Text fields let the remote move focus up and down to the next control.
+
+## v0.1.0-beta.8
+- Matched the Roku Chrome blue horizon fin launcher and banner artwork.
+- Next Up cards use series or movie cover art.
+- Continue Watching removal from details and Home card Options.
+- Player audio badge and 3-dot playback options menu.

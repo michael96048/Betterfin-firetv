@@ -82,6 +82,7 @@ fun Navigation() {
 				ProfilePicture(
 					url = userImage,
 					contentDescription = stringResource(R.string.lbl_switch_user),
+					displayName = currentUser?.name,
 					modifier = Modifier.clip(CircleShape),
 				)
 			},
@@ -144,7 +145,7 @@ fun Navigation() {
 		NavigationButton(
 			onClick = {},
 			prefix = {
-				Icon(painterResource(R.drawable.ic_more), contentDescription = null)
+				Icon(painterResource(R.drawable.ic_settings), contentDescription = null)
 			},
 			modifier = Modifier.focusKey("more"),
 		) {

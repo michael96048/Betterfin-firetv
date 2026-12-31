@@ -34,6 +34,7 @@ import org.jellyfin.androidtv.ui.playback.overlay.action.CustomAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.FastForwardAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.GuideAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PlayPauseAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.PlaybackOptionsAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PlaybackSpeedAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.PreviousLiveTvChannelAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.RecordAction;
@@ -60,6 +61,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private SelectAudioAction selectAudioAction;
     private ClosedCaptionsAction closedCaptionsAction;
     private SelectQualityAction selectQualityAction;
+    private PlaybackOptionsAction playbackOptionsAction;
     private PlaybackSpeedAction playbackSpeedAction;
     private ZoomAction zoomAction;
     private ChapterAction chapterAction;
@@ -204,6 +206,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         zoomAction.setLabels(new String[]{context.getString(R.string.lbl_zoom)});
         chapterAction = new ChapterAction(context, this);
         chapterAction.setLabels(new String[]{context.getString(R.string.lbl_chapters)});
+        playbackOptionsAction = new PlaybackOptionsAction(context, this);
+        playbackOptionsAction.setLabels(new String[]{context.getString(R.string.lbl_options)});
 
         previousLiveTvChannelAction = new PreviousLiveTvChannelAction(context, this);
         previousLiveTvChannelAction.setLabels(new String[]{context.getString(R.string.lbl_prev_item)});
@@ -247,7 +251,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             primaryActionsAdapter.add(closedCaptionsAction);
         }
 
-        if (playerAdapter.hasMultiAudio()) {
+        if (playerAdapter.hasAudio()) {
+            selectAudioAction.updateBadge(playbackController);
             primaryActionsAdapter.add(selectAudioAction);
         }
 
@@ -283,6 +288,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         }
 
         secondaryActionsAdapter.add(zoomAction);
+        secondaryActionsAdapter.add(playbackOptionsAction);
     }
 
     @Override
@@ -390,6 +396,10 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         }
         if (playerAdapter.hasMultiAudio() && keyCode == KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK) {
             selectAudioAction.handleClickAction(playbackController, getPlayerAdapter(), getContext(), v);
+        }
+        if (!playerAdapter.isLiveTv() && (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_Y)) {
+            playbackOptionsAction.handleClickAction(playbackController, getPlayerAdapter(), getContext(), v);
+            return true;
         }
         return super.onKey(v, keyCode, event);
     }

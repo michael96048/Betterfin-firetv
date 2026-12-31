@@ -58,6 +58,8 @@ class SearchRepositoryImpl(
 		}
 
 		Result.success(ranked.take(QUERY_LIMIT))
+	} catch (e: kotlinx.coroutines.CancellationException) {
+		throw e
 	} catch (e: ApiClientException) {
 		Timber.e(e, "Failed to search for items")
 		Result.failure(e)

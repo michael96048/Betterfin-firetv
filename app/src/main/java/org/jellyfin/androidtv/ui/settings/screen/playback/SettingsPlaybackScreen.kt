@@ -52,7 +52,7 @@ fun SettingsPlaybackScreen() {
 						externalAppRepository.getCurrentExternalPlayerApp(context)?.loadIcon(context.packageManager)
 					}
 					Image(
-						painter = if (iconDrawable == null) rememberAsyncImagePainter(R.mipmap.app_icon)
+						painter = if (iconDrawable == null) rememberAsyncImagePainter(R.drawable.app_icon)
 						else rememberAsyncImagePainter(iconDrawable),
 						contentDescription = null,
 						modifier = Modifier
@@ -123,7 +123,7 @@ fun SettingsPlaybackScreen() {
 
 		item {
 			ListButton(
-				leadingContent = { Icon(painterResource(R.drawable.ic_more), contentDescription = null) },
+				leadingContent = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_playback_advanced)) },
 				onClick = { router.push(Routes.PLAYBACK_ADVANCED) },
 				modifier = Modifier.focusKey(Routes.PLAYBACK_ADVANCED)

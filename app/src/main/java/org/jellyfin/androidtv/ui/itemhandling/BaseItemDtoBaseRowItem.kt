@@ -3,7 +3,9 @@ package org.jellyfin.androidtv.ui.itemhandling
 import android.content.Context
 import org.jellyfin.androidtv.util.apiclient.JellyfinImage
 import org.jellyfin.androidtv.util.apiclient.albumPrimaryImage
+import org.jellyfin.androidtv.util.apiclient.itemBackdropImages
 import org.jellyfin.androidtv.util.apiclient.itemImages
+import org.jellyfin.androidtv.util.apiclient.parentBackdropImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
 import org.jellyfin.androidtv.util.apiclient.seriesPrimaryImage
 import org.jellyfin.androidtv.util.apiclient.seriesThumbImage
@@ -69,11 +71,11 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 		baseItem?.type == BaseItemKind.AUDIO && baseItem.albumArtist != null -> baseItem.albumArtist
 		baseItem?.type == BaseItemKind.AUDIO && baseItem.album != null -> baseItem.album
 
-		else -> baseItem?.getFullName(context)
+		else -> org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.displayName(baseItem?.name) ?: baseItem?.getFullName(context)
 	}
 
 	override fun getFullName(context: Context) = baseItem?.getFullName(context)
-	override fun getName(context: Context) = when (baseItem?.type) {
+	override fun getName(context: Context) = org.jellyfin.androidtv.betterfin.watchlater.WatchLaterNames.displayName(baseItem?.name) ?: when (baseItem?.type) {
 		BaseItemKind.AUDIO -> baseItem.getFullName(context)
 		else -> baseItem?.name
 	}
@@ -112,6 +114,8 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 		val primaryImage = when {
 			preferSeriesPoster && baseItem?.type == BaseItemKind.EPISODE -> baseItem.parentImages[ImageType.PRIMARY]
 				?: baseItem.seriesPrimaryImage
+				?: baseItem.parentBackdropImages.firstOrNull()
+				?: baseItem.seriesThumbImage
 
 			preferParentThumb && baseItem?.type == BaseItemKind.EPISODE -> baseItem.parentImages[ImageType.THUMB]
 				?: baseItem.seriesThumbImage
@@ -125,11 +129,16 @@ open class BaseItemDtoBaseRowItem @JvmOverloads constructor(
 			baseItem?.type == BaseItemKind.PROGRAM -> baseItem.itemImages[ImageType.THUMB]
 			baseItem?.type == BaseItemKind.AUDIO -> baseItem.albumPrimaryImage
 			else -> null
-		} ?: baseItem?.itemImages[ImageType.PRIMARY]
+		} ?: when {
+			preferSeriesPoster && baseItem?.type == BaseItemKind.EPISODE -> null
+			preferSeriesPoster && baseItem?.type == BaseItemKind.MOVIE -> baseItem.itemImages[ImageType.PRIMARY]
+				?: baseItem.itemBackdropImages.firstOrNull()
+			else -> baseItem?.itemImages[ImageType.PRIMARY]
+		}
 
 		return when (imageType) {
 			BaseRowImageType.BANNER -> baseItem?.itemImages[ImageType.BANNER] ?: primaryImage
-			BaseRowImageType.THUMB -> baseItem?.itemImages[ImageType.THUMB] ?: primaryImage
+			BaseRowImageType.THUMB -> if (preferSeriesPoster) primaryImage else baseItem?.itemImages[ImageType.THUMB] ?: primaryImage
 			else -> primaryImage
 		}
 	}

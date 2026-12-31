@@ -119,9 +119,13 @@ object Routes {
 	const val TELEMETRY = "/telemetry"
 	const val DEVELOPER = "/developer"
 	const val ABOUT = "/about"
+	const val WHATS_NEW = "/about/whats-new"
 	const val FEEDBACK = "/feedback"
 	const val CUSTOMIZE_HOME_ROWS = "/home/customize-rows"
 	const val BETTERFIN = "/betterfin"
+	const val BETTERFIN_SCREENSAVER = "/betterfin/screensaver"
+	const val BETTERFIN_PRIVACY = "/betterfin/privacy"
+	const val BETTERFIN_PICTURE = "/betterfin/picture"
 	const val LICENSES = "/licenses"
 	const val LICENSE = "/license/{artifactId}"
 }
@@ -318,8 +322,20 @@ val routes = mapOf<String, RouteComposable>(
 	Routes.BETTERFIN to {
 		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinScreen()
 	},
+	Routes.BETTERFIN_SCREENSAVER to {
+		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinScreensaverScreen()
+	},
+	Routes.BETTERFIN_PRIVACY to {
+		org.jellyfin.androidtv.ui.settings.screen.SettingsBetterfinPrivacyScreen()
+	},
+	Routes.BETTERFIN_PICTURE to { context ->
+		org.jellyfin.androidtv.ui.settings.screen.SettingsProfilePictureScreen(context.parameters["userId"].orEmpty())
+	},
 	Routes.ABOUT to { context ->
 		SettingsAboutScreen(context.parameters["fromLogin"] == "true")
+	},
+	Routes.WHATS_NEW to {
+		org.jellyfin.androidtv.ui.settings.screen.about.SettingsWhatsNewScreen()
 	},
 	Routes.LICENSES to {
 		SettingsLicensesScreen()

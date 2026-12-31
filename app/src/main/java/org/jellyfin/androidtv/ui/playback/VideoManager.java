@@ -161,6 +161,13 @@ public class VideoManager {
             }
 
             @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                if (mPlaybackControllerNotifiable != null) {
+                    mPlaybackControllerNotifiable.onPlayWhenReadyChanged(playWhenReady);
+                }
+            }
+
+            @Override
             public void onPlaybackStateChanged(int playbackState) {
                 org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor monitor = org.koin.java.KoinJavaComponent.get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class);
                 try {
@@ -282,6 +289,7 @@ public class VideoManager {
         }
         exoPlayerBuilder.setLoadControl(loadControl);
 
+        // Single audio-focus owner for the legacy player. The overlay fragment must not request focus.
         exoPlayerBuilder.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -296,6 +304,12 @@ public class VideoManager {
 
     public @NonNull ZoomMode getZoomMode() {
         return mZoomMode;
+    }
+
+    public void setSubtitleOffset(float offset) {
+        if (mExoPlayerView != null && mExoPlayerView.getSubtitleView() != null) {
+            mExoPlayerView.getSubtitleView().setBottomPaddingFraction(offset);
+        }
     }
 
     public void setZoom(@NonNull ZoomMode mode) {
@@ -319,6 +333,14 @@ public class VideoManager {
 
     public long getDuration() {
         return isInitialized() && mExoPlayer.getDuration() > 0 ? mExoPlayer.getDuration() : mMetaDuration;
+    }
+
+    public boolean hasPlayerDuration() {
+        return isInitialized() && mExoPlayer.getDuration() > 0;
+    }
+
+    public long getPlayerDuration() {
+        return hasPlayerDuration() ? mExoPlayer.getDuration() : -1;
     }
 
     public long getBufferedPosition() {
@@ -389,10 +411,15 @@ public class VideoManager {
     }
 
     public long seekTo(long pos) {
+        return seekTo(pos, false);
+    }
+
+    public long seekTo(long pos, boolean preferPreviousSync) {
         if (!isInitialized())
             return -1;
 
         Timber.i("Exo length in seek is: %d", getDuration());
+        mExoPlayer.setSeekParameters(androidx.media3.exoplayer.SeekParameters.DEFAULT);
         mExoPlayer.seekTo(pos);
         return pos;
     }
@@ -405,6 +432,10 @@ public class VideoManager {
     }
 
     public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo) {
+        setMediaStreamInfo(api, streamInfo, 0L);
+    }
+
+    public void setMediaStreamInfo(ApiClient api, StreamInfo streamInfo, long startPositionMs) {
         String path = streamInfo.getMediaUrl();
         if (path == null) {
             Timber.w("Video path is null cannot continue");
@@ -437,7 +468,7 @@ public class VideoManager {
                     .setSubtitleConfigurations(subtitleConfigurations)
                     .build();
 
-            mExoPlayer.setMediaItem(mediaItem);
+            mExoPlayer.setMediaItem(mediaItem, Math.max(0L, startPositionMs));
             mExoPlayer.prepare();
         } catch (IllegalStateException e) {
             Timber.e(e, "Unable to set video path.  Probably backing out.");

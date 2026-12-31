@@ -1,8 +1,24 @@
+import java.time.Instant
+import java.time.OffsetDateTime
+
 plugins {
 	alias(libs.plugins.aboutlibraries)
 	alias(libs.plugins.android.application)
 	alias(libs.plugins.kotlin.compose)
 	alias(libs.plugins.kotlin.serialization)
+}
+
+fun reproducibleBuildTimeUtc(): String {
+	val sourceDateEpoch = providers.environmentVariable("SOURCE_DATE_EPOCH").orNull?.toLongOrNull()
+	val instant = if (sourceDateEpoch != null) {
+		Instant.ofEpochSecond(sourceDateEpoch)
+	} else {
+		val commitTime = providers.exec {
+			commandLine("git", "log", "-1", "--format=%cI")
+		}.standardOutput.asText.get().trim()
+		OffsetDateTime.parse(commitTime).toInstant()
+	}
+	return instant.toString()
 }
 
 android {
@@ -19,7 +35,8 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = getVersionCode(versionName!!)
+		versionCode = 10046
+		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
 	buildFeatures {
@@ -98,9 +115,10 @@ android {
 	testOptions.unitTests.all {
 		it.useJUnitPlatform()
 	}
+	testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-base.archivesName.set("betterfin-firetv-v${project.getVersionName()}")
+base.archivesName.set("betterfin-${project.getVersionName()}-firetv-${android.defaultConfig.versionCode}")
 
 tasks.register("versionTxt") {
 	val path = layout.buildDirectory.asFile.get().resolve("version.txt")
@@ -178,6 +196,8 @@ dependencies {
 
 	// Licenses
 	implementation(libs.aboutlibraries)
+	implementation("com.amazon.device:amazon-appstore-sdk:3.0.8")
+	implementation("com.google.zxing:core:3.5.3")
 
 	// Logging
 	implementation(libs.timber)
@@ -190,4 +210,7 @@ dependencies {
 	testImplementation(libs.kotest.runner.junit5)
 	testImplementation(libs.kotest.assertions)
 	testImplementation(libs.mockk)
+	testImplementation("org.robolectric:robolectric:4.14.1")
+	testImplementation("junit:junit:4.13.2")
+	testRuntimeOnly("org.junit.vintage:junit-vintage-engine:5.13.4")
 }

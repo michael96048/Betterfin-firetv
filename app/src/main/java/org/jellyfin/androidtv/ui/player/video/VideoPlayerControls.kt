@@ -250,8 +250,8 @@ private fun MoreOptionsButton(
 		onClick = { expanded = true },
 	) {
 		Icon(
-			imageVector = ImageVector.vectorResource(R.drawable.ic_more),
-			contentDescription = stringResource(R.string.lbl_other_options),
+			imageVector = ImageVector.vectorResource(R.drawable.ic_settings),
+			contentDescription = stringResource(R.string.lbl_options),
 		)
 	}
 

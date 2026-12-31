@@ -73,6 +73,18 @@ class PlaybackManager(
 		)
 	}
 
+	fun getRemuxStreamInfo(
+		lifecycleOwner: LifecycleOwner,
+		options: VideoOptions,
+		startTimeTicks: Long,
+		callback: Response<StreamInfo>,
+	) = lifecycleOwner.lifecycleScope.launch {
+		getVideoStreamInfoInternal(remuxOptions(options), startTimeTicks).fold(
+			onSuccess = { callback.onResponse(it) },
+			onFailure = { callback.onError(Exception(it)) },
+		)
+	}
+
 	fun changeVideoStream(
 		lifecycleOwner: LifecycleOwner,
 		stream: StreamInfo,
@@ -86,10 +98,23 @@ class PlaybackManager(
 			}
 		}
 
-		getVideoStreamInfoInternal(options, startTimeTicks).fold(
+		getVideoStreamInfoInternal(remuxOptions(options), startTimeTicks).fold(
 			onSuccess = { callback.onResponse(it) },
 			onFailure = { callback.onError(Exception(it)) },
 		)
+	}
+
+	private fun remuxOptions(options: VideoOptions): VideoOptions = VideoOptions().apply {
+		itemId = options.itemId
+		mediaSourceId = options.mediaSourceId
+		mediaSources = options.mediaSources
+		profile = options.profile
+		maxAudioChannels = options.maxAudioChannels
+		audioStreamIndex = options.audioStreamIndex
+		subtitleStreamIndex = options.subtitleStreamIndex
+		alwaysBurnInSubtitleWhenTranscoding = options.alwaysBurnInSubtitleWhenTranscoding
+		enableDirectPlay = false
+		enableDirectStream = false
 	}
 
 	private suspend fun getVideoStreamInfoInternal(

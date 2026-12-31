@@ -1,6 +1,5 @@
 package org.jellyfin.androidtv.di
 
-import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import coil3.ImageLoader
 import coil3.annotation.ExperimentalCoilApi
@@ -11,6 +10,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.serviceLoaderEnabled
 import coil3.svg.SvgDecoder
 import coil3.util.Logger
+import okio.Path.Companion.toPath
 import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.auth.repository.UserRepository
@@ -45,7 +45,6 @@ import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepository
 import org.jellyfin.androidtv.ui.playback.segment.MediaSegmentRepositoryImpl
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingViewModel
 import org.jellyfin.androidtv.ui.player.photo.PhotoPlayerViewModel
-import org.jellyfin.androidtv.ui.search.SearchFragmentDelegate
 import org.jellyfin.androidtv.ui.search.SearchRepository
 import org.jellyfin.androidtv.ui.search.SearchRepositoryImpl
 import org.jellyfin.androidtv.ui.search.SearchViewModel
@@ -126,6 +125,17 @@ val appModule = module {
 		ImageLoader.Builder(androidContext()).apply {
 			serviceLoaderEnabled(false)
 			logger(CoilTimberLogger(if (BuildConfig.DEBUG) Logger.Level.Warn else Logger.Level.Error))
+			memoryCache {
+				coil3.memory.MemoryCache.Builder()
+					.maxSizePercent(androidContext(), 0.25)
+					.build()
+			}
+			diskCache {
+				coil3.disk.DiskCache.Builder()
+					.directory(androidContext().cacheDir.resolve("betterfin_image_cache").absolutePath.toPath())
+					.maxSizeBytes(200L * 1024L * 1024L)
+					.build()
+			}
 
 			components {
 				add(get<NetworkFetcher.Factory>())
@@ -149,14 +159,25 @@ val appModule = module {
 	single<CustomMessageRepository> { CustomMessageRepositoryImpl() }
 	single<NavigationRepository> { NavigationRepositoryImpl(Destinations.home) }
 	single<SearchRepository> { SearchRepositoryImpl(get()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexRepository(get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.prefs.BetterfinDisplayPreferences(get()) }
 	single { org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleHistoryStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.api.BetterfinApiClient() }
 	single { org.jellyfin.androidtv.betterfin.trial.TrialRepository(androidContext(), get()) }
+	single { org.jellyfin.androidtv.betterfin.trial.AmazonIapController(androidContext(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository(get()) }
 	single { org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.home.HomeSnapshotStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.home.ContinueWatchingRepository(get(), get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.errors.AutoErrorReporter(get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.watch.WatchStateRepository(get(), get(), get()) }
+	single { org.jellyfin.androidtv.betterfin.watch.ShuffleWatchStateRepository(get(), get(), get()) }
 	single {
 		org.jellyfin.androidtv.betterfin.recommendations.RecommendationCacheRepository(
 			org.jellyfin.androidtv.betterfin.recommendations.SharedPreferencesRecommendationCacheStore(androidContext()),
@@ -181,7 +202,7 @@ val appModule = module {
 	viewModel { NextUpViewModel(get(), get(), get()) }
 	viewModel { StillWatchingViewModel(get(), get(), get(), get()) }
 	viewModel { PhotoPlayerViewModel(get(), get()) }
-	viewModel { SearchViewModel(get()) }
+	viewModel { SearchViewModel(get(), get()) }
 	viewModel { DreamViewModel(get(), get(), get(), get(), get()) }
 	viewModel { SettingsViewModel() }
 	viewModel { SettingsLibrariesScreenViewModel(get()) }
@@ -192,8 +213,6 @@ val appModule = module {
 	single { MarkdownRenderer(get()) }
 	single { ItemLauncher() }
 	single { KeyProcessor() }
-	single { ReportingHelper(get(), get(), get()) }
+	single { ReportingHelper(get(), get(), get(), get(), get()) }
 	single<PlaybackHelper> { SdkPlaybackHelper(get(), get(), get(), get()) }
-
-	factory { (context: Context) -> SearchFragmentDelegate(context, get(), get()) }
 }

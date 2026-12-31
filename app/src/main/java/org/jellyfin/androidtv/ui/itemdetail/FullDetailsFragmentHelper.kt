@@ -86,6 +86,12 @@ fun FullDetailsFragment.showDetailsMenu(
 		item(getString(R.string.lbl_shuffle_all)) { shufflePlay() }
 	}
 
+	if (removeContinueWatchingButton?.isVisible == false) {
+		item(getString(R.string.lbl_remove_continue_watching)) {
+			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatchingAndReturnHome(this@showDetailsMenu, baseItemDto)
+		}
+	}
+
 	if (trailerButton?.isVisible == false) {
 		item(getString(R.string.lbl_trailer_action)) { playTrailers() }
 	}
@@ -116,11 +122,6 @@ fun FullDetailsFragment.showDetailsMenu(
 		}
 	}
 
-	if (baseItemDto.type == BaseItemKind.MOVIE || baseItemDto.type == BaseItemKind.EPISODE) {
-		item(getString(R.string.lbl_remove_continue_watching)) {
-			org.jellyfin.androidtv.betterfin.ui.BetterfinActions.confirmRemoveFromContinueWatching(requireContext(), baseItemDto, Runnable {})
-		}
-	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(
@@ -349,7 +350,7 @@ fun FullDetailsFragment.resumePlayback(v: View) {
 	if (mBaseItem.type != BaseItemKind.SERIES) {
 		val pos = (mBaseItem.userData?.playbackPositionTicks?.ticks
 			?: Duration.ZERO) - resumePreroll.milliseconds
-		play(mBaseItem, pos.inWholeMilliseconds.toInt(), false)
+		play(mBaseItem, pos.inWholeMilliseconds, false)
 		return
 	}
 
@@ -381,7 +382,7 @@ fun FullDetailsFragment.showResumeMenu(
 			TimeUtils.formatMillis(pos.inWholeMilliseconds)
 		)
 	) {
-		play(nextUpEpisode, pos.inWholeMilliseconds.toInt(), false)
+		play(nextUpEpisode, pos.inWholeMilliseconds, false)
 	}
 	item(getString(R.string.lbl_from_beginning)) {
 		play(nextUpEpisode, 0, false)

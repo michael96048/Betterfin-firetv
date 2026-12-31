@@ -26,6 +26,8 @@ class ReportingHelper(
 	private val dataRefreshService: DataRefreshService,
 	private val api: ApiClient,
 	private val showShuffleHistoryStore: ShowShuffleHistoryStore,
+	private val showShuffleWatchStore: org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore,
+	private val shuffleWatchStateRepository: org.jellyfin.androidtv.betterfin.watch.ShuffleWatchStateRepository,
 ) {
 	fun reportStart(
 		lifecycleOwner: LifecycleOwner,
@@ -53,8 +55,16 @@ class ReportingHelper(
 
 		if (ShowShuffleSession.isActive()) {
 			showShuffleHistoryStore.markShuffled(item.id.toString())
+			showShuffleWatchStore.recordStarted(item.id.toString(), item.seriesId?.toString())
+			showShuffleWatchStore.clearShuffleStopped(item.id.toString())
+			showShuffleWatchStore.saveWatchSnapshot(item.id.toString(), item.userData)
+			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
+				shuffleWatchStateRepository.rememberShuffleUserData(item)
+			}
 			return
 		}
+
+		showShuffleWatchStore.noteNormalPlayback(item.id.toString(), item.seriesId?.toString())
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback started at $position")
@@ -108,7 +118,17 @@ class ReportingHelper(
 			failed = false,
 		)
 
-		if (ShowShuffleSession.isActive()) return
+		if (ShowShuffleSession.isActive()) {
+			val positionTicks = position ?: 0L
+			val runtimeTicks = streamInfo.runTimeTicks ?: item.runTimeTicks ?: 0L
+			val finished = org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchFilter.finished(positionTicks, runtimeTicks)
+			if (finished) showShuffleWatchStore.clearLocalResume(item.id.toString())
+			else showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
+			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
+				shuffleWatchStateRepository.clearShuffleStop(item, finished)
+			}
+			return
+		}
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback stopped at $position")

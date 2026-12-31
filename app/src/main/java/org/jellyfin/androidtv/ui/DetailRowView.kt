@@ -48,6 +48,12 @@ class DetailRowView @JvmOverloads constructor(
 
 	init {
 		binding.fdButtonRow.setOnHierarchyChangeListener(buttonsHierarchyChangeListener)
-		binding.mainImage.clipToOutline = true
+		binding.mainImage.clipToOutline = false
+		binding.mainImage.background = null
+		binding.mainImage.visibility = android.view.View.GONE
+		binding.headerLogo.clipToOutline = false
+		binding.headerLogo.background = null
+		binding.headerLogo.visibility = android.view.View.GONE
+		binding.headerLogo.scaleType = android.widget.ImageView.ScaleType.FIT_START
 	}
 }

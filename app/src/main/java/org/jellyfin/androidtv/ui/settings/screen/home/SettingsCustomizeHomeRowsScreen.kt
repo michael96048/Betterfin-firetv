@@ -42,7 +42,7 @@ fun SettingsCustomizeHomeRowsScreen() {
 				headingContent = { Text(stringResource(R.string.lbl_customize_home_rows)) },
 			)
 		}
-		items(rows, key = { it.id }) { row ->
+		items(rows.filter { it.id != HomeRowCatalog.NEXT_UP }, key = { it.id }) { row ->
 			ListButton(
 				headingContent = { Text(homeRowLabel(row.id)) },
 				captionContent = { Text(stringResource(if (row.visible) R.string.lbl_shown else R.string.lbl_hidden)) },

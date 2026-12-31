@@ -63,9 +63,13 @@ fun MainToolbar(
 	// Prevent user image to disappear when signing out by skipping null values
 	val currentUser by remember { userRepository.currentUser.filterNotNull() }.collectAsState(null)
 	val userImage = remember(currentUser) { currentUser?.primaryImage?.getUrl(api) }
+	val pictureStore = koinInject<org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore>()
+	val localAsset = currentUser?.id?.toString()?.let(pictureStore::choice)
 
 	MainToolbar(
 		userImage = userImage,
+		userName = currentUser?.name,
+		localAsset = localAsset,
 		activeButton = activeButton,
 	)
 }
@@ -73,6 +77,8 @@ fun MainToolbar(
 @Composable
 private fun MainToolbar(
 	userImage: String? = null,
+	userName: String? = null,
+	localAsset: String? = null,
 	activeButton: MainToolbarActiveButton,
 ) {
 	val focusRequester = remember { FocusRequester() }
@@ -113,6 +119,8 @@ private fun MainToolbar(
 					ProfilePicture(
 						url = userImage,
 						contentDescription = stringResource(R.string.lbl_switch_user),
+						displayName = userName,
+						localAsset = localAsset,
 						modifier = Modifier
 							.aspectRatio(1f)
 							.clip(IconButtonDefaults.Shape)

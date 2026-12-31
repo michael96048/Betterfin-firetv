@@ -56,7 +56,7 @@ fun SettingsPlaybackPlayerScreen() {
 			ListButton(
 				leadingContent = {
 					Image(
-						painter = rememberAsyncImagePainter(R.mipmap.app_icon),
+						painter = rememberAsyncImagePainter(R.drawable.app_icon),
 						contentDescription = null,
 						modifier = Modifier
 							.size(32.dp)

@@ -110,6 +110,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Handler mHandler;
 
     private long mStartPosition = 0;
+    private long mRequestStartMs = 0;
+    private int mInitialSeekAttempts = 0;
+    private long mPendingSeekTarget = -1;
+    private boolean mSeekCorrectionUsed = false;
 
     // tmp position used when seeking
     private long mSeekPosition = -1;
@@ -185,6 +189,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mRequestedPlaybackSpeed = speed;
         if (hasInitializedVideoManager()) {
             mVideoManager.setPlaybackSpeed(speed);
+        }
+    }
+
+    public void setSubtitleOffset(float offset) {
+        if (hasInitializedVideoManager()) {
+            mVideoManager.setSubtitleOffset(offset);
         }
     }
 
@@ -432,6 +442,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 // just resume
                 mVideoManager.play();
                 mPlaybackState = PlaybackState.PLAYING; // won't get another onPrepared call
+                org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
                 mFragment.setFadingEnabled(true);
                 startReportLoop();
                 break;
@@ -553,13 +564,22 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return internalOptions;
     }
 
-    private void playInternal(final BaseItemDto item, final Long position, final VideoOptions internalOptions) {
+    private void playInternal(final BaseItemDto item, final Long requestedPosition, final VideoOptions internalOptions) {
+        final Long position;
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) {
+            long localResumeMs = org.koin.java.KoinJavaComponent.<org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore>get(
+                    org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore.class
+            ).localResumeMs(item.getId().toString());
+            position = localResumeMs > 0 ? localResumeMs : requestedPosition;
+        } else {
+            position = requestedPosition;
+        }
         if (isLiveTv) {
             updateTvProgramInfo();
             TvManager.setLastLiveTvChannel(item.getId());
             //internal/exo player
             Timber.i("Using internal player for Live TV");
-            playbackManager.getValue().getVideoStreamInfo(mFragment, internalOptions, position * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
+            playbackManager.getValue().getVideoStreamInfo(mFragment, internalOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(position), new Response<StreamInfo>(mFragment.getLifecycle()) {
                 @Override
                 public void onResponse(StreamInfo response) {
                     if (!isActive()) return;
@@ -576,7 +596,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 }
             });
         } else {
-            playbackManager.getValue().getVideoStreamInfo(mFragment, internalOptions, position * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
+            playbackManager.getValue().getVideoStreamInfo(mFragment, internalOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(position), new Response<StreamInfo>(mFragment.getLifecycle()) {
                 @Override
                 public void onResponse(StreamInfo internalResponse) {
                     if (!isActive()) return;
@@ -585,7 +605,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                         return;
                     mCurrentOptions = internalOptions;
                     updateBurningSubs(internalResponse);
-                    startItem(item, position, internalResponse);
+                    startResolvedItem(item, position, internalOptions, internalResponse);
                 }
 
                 @Override
@@ -630,6 +650,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mCurrentOptions.setAudioStreamIndex(null); // reset audio stream index to allow auto selection on new item
 
         mStartPosition = position;
+        mInitialSeekAttempts = 0;
+        boolean directPlay = response.getPlayMethod() == PlayMethod.DIRECT_PLAY;
+        mRequestStartMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, directPlay);
         mCurrentStreamInfo = response;
         mCurrentOptions.setMediaSourceId(response.getMediaSource().getId());
         if (response.getMediaSource() != null && response.getMediaSource().getBitrate() != null) {
@@ -681,7 +704,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         Timber.i("default audio index set to %s remote default %s", mDefaultAudioIndex, response.getMediaSource().getDefaultAudioStreamIndex());
         Timber.i("default sub index set to %s remote default %s", mCurrentOptions.getSubtitleStreamIndex(), response.getMediaSource().getDefaultSubtitleStreamIndex());
 
-        Long mbPos = position * 10000;
+        Long mbPos = org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(position);
 
         // set refresh rate
         if (refreshRateSwitchingBehavior != RefreshRateSwitchingBehavior.DISABLED) {
@@ -695,7 +718,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mFragment != null) mFragment.updateDisplay();
 
         if (mVideoManager != null) {
-            mVideoManager.setMediaStreamInfo(api.getValue(), response);
+            long mediaStartMs = response.getPlayMethod() == PlayMethod.DIRECT_PLAY ? position : 0L;
+            mVideoManager.setMediaStreamInfo(api.getValue(), response, mediaStartMs);
         }
 
         PlaybackControllerHelperKt.applyMediaSegments(this, item, () -> {
@@ -856,6 +880,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
         mPlaybackState = PlaybackState.PAUSED;
+        org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false);
         if (hasInitializedVideoManager()) mVideoManager.pause();
         if (mFragment != null) {
             mFragment.setFadingEnabled(false);
@@ -887,10 +912,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         stopReportLoop();
         if (mPlaybackState != PlaybackState.IDLE && mPlaybackState != PlaybackState.UNDEFINED) {
             mPlaybackState = PlaybackState.IDLE;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false);
 
             if (mVideoManager != null) mVideoManager.stopPlayback();
             if (getCurrentlyPlayingItem() != null && mCurrentStreamInfo != null) {
-                Long mbPos = mCurrentPosition * 10000;
+                Long mbPos = org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(mCurrentPosition);
                 reportingHelper.getValue().reportStopped(mFragment, getCurrentlyPlayingItem(), mCurrentStreamInfo, mbPos);
             }
             clearPlaybackSessionOptions();
@@ -945,7 +971,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             Timber.i("Moving to index: %d out of %d total items.", mCurrentIndex, mItems.size());
             spinnerOff = false;
-            play(org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive() ? 0 : 0);
+            play(savedQueueStartMs());
         }
     }
 
@@ -958,7 +984,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             Timber.i("Moving to index: %d out of %d total items.", mCurrentIndex, mItems.size());
             spinnerOff = false;
-            play(0);
+            play(savedQueueStartMs());
         }
     }
 
@@ -1009,9 +1035,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
 
         if (pos >= getDuration()) pos = getDuration();
+        final long seekPos = pos;
 
         // set seekPosition so real position isn't used until playback starts again
         mSeekPosition = pos;
+        mPendingSeekTarget = pos;
+        mSeekCorrectionUsed = false;
 
         if (mCurrentStreamInfo == null) return;
 
@@ -1023,16 +1052,23 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             mVideoManager.stopPlayback();
             mPlaybackState = PlaybackState.BUFFERING;
 
-            playbackManager.getValue().changeVideoStream(mFragment, mCurrentStreamInfo, mCurrentOptions, pos * 10000, new Response<StreamInfo>(mFragment.getLifecycle()) {
+            long remuxStartMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(seekPos, false);
+            playbackManager.getValue().changeVideoStream(mFragment, mCurrentStreamInfo, mCurrentOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(remuxStartMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
                 @Override
                 public void onResponse(StreamInfo response) {
                     if (!isActive()) return;
                     mCurrentStreamInfo = response;
+                    mStartPosition = seekPos;
+                    mRequestStartMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(
+                            seekPos,
+                            response.getPlayMethod() == PlayMethod.DIRECT_PLAY
+                    );
 
                     updateBurningSubs(response);
 
                     if (mVideoManager != null) {
-                        mVideoManager.setMediaStreamInfo(api.getValue(), response);
+                        long mediaStartMs = response.getPlayMethod() == PlayMethod.DIRECT_PLAY ? seekPos : 0L;
+                        mVideoManager.setMediaStreamInfo(api.getValue(), response, mediaStartMs);
                         mVideoManager.start();
                     }
                 }
@@ -1054,13 +1090,14 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             // stopProgressLoop() being called at the beginning of startProgressLoop keeps this from breaking. otherwise it would start twice
             // if seek() is called from skip()
             mPlaybackState = PlaybackState.SEEKING;
-            if (mVideoManager.seekTo(pos) < 0) {
+            if (mVideoManager.seekTo(pos, false) < 0) {
                 if (mFragment != null)
                     Utils.showToast(mFragment.getContext(), mFragment.getString(R.string.seek_error));
                 pause();
             } else {
                 mVideoManager.play();
                 mPlaybackState = PlaybackState.PLAYING;
+                org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
                 if (mFragment != null) mFragment.setFadingEnabled(true);
                 startReportLoop();
             }
@@ -1121,7 +1158,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (mCurrentStreamInfo == null) return;
 
         stopReportLoop();
-        reportingHelper.getValue().reportProgress(mFragment, this, getCurrentlyPlayingItem(), getCurrentStreamInfo(), mCurrentPosition * 10000, false);
+        reportingHelper.getValue().reportProgress(mFragment, this, getCurrentlyPlayingItem(), getCurrentStreamInfo(), org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(mCurrentPosition), false);
         mReportLoop = new Runnable() {
             @Override
             public void run() {
@@ -1129,7 +1166,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                     refreshCurrentPosition();
                     long currentTime = isLiveTv ? getTimeShiftedProgress() : mCurrentPosition;
 
-                    reportingHelper.getValue().reportProgress(mFragment, PlaybackController.this, getCurrentlyPlayingItem(), getCurrentStreamInfo(), currentTime * 10000, false);
+                    reportingHelper.getValue().reportProgress(mFragment, PlaybackController.this, getCurrentlyPlayingItem(), getCurrentStreamInfo(), org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(currentTime), false);
                 }
                 if (mPlaybackState != PlaybackState.UNDEFINED && mPlaybackState != PlaybackState.IDLE) {
                     mHandler.postDelayed(this, PROGRESS_REPORTING_INTERVAL);
@@ -1142,7 +1179,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private void startPauseReportLoop() {
         stopReportLoop();
         if (mCurrentStreamInfo == null) return;
-        reportingHelper.getValue().reportProgress(mFragment, this, getCurrentlyPlayingItem(), mCurrentStreamInfo, mCurrentPosition * 10000, true);
+        reportingHelper.getValue().reportProgress(mFragment, this, getCurrentlyPlayingItem(), mCurrentStreamInfo, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(mCurrentPosition), true);
         mReportLoop = new Runnable() {
             @Override
             public void run() {
@@ -1163,7 +1200,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                     mFragment.setSecondaryTime(getRealTimeProgress());
                 }
 
-                reportingHelper.getValue().reportProgress(mFragment, PlaybackController.this, currentItem, getCurrentStreamInfo(), currentTime * 10000, true);
+                reportingHelper.getValue().reportProgress(mFragment, PlaybackController.this, currentItem, getCurrentStreamInfo(), org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(currentTime), true);
                 mHandler.postDelayed(this, PROGRESS_REPORTING_PAUSE_INTERVAL);
             }
         };
@@ -1182,13 +1219,32 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             public void run() {
                 if (mVideoManager == null)
                     return;
-                if (mVideoManager.getDuration() <= 0) {
-                    // use mVideoManager.getDuration here for accurate results
-                    // wait until we have valid duration
+                if (!mVideoManager.hasPlayerDuration()) {
+                    // Meta duration is available before the timeline is seekable.
                     mHandler.postDelayed(this, 25);
-                } else if (mVideoManager.isSeekable()) {
-                    seek(position);
+                } else if (!mVideoManager.isSeekable() && mInitialSeekAttempts < 40) {
+                    mInitialSeekAttempts++;
+                    mHandler.postDelayed(this, 50);
+                } else if (!mVideoManager.isSeekable() && position > 0 && mCurrentStreamInfo != null && mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY) {
+                    switchDirectPlayToRemux(position);
+                    finishedInitialSeek = true;
                 } else {
+                    boolean directPlay = mCurrentStreamInfo != null && mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY;
+                    long itemDurationMs = getCurrentlyPlayingItem() != null && getCurrentlyPlayingItem().getRunTimeTicks() != null
+                            ? getCurrentlyPlayingItem().getRunTimeTicks() / 10000L
+                            : mVideoManager.getPlayerDuration();
+                    boolean relative = org.jellyfin.androidtv.betterfin.playback.ResumeStart.timelineRelativeToRequest(
+                            directPlay,
+                            mVideoManager.getPlayerDuration(),
+                            itemDurationMs,
+                            mRequestStartMs
+                    );
+                    long target = org.jellyfin.androidtv.betterfin.playback.ResumeStart.playerSeekTargetMs(position, mRequestStartMs, relative);
+                    long current = mVideoManager.getCurrentPosition();
+                    if (mVideoManager.isSeekable() && org.jellyfin.androidtv.betterfin.playback.ResumeStart.shouldSeekToSaved(current, target)) {
+                        mVideoManager.seekTo(target, false);
+                        mSeekPosition = directPlay || !relative ? position : target;
+                    }
                     finishedInitialSeek = true;
                 }
             }
@@ -1246,6 +1302,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             }
 
             mPlaybackState = PlaybackState.PLAYING;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
             interactionTracker.notifyStart(getCurrentlyPlayingItem());
             mCurrentTranscodeStartTime = mCurrentStreamInfo.getPlayMethod() == PlayMethod.TRANSCODE ? Instant.now().toEpochMilli() : 0;
             startReportLoop();
@@ -1303,8 +1360,30 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     @Override
+    public void onPlayWhenReadyChanged(boolean playWhenReady) {
+        if (!playWhenReady && mPlaybackState == PlaybackState.PLAYING) {
+            mPlaybackState = PlaybackState.PAUSED;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(false);
+            if (mFragment != null) {
+                mFragment.setFadingEnabled(false);
+                mFragment.setPlayPauseActionState(0);
+            }
+            stopReportLoop();
+            startPauseReportLoop();
+        } else if (playWhenReady && mPlaybackState == PlaybackState.PAUSED && hasInitializedVideoManager() && mVideoManager.isPlaying()) {
+            mPlaybackState = PlaybackState.PLAYING;
+            org.jellyfin.androidtv.betterfin.playback.PlaybackWakeState.setVideoPlaying(true);
+            if (mFragment != null) {
+                mFragment.setFadingEnabled(true);
+                mFragment.setPlayPauseActionState(1);
+            }
+            startReportLoop();
+        }
+    }
+
     public void onProgress() {
         refreshCurrentPosition();
+        correctServerSeekIfNeeded();
         if (isPlaying()) {
             if (!spinnerOff) {
                 if (mStartPosition > 0) {
@@ -1318,6 +1397,85 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
         if (mFragment != null)
             mFragment.setCurrentTime(mCurrentPosition);
+    }
+
+    private void startResolvedItem(BaseItemDto item, long position, VideoOptions options, StreamInfo response) {
+        boolean directPlay = response.getPlayMethod() == PlayMethod.DIRECT_PLAY;
+        String container = response.getContainer() != null ? response.getContainer() : response.getMediaSource() != null ? response.getMediaSource().getContainer() : null;
+        long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(position, directPlay);
+        if (directPlay || earlyMs == position || position <= 0L) {
+            startItem(item, position, response);
+            return;
+        }
+        playbackManager.getValue().getVideoStreamInfo(mFragment, options, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(earlyMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
+            @Override
+            public void onResponse(StreamInfo earlyResponse) {
+                if (!isActive()) return;
+                startItem(item, position, earlyResponse);
+            }
+
+            @Override
+            public void onError(Exception exception) {
+                if (!isActive()) return;
+                startItem(item, position, response);
+            }
+        });
+    }
+
+    private void switchDirectPlayToRemux(long positionMs) {
+        if (mFragment == null || mCurrentOptions == null || mCurrentStreamInfo == null) return;
+        mVideoManager.stopPlayback();
+        mPlaybackState = PlaybackState.BUFFERING;
+        long earlyMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(positionMs, false);
+        playbackManager.getValue().getRemuxStreamInfo(mFragment, mCurrentOptions, org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(earlyMs), new Response<StreamInfo>(mFragment.getLifecycle()) {
+            @Override
+            public void onResponse(StreamInfo remuxResponse) {
+                if (!isActive()) return;
+                mCurrentStreamInfo = remuxResponse;
+                mStartPosition = positionMs;
+                mRequestStartMs = earlyMs;
+                mInitialSeekAttempts = 0;
+                finishedInitialSeek = false;
+                if (mVideoManager != null) {
+                    mVideoManager.setMediaStreamInfo(api.getValue(), remuxResponse, 0L);
+                    mVideoManager.start();
+                }
+            }
+
+            @Override
+            public void onError(Exception exception) {
+                if (!isActive()) return;
+                Timber.e(exception, "Unable to remux an unseekable direct-play stream");
+            }
+        });
+    }
+
+    private long requestStartTicks(long positionMs) {
+        boolean directPlay = mCurrentStreamInfo == null || mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY;
+        long requestMs = org.jellyfin.androidtv.betterfin.playback.ResumeStart.requestStartMs(positionMs, directPlay);
+        return org.jellyfin.androidtv.betterfin.playback.ResumeStart.msToTicks(requestMs);
+    }
+
+    private long savedQueueStartMs() {
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) return 0L;
+        BaseItemDto item = getCurrentlyPlayingItem();
+        if (item == null || item.getUserData() == null) return 0L;
+        return org.jellyfin.androidtv.betterfin.playback.ResumeStart.ticksToMs(item.getUserData().getPlaybackPositionTicks());
+    }
+
+    private void correctServerSeekIfNeeded() {
+        if (mPendingSeekTarget < 0 || mCurrentStreamInfo == null || !hasInitializedVideoManager()) return;
+        if (mCurrentStreamInfo.getPlayMethod() == PlayMethod.DIRECT_PLAY) {
+            mPendingSeekTarget = -1;
+            return;
+        }
+        long landed = mVideoManager.getCurrentPosition();
+        if (org.jellyfin.androidtv.betterfin.playback.ResumeStart.shouldCorrectEarlySeek(landed, mPendingSeekTarget, mSeekCorrectionUsed)) {
+            mSeekCorrectionUsed = true;
+            mVideoManager.seekTo(mPendingSeekTarget, false);
+            return;
+        }
+        if (landed + 250L >= mPendingSeekTarget) mPendingSeekTarget = -1;
     }
 
     public long getDuration() {

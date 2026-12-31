@@ -18,9 +18,10 @@ import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.betterfin.profile.ProfilePinHasher
 import org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore
+import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.betterfin.trial.TrialAccess
+import org.jellyfin.androidtv.betterfin.trial.AmazonIapController
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
-import org.jellyfin.androidtv.betterfin.trial.UnlockCode
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.Checkbox
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -29,6 +30,7 @@ import org.jellyfin.androidtv.ui.navigation.LocalRouter
 import org.jellyfin.androidtv.ui.navigation.focus.focusKey
 import org.jellyfin.androidtv.ui.search.composable.SearchTextInput
 import org.jellyfin.androidtv.ui.settings.Routes
+import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.settings.composable.SettingsColumn
 import org.koin.compose.koinInject
 
@@ -37,14 +39,20 @@ fun SettingsBetterfinScreen() {
 	val router = LocalRouter.current
 	val context = LocalContext.current
 	val trialRepository = koinInject<TrialRepository>()
+	val amazonIap = koinInject<AmazonIapController>()
+	val lifetimePrice by amazonIap.price.collectAsState()
 	val whoWatchingStore = koinInject<WhoWatchingStore>()
 	val userRepository = koinInject<UserRepository>()
 	val currentUser by userRepository.currentUser.collectAsState()
 	val scope = rememberCoroutineScope()
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
+	val userPreferences = koinInject<UserPreferences>()
+	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexRepository>()
+	val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
+	var lowBandwidthMode by remember { mutableStateOf(userPreferences[UserPreferences.lowBandwidthMode]) }
+	var autoErrorReports by remember { mutableStateOf(userPreferences[UserPreferences.autoSendErrorReports]) }
 	var pin by remember { mutableStateOf("") }
-	var code by remember { mutableStateOf("") }
 
 	LaunchedEffect(Unit) {
 		trialAccess = trialRepository.refreshStatus()
@@ -70,22 +78,35 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
-			SearchTextInput(query = code, onQueryChange = { code = UnlockCode.normalize(it) }, onQuerySubmit = {})
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_betterfin_lifetime_unlock)) },
+				captionContent = { Text(lifetimePrice ?: stringResource(R.string.msg_price_unavailable)) },
+				onClick = { amazonIap.purchase() },
+				modifier = Modifier.focusKey("buy_lifetime"),
+			)
 		}
 		item {
 			ListButton(
-				headingContent = { Text(stringResource(R.string.lbl_redeem_unlock_code)) },
+				headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
+				onClick = { amazonIap.restore() },
+				modifier = Modifier.focusKey("restore_purchase"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_about_privacy)) },
+				onClick = { router.push(Routes.BETTERFIN_PRIVACY) },
+				modifier = Modifier.focusKey(Routes.BETTERFIN_PRIVACY),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_change_picture)) },
 				onClick = {
-					scope.launch {
-						val result = trialRepository.redeem(code)
-						Toast.makeText(
-							context,
-							if (result.ok && result.status == "unlocked") R.string.msg_unlock_success else R.string.msg_unlock_failed,
-							Toast.LENGTH_LONG,
-						).show()
-					}
+					val userId = currentUser?.id?.toString() ?: return@ListButton
+					router.push(Routes.BETTERFIN_PICTURE, mapOf("userId" to userId))
 				},
-				modifier = Modifier.focusKey("redeem_code"),
+				modifier = Modifier.focusKey("change_picture"),
 			)
 		}
 		item {
@@ -100,7 +121,11 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
-			SearchTextInput(query = pin, onQueryChange = { if (it.length <= 4) pin = it.filter(Char::isDigit) }, onQuerySubmit = {})
+			Text(stringResource(R.string.lbl_profile_pin_field))
+			org.jellyfin.androidtv.betterfin.ui.PinTextInput(
+				pin = pin,
+				onPinChange = { pin = it },
+			)
 		}
 		item {
 			ListButton(
@@ -129,6 +154,27 @@ fun SettingsBetterfinScreen() {
 			)
 		}
 		item {
+			val screensaverChoice = ScreensaverDelay.choiceMs(
+				enabled = userPreferences[UserPreferences.screensaverInAppEnabled],
+				storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],
+			)
+			val screensaverCaption = if (screensaverChoice == ScreensaverDelay.OFF_MS) {
+				stringResource(R.string.pref_screensaver_off)
+			} else {
+				pluralStringResource(
+					R.plurals.minutes,
+					ScreensaverDelay.minutesOf(screensaverChoice),
+					ScreensaverDelay.minutesOf(screensaverChoice),
+				)
+			}
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_screensaver)) },
+				captionContent = { Text(screensaverCaption) },
+				onClick = { router.push(Routes.BETTERFIN_SCREENSAVER) },
+				modifier = Modifier.focusKey(Routes.BETTERFIN_SCREENSAVER),
+			)
+		}
+		item {
 			ListButton(
 				headingContent = { Text(stringResource(R.string.lbl_customize_home_rows)) },
 				onClick = { router.push(Routes.CUSTOMIZE_HOME_ROWS) },
@@ -140,6 +186,45 @@ fun SettingsBetterfinScreen() {
 				headingContent = { Text(stringResource(R.string.lbl_report_problem)) },
 				onClick = { router.push(Routes.FEEDBACK) },
 				modifier = Modifier.focusKey(Routes.FEEDBACK),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_low_bandwidth_mode)) },
+				captionContent = { Text(stringResource(R.string.pref_low_bandwidth_mode_summary)) },
+				trailingContent = { Checkbox(checked = lowBandwidthMode) },
+				onClick = {
+					lowBandwidthMode = !lowBandwidthMode
+					userPreferences[UserPreferences.lowBandwidthMode] = lowBandwidthMode
+					org.jellyfin.androidtv.betterfin.bandwidth.LowBandwidthStore.active = lowBandwidthMode
+				},
+				modifier = Modifier.focusKey("low_bandwidth_toggle"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_rebuild_search_cache)) },
+				captionContent = { Text(stringResource(R.string.pref_rebuild_search_cache_summary)) },
+				onClick = {
+					val session = sessionRepository.currentSession.value ?: return@ListButton
+					scope.launch {
+						searchIndex.clearAndRebuild(session.serverId.toString(), session.userId.toString())
+						Toast.makeText(context, R.string.msg_search_cache_rebuilt, Toast.LENGTH_LONG).show()
+					}
+				},
+				modifier = Modifier.focusKey("rebuild_search_cache"),
+			)
+		}
+		item {
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_auto_error_reports)) },
+				captionContent = { Text(stringResource(R.string.pref_auto_error_reports_summary)) },
+				trailingContent = { Checkbox(checked = autoErrorReports) },
+				onClick = {
+					autoErrorReports = !autoErrorReports
+					userPreferences[UserPreferences.autoSendErrorReports] = autoErrorReports
+				},
+				modifier = Modifier.focusKey("auto_error_reports_toggle"),
 			)
 		}
 	}

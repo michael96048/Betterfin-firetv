@@ -37,6 +37,7 @@ import org.jellyfin.androidtv.data.service.BackgroundService
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.androidtv.ui.GridButton
+import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.browsing.CompositeClickedListener
 import org.jellyfin.androidtv.ui.browsing.CompositeSelectedListener
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
@@ -75,8 +76,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val navigationRepository by inject<NavigationRepository>()
 	private val itemLauncher by inject<ItemLauncher>()
 	private val keyProcessor by inject<KeyProcessor>()
+	private val interactionTracker by inject<InteractionTrackerViewModel>()
+	private var loadingLock: (() -> Unit)? = null
 
 	private val helper by lazy { HomeFragmentHelper(requireContext(), userRepository, userPreferences) }
+	private var continueWatchingRow: org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow? = null
 
 	// Data
 	private var currentItem: BaseRowItem? = null
@@ -91,6 +95,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		super.onCreate(savedInstanceState)
 
 		adapter = MutableObjectAdapter<Row>(PositionableListRowPresenter())
+		loadingLock = interactionTracker.addLifecycleLock(lifecycle)
 
 		lifecycleScope.launch(Dispatchers.IO) {
 			val currentUser = withTimeout(30.seconds) {
@@ -110,6 +115,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore::class.java
 			)
 			val homePrefs = homeRowStore.load(currentUser.id.toString())
+			val nextUpVisible = homePrefs.any { it.id == org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.NEXT_UP && it.visible }
+			var continueWatchingAdded = false
 			for (pref in homePrefs) {
 				if (!pref.visible) continue
 				when (pref.id) {
@@ -119,10 +126,14 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 						if (userPreferences[org.jellyfin.androidtv.preference.UserPreferences.recommendedForYouEnabled]) {
 							rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentRecommendedRow(lifecycleScope))
 						}
-					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.CONTINUE_WATCHING ->
-						rows.add(helper.loadResumeVideo())
+					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.CONTINUE_WATCHING -> {
+						val row = org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope)
+						continueWatchingRow = row
+						rows.add(row)
+						continueWatchingAdded = true
+					}
 					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.NEXT_UP ->
-						rows.add(helper.loadNextUp())
+						Unit
 					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.LIBRARIES ->
 						rows.add(HomeFragmentViewsRow(small = false))
 					org.jellyfin.androidtv.betterfin.home.HomeRowCatalog.LATEST ->
@@ -133,6 +144,12 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 							rows.add(helper.loadOnNow())
 						}
 				}
+			}
+			rows.add(org.jellyfin.androidtv.betterfin.ui.HomeFragmentWatchLaterRow(lifecycleScope))
+			if (!continueWatchingAdded && nextUpVisible) {
+				val row = org.jellyfin.androidtv.betterfin.ui.HomeFragmentContinueWatchingRow(lifecycleScope)
+				continueWatchingRow = row
+				rows.add(0, row)
 			}
 			@Suppress("UNUSED_VARIABLE")
 			val unusedHomeSections = homesections
@@ -145,6 +162,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				notificationsRow.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				nowPlaying.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
 				for (row in rows) row.addToRowsAdapter(requireContext(), cardPresenter, adapter as MutableObjectAdapter<Row>)
+				loadingLock?.invoke()
+				loadingLock = null
 
 				// Wire up Live TV sibling rows so the On Now row removes the buttons row when empty
 				@Suppress("UNCHECKED_CAST")
@@ -174,6 +193,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			.onEach { message ->
 				when (message) {
 					CustomMessage.RefreshCurrentItem -> refreshCurrentItem()
+					CustomMessage.RefreshHomeRows -> refreshRows(force = true, delayed = false)
 					else -> Unit
 				}
 			}.launchIn(lifecycleScope)
@@ -196,6 +216,16 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 	override fun onKey(v: View?, keyCode: Int, event: KeyEvent?): Boolean {
 		if (event?.action != KeyEvent.ACTION_UP) return false
+		if ((keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_BUTTON_Y) && currentItem != null) {
+			val continueWatchingRow = currentRow?.headerItem?.name == getString(org.jellyfin.androidtv.R.string.lbl_continue_watching)
+			org.jellyfin.androidtv.betterfin.ui.HomeCardOptions.show(
+				requireActivity(),
+				currentItem!!,
+				currentRow?.adapter as? MutableObjectAdapter<*>,
+				continueWatchingRow,
+			)
+			return true
+		}
 		return keyProcessor.handleKey(keyCode, currentItem, activity)
 	}
 
@@ -238,6 +268,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				if (force) rowAdapter?.Retrieve()
 				else rowAdapter?.ReRetrieveIfNeeded()
 			}
+			if (force) continueWatchingRow?.reload()
 		}
 	}
 

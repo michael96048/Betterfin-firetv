@@ -41,7 +41,7 @@ class PlaybackLauncher(
 	fun launch(
 		context: Context,
 		items: List<BaseItemDto>,
-		position: Int? = null,
+		position: Long? = null,
 		replace: Boolean = false,
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,
@@ -55,7 +55,7 @@ class PlaybackLauncher(
 	fun launchInternal(
 		context: Context,
 		items: List<BaseItemDto>,
-		position: Int? = null,
+		position: Long? = null,
 		replace: Boolean = false,
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,
@@ -81,7 +81,7 @@ class PlaybackLauncher(
 
 			if (userPreferences[UserPreferences.useExternalPlayer] && items.all { it.supportsExternalPlayer }) {
 				context.startActivity(ActivityDestinations.externalPlayer(context, position?.milliseconds ?: Duration.ZERO))
-			} else if (userPreferences[UserPreferences.playbackRewriteVideoEnabled]) {
+			} else if (!isShowShuffle && userPreferences[UserPreferences.playbackRewriteVideoEnabled]) {
 				val destination = Destinations.videoPlayerNew(position)
 				navigationRepository.navigate(destination, replace)
 			} else {

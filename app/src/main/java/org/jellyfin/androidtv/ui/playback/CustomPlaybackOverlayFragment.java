@@ -118,8 +118,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private final Handler mHandler = new Handler();
     private Runnable mHideTask;
 
-    private AudioManager mAudioManager;
-
     private boolean mFadeEnabled = false;
     private boolean mIsVisible = false;
     private boolean mPopupPanelVisible = false;
@@ -144,13 +142,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         // stop any audio that may be playing
         mediaManager.getValue().stopAudio(true);
-
-        mAudioManager = (AudioManager) requireContext().getSystemService(Context.AUDIO_SERVICE);
-        if (mAudioManager == null) {
-            Timber.e("Unable to get audio manager");
-            Utils.showToast(requireContext(), R.string.msg_cannot_play_time);
-            return;
-        }
 
         requireActivity().setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
@@ -293,8 +284,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             return null;
         });
 
-        int startPos = getArguments().getInt("Position", 0);
-        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) startPos = 0;
+        long startPos = getArguments().getLong("Position", 0L);
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) startPos = 0L;
 
         // start playing
         playbackControllerContainer.getValue().getPlaybackController().play(startPos);
@@ -353,23 +344,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             }
         });
     }
-
-    private AudioManager.OnAudioFocusChangeListener mAudioFocusChanged = new AudioManager.OnAudioFocusChangeListener() {
-        @Override
-        public void onAudioFocusChange(int focusChange) {
-            switch (focusChange) {
-                case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
-                    playbackControllerContainer.getValue().getPlaybackController().pause();
-                    break;
-                case AudioManager.AUDIOFOCUS_LOSS:
-                    // We don't do anything here on purpose
-                    // On the Nexus we get this notification erroneously when first starting up
-                    // and in any instance that we navigate away from our page, we already handle
-                    // stopping video and handing back audio focus
-                    break;
-            }
-        }
-    };
 
     private OnItemViewClickedListener itemViewClickedListener = new OnItemViewClickedListener() {
         @Override
@@ -682,22 +656,17 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         );
 
-        if (mAudioManager.requestAudioFocus(mAudioFocusChanged, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            Timber.e("Unable to get audio focus");
-            Utils.showToast(requireContext(), R.string.msg_cannot_play_time);
-            return;
-        }
+        // ExoPlayer owns audio focus through VideoManager AudioAttributes.
+        helper.setScreensaverLock(true);
     }
 
     @Override
     public void onPause() {
         super.onPause();
+        helper.setScreensaverLock(false);
         if (mItemsToPlay == null || mItemsToPlay.isEmpty()) return;
 
         setPlayPauseActionState(0);
-
-        // give back audio focus
-        mAudioManager.abandonAudioFocus(mAudioFocusChanged);
     }
 
     @Override
@@ -1263,14 +1232,16 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             }
             // Update the logo
             String imageUrl = imageHelper.getValue().getLogoImageUrl(current, 440);
+            binding.itemLogo.setVisibility(View.GONE);
+            binding.itemTitle.setVisibility(View.VISIBLE);
             if (imageUrl != null) {
-                binding.itemLogo.setVisibility(View.VISIBLE);
-                binding.itemTitle.setVisibility(View.GONE);
                 binding.itemLogo.setContentDescription(current.getName());
-                binding.itemLogo.load(imageUrl, null, null, 1.0, 0);
-            } else {
-                binding.itemLogo.setVisibility(View.GONE);
-                binding.itemTitle.setVisibility(View.VISIBLE);
+                binding.itemLogo.load(imageUrl, null, null, 1.0, 0, loaded -> {
+                    binding.itemLogo.setVisibility(loaded ? View.VISIBLE : View.GONE);
+                    binding.itemTitle.setVisibility(loaded ? View.GONE : View.VISIBLE);
+                    if (!loaded) binding.itemLogo.setImageDrawable(null);
+                    return kotlin.Unit.INSTANCE;
+                });
             }
 
             if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
