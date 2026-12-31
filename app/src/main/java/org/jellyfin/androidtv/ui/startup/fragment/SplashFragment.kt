@@ -22,6 +22,7 @@ import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.ui.ScreensaverLock
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.koin.compose.koinInject
 
@@ -35,6 +36,8 @@ fun SplashScreen() {
 		if (currentServer != null) backgroundService.setBackground(currentServer!!)
 		else backgroundService.clearBackgrounds()
 	}
+
+	ScreensaverLock(enabled = true)
 
 	Box(
 		modifier = Modifier

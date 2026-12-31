@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.0
+- The in-app screensaver waits for five minutes of idle time, resets on every remote key, and stays hidden during loading, playback, dialogs, and the search keyboard.
+- A key that dismisses the screensaver does not also act on the screen below.
+- The screensaver fin faces the direction it is swimming.
+- About and What's New show version 0.9.0.
+
 ## v0.1.0-beta.17
 - Preferences opens without crashing. Settings icons use a raster copy of the launcher icon.
 - Details keep the title, logo, status badges, and rating badges inside the top of the screen. The series logo shows when the library has one.

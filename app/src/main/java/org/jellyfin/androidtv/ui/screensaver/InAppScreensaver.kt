@@ -14,17 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import org.jellyfin.androidtv.integration.dream.composable.DreamHost
 import org.jellyfin.androidtv.ui.InteractionTrackerViewModel
 import org.jellyfin.androidtv.ui.base.dialog.DialogBase
 import org.jellyfin.androidtv.util.isMediaSessionKeyEvent
-import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun InAppScreensaver() {
-	val interactionTrackerViewModel = koinViewModel<InteractionTrackerViewModel>()
+	val interactionTrackerViewModel = koinInject<InteractionTrackerViewModel>()
 	val visible by interactionTrackerViewModel.visible.collectAsState()
 	val activity = LocalActivity.current
 
@@ -36,6 +36,7 @@ fun InAppScreensaver() {
 		scrimColor = Color.Black,
 		enterTransition = fadeIn(tween(1_000)),
 		exitTransition = fadeOut(tween(1_000)),
+		suppressScreensaver = false,
 		modifier = Modifier
 			.fillMaxSize()
 			.clickable(
@@ -44,16 +45,14 @@ fun InAppScreensaver() {
 			) {
 				interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = false)
 			}
-			.onKeyEvent { event ->
+			.onPreviewKeyEvent { event ->
 				if (event.nativeKeyEvent.isMediaSessionKeyEvent()) {
-					// Forward media keys to the activity behind the screensaver window so the player can handle them
 					activity?.dispatchKeyEvent(event.nativeKeyEvent) ?: false
 				} else {
-					interactionTrackerViewModel.notifyInteraction(
-						canCancel = event.type == KeyEventType.KeyUp,
-						userInitiated = true,
-					)
-					false
+					if (event.type == KeyEventType.KeyUp) {
+						interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = true)
+					}
+					true
 				}
 			}
 	) {

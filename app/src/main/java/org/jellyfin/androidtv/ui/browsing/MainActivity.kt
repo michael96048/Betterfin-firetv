@@ -35,15 +35,15 @@ import org.jellyfin.androidtv.ui.settings.compat.rememberPreference
 import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.ui.v2.ExperimentalUiContent
 import org.jellyfin.androidtv.util.applyTheme
+import org.jellyfin.androidtv.util.isMediaSessionKeyEvent
 import org.koin.android.ext.android.inject
-import org.koin.androidx.viewmodel.ext.android.viewModel
 import timber.log.Timber
 
 class MainActivity : FragmentActivity() {
 	private val navigationRepository by inject<NavigationRepository>()
 	private val sessionRepository by inject<SessionRepository>()
 	private val userRepository by inject<UserRepository>()
-	private val interactionTrackerViewModel by viewModel<InteractionTrackerViewModel>()
+	private val interactionTrackerViewModel by inject<InteractionTrackerViewModel>()
 	private val workManager by inject<WorkManager>()
 	private val userPreferences by inject<UserPreferences>()
 
@@ -129,6 +129,21 @@ class MainActivity : FragmentActivity() {
 
 	private fun onKeyEvent(keyCode: Int, event: KeyEvent?): Boolean = supportFragmentManager.fragments
 		.any { it.onKeyEvent(keyCode, event) }
+
+	override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+		if (interactionTrackerViewModel.visible.value && !event.isMediaSessionKeyEvent()) {
+			if (event.action == KeyEvent.ACTION_UP) {
+				interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = true)
+			}
+			return true
+		}
+
+		if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
+			interactionTrackerViewModel.notifyInteraction(canCancel = false, userInitiated = true)
+		}
+
+		return super.dispatchKeyEvent(event)
+	}
 
 	override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean =
 		onKeyEvent(keyCode, event) || super.onKeyDown(keyCode, event)

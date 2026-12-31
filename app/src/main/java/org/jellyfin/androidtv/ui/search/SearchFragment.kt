@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.betterfin.search.SearchKeyboardModel
 import org.jellyfin.androidtv.data.service.BackgroundService
+import org.jellyfin.androidtv.ui.ScreensaverLock
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
@@ -73,6 +74,8 @@ class SearchFragment : Fragment() {
 			resultsFocused = false
 			keyboardFocusRequester.requestFocus()
 		}
+
+		ScreensaverLock(enabled = true)
 
 		Column(Modifier.fillMaxSize()) {
 			MainToolbar(MainToolbarActiveButton.Search)

@@ -17,6 +17,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 
 class InteractionTrackerViewModel(
 	private val userPreferences: UserPreferences,
@@ -37,7 +38,7 @@ class InteractionTrackerViewModel(
 	// Preferences
 
 	private val inAppEnabled get() = userPreferences[UserPreferences.screensaverInAppEnabled]
-	private val timeout get() = userPreferences[UserPreferences.screensaverInAppTimeout].milliseconds
+	private val timeout get() = IDLE_TIMEOUT
 	private val stillWatchingBehavior get() = userPreferences[UserPreferences.stillWatchingBehavior]
 
 	// State
@@ -157,5 +158,9 @@ class InteractionTrackerViewModel(
 	private fun resetSession() {
 		watchTime = 0L
 		episodeCount = 0
+	}
+
+	companion object {
+		val IDLE_TIMEOUT = 5.minutes
 	}
 }

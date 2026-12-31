@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10034
+		versionCode = 10035
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
@@ -118,7 +118,7 @@ android {
 	testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-base.archivesName.set("betterfin-firetv-v${project.getVersionName()}")
+base.archivesName.set("betterfin-${project.getVersionName()}-firetv-${android.defaultConfig.versionCode}")
 
 tasks.register("versionTxt") {
 	val path = layout.buildDirectory.asFile.get().resolve("version.txt")

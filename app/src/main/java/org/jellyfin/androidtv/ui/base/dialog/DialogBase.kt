@@ -26,6 +26,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.jellyfin.androidtv.ui.ScreensaverLock
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.interactionTracker
 
@@ -38,8 +39,10 @@ fun DialogBase(
 	enterTransition: EnterTransition = fadeIn(tween(300)),
 	exitTransition: ExitTransition = fadeOut(tween(300)),
 	contentAlignment: Alignment = Alignment.Center,
+	suppressScreensaver: Boolean = true,
 	content: @Composable BoxScope.() -> Unit,
 ) {
+	ScreensaverLock(enabled = visible && suppressScreensaver)
 	val transition = updateTransition(visible)
 	val alpha by transition.animateFloat(
 		transitionSpec = { tween(1000) },

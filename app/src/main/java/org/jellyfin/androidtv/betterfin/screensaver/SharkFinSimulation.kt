@@ -190,16 +190,17 @@ class SharkFinSimulation(
 		turnRate = if (dt <= 0f) 0f else abs(wrap(headingAngle - previous)) / dt
 		smoothedVx += (pose.vx - smoothedVx) * (dt / 0.12f).coerceIn(0f, 1f)
 		val normalWidth = SharkFinRoutes.widthScale(smoothedVx, pose.speed, routes.narrowFloor)
-		if (!mirrorReady) {
-			mirrored = pose.vx >= 0f
-			mirrorReady = true
-		}
+		val previousMirror = mirrored
 		val wantsMirror = when {
-			pose.vx > 12f -> true
-			pose.vx < -12f -> false
+			pose.vx > 0.5f -> true
+			pose.vx < -0.5f -> false
 			else -> mirrored
 		}
-		if (!turning && wantsMirror != mirrored) {
+		mirrored = wantsMirror
+		if (!mirrorReady) {
+			mirrorReady = true
+			turnTargetMirror = mirrored
+		} else if (!turning && wantsMirror != previousMirror) {
 			turning = true
 			turnAge = 0f
 			turnFromWidth = widthScale.coerceAtLeast(normalWidth)
@@ -215,13 +216,14 @@ class SharkFinSimulation(
 				val e = smooth((u - 0.5f) * 2f)
 				TURN_NARROW + (normalWidth - TURN_NARROW) * e
 			}
-			if (u >= 0.5f) mirrored = turnTargetMirror
 			if (u >= 1f) {
 				turning = false
 				widthScale = normalWidth
+				turnTargetMirror = mirrored
 			}
 		} else {
 			widthScale = normalWidth
+			turnTargetMirror = mirrored
 		}
 		if (widthScale < routes.narrowFloor) narrowPhaseMs += dt * 1000f else narrowPhaseMs = 0f
 		finWidth = SharkFinLook.finWidth(finY, height)

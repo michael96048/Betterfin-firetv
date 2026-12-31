@@ -687,11 +687,14 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             Utils.showToast(requireContext(), R.string.msg_cannot_play_time);
             return;
         }
+
+        helper.setScreensaverLock(true);
     }
 
     @Override
     public void onPause() {
         super.onPause();
+        helper.setScreensaverLock(false);
         if (mItemsToPlay == null || mItemsToPlay.isEmpty()) return;
 
         setPlayPauseActionState(0);

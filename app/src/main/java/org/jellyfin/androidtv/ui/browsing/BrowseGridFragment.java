@@ -113,6 +113,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private int mGridPaddingTop = 0;
 
     private final Lazy<BackgroundService> backgroundService = inject(BackgroundService.class);
+    private final Lazy<org.jellyfin.androidtv.ui.InteractionTrackerViewModel> interactionTracker = inject(org.jellyfin.androidtv.ui.InteractionTrackerViewModel.class);
+    private kotlin.jvm.functions.Function0<kotlin.Unit> loadingLock;
     private final Lazy<PreferencesRepository> preferencesRepository = inject(PreferencesRepository.class);
     private final Lazy<CustomMessageRepository> customMessageRepository = inject(CustomMessageRepository.class);
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
@@ -195,6 +197,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         }
 
         binding.statusText.setText(R.string.lbl_loading_elipses);
+        loadingLock = interactionTracker.getValue().addLifecycleLock(getLifecycle());
         BrowseGridFragmentHelperKt.loadLibraryPreferences(this, preferencesRepository.getValue(), Objects.requireNonNull(mFolder.getDisplayPreferencesId()), this::onLibraryPreferencesLoaded);
     }
 
@@ -212,6 +215,10 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         setDefaultGridRowCols(mPosterSizeSetting, mImageType);
         setAutoCardGridValues();
         binding.statusText.setText(null);
+        if (loadingLock != null) {
+            loadingLock.invoke();
+            loadingLock = null;
+        }
         showGrid();
     }
 

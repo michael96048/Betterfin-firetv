@@ -2,6 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
+		"Betterfin 0.9.0.",
+		"The screensaver waits for five minutes of idle time, resets on every remote key, and stays hidden during loading, playback, dialogs, and search.",
+		"The screensaver fin faces the direction it is swimming.",
 		"The screensaver shows the Betterfin fin circling movie and series titles from the on-device title cache.",
 		"The screensaver fin follows a timed route, turns as one fin, and leaves a soft tapered wake.",
 		"About and What's New show the app version, build number, and build time.",

@@ -105,6 +105,8 @@ class SharkFinScreensaverTests : FunSpec({
 					(simulation.widthScale >= 0.55f) shouldBe true
 				}
 				SharkFinLook.finDraw(simulation).spriteCount shouldBe 1
+				if (simulation.velocityX > 0.5f) simulation.mirroredFin() shouldBe true
+				if (simulation.velocityX < -0.5f) simulation.mirroredFin() shouldBe false
 				(simulation.narrowPhaseMs <= 400f) shouldBe true
 				val names = simulation.titles.map { it.source }
 				names.distinct().size shouldBe names.size
