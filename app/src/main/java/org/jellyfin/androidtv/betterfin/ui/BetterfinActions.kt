@@ -137,7 +137,7 @@ object BetterfinActions {
 	fun maybePromptEpisodeJump(
 		context: Context,
 		items: List<BaseItemDto>,
-		position: Int?,
+		position: Long?,
 		replace: Boolean,
 		itemsPosition: Int,
 		shuffle: Boolean,

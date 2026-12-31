@@ -1,0 +1,42 @@
+package org.jellyfin.androidtv.betterfin.playback
+
+object ResumeStart {
+	const val EARLY_START_MS = 10_000L
+	const val SEEK_EARLY_TOLERANCE_MS = 3_000L
+
+	@JvmStatic
+	fun ticksToMs(ticks: Long): Long = ticks / 10_000L
+
+	@JvmStatic
+	fun msToTicks(positionMs: Long): Long = positionMs * 10_000L
+
+	@JvmStatic
+	fun requestStartMs(savedPositionMs: Long, serverStream: Boolean): Long {
+		if (!serverStream || savedPositionMs <= 0L) return savedPositionMs.coerceAtLeast(0L)
+		return (savedPositionMs - EARLY_START_MS).coerceAtLeast(0L)
+	}
+
+	@JvmStatic
+	fun shouldSeekToSaved(currentMs: Long, savedMs: Long): Boolean {
+		if (savedMs <= 0L) return false
+		return currentMs + 250L < savedMs || currentMs > savedMs + 1_000L
+	}
+
+	@JvmStatic
+	fun shouldCorrectEarlySeek(landedMs: Long, targetMs: Long, alreadyCorrected: Boolean): Boolean {
+		if (alreadyCorrected) return false
+		return landedMs < targetMs - SEEK_EARLY_TOLERANCE_MS
+	}
+
+	@JvmStatic
+	fun nextQueueStartMs(): Long {
+		if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) return 0L
+		val queueManager = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.ui.playback.VideoQueueManager>(
+			org.jellyfin.androidtv.ui.playback.VideoQueueManager::class.java,
+		)
+		val queue = queueManager.getCurrentVideoQueue()
+		val index = queueManager.getCurrentMediaPosition()
+		val item = queue.getOrNull(index) ?: return 0L
+		return ticksToMs(item.userData?.playbackPositionTicks ?: 0L)
+	}
+}

@@ -2,7 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.6.",
+		"Betterfin 0.9.7.",
+		"A pause from another app clears the playing state and the keep-screen-on flag.",
+		"Next Episode starts at the saved position, and an unfinished Show-Shuffle no longer hides later normal progress.",
 		"Stopping an unfinished Show-Shuffle episode restores its previous server resume point.",
 		"Play and Resume start the movie without a second Play press.",
 		"Betterfin does not request the microphone. Dictation uses the Fire TV system keyboard.",

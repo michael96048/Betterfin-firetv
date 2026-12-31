@@ -383,10 +383,10 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private void play(List<BaseItemDto> items, int ndx, boolean shuffle) {
         Timber.i("play items: %d, ndx: %d, shuffle: %b", items.size(), ndx, shuffle);
 
-        int pos = 0;
+        long pos = 0L;
         BaseItemDto item = items.size() > 0 ? items.get(ndx) : null;
         if (item != null && item.getUserData() != null) {
-            pos = Math.toIntExact(item.getUserData().getPlaybackPositionTicks() / 10000);
+            pos = item.getUserData().getPlaybackPositionTicks() / 10000L;
         }
         KoinJavaComponent.<PlaybackLauncher>get(PlaybackLauncher.class).launch(getContext(), items, pos, false, ndx, shuffle);
     }

@@ -350,7 +350,7 @@ fun FullDetailsFragment.resumePlayback(v: View) {
 	if (mBaseItem.type != BaseItemKind.SERIES) {
 		val pos = (mBaseItem.userData?.playbackPositionTicks?.ticks
 			?: Duration.ZERO) - resumePreroll.milliseconds
-		play(mBaseItem, pos.inWholeMilliseconds.toInt(), false)
+		play(mBaseItem, pos.inWholeMilliseconds, false)
 		return
 	}
 
@@ -382,7 +382,7 @@ fun FullDetailsFragment.showResumeMenu(
 			TimeUtils.formatMillis(pos.inWholeMilliseconds)
 		)
 	) {
-		play(nextUpEpisode, pos.inWholeMilliseconds.toInt(), false)
+		play(nextUpEpisode, pos.inWholeMilliseconds, false)
 	}
 	item(getString(R.string.lbl_from_beginning)) {
 		play(nextUpEpisode, 0, false)

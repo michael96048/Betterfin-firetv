@@ -41,7 +41,7 @@ class PlaybackLauncher(
 	fun launch(
 		context: Context,
 		items: List<BaseItemDto>,
-		position: Int? = null,
+		position: Long? = null,
 		replace: Boolean = false,
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,
@@ -55,7 +55,7 @@ class PlaybackLauncher(
 	fun launchInternal(
 		context: Context,
 		items: List<BaseItemDto>,
-		position: Int? = null,
+		position: Long? = null,
 		replace: Boolean = false,
 		itemsPosition: Int = 0,
 		shuffle: Boolean = false,

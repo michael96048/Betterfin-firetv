@@ -285,6 +285,6 @@ public class MusicFavoritesListFragment extends Fragment implements View.OnKeyLi
     private void play(List<BaseItemDto> items, int ndx, boolean shuffle) {
         Timber.i("play items: %d, ndx: %d, shuffle: %b", items.size(), ndx, shuffle);
 
-        playbackLauncher.getValue().launch(requireContext(), items, 0, false, ndx, shuffle);
+        playbackLauncher.getValue().launch(requireContext(), items, 0L, false, ndx, shuffle);
     }
 }

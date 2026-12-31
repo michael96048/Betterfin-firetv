@@ -230,7 +230,11 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             startClock();
         }
 
-        if (mBaseItem != null) {
+        UUID requestedId = Utils.uuidOrNull(getArguments() != null ? getArguments().getString("ItemId") : null);
+        if (requestedId != null && (mItemId == null || !requestedId.equals(mItemId))) {
+            mItemId = requestedId;
+            loadItem(requestedId);
+        } else if (mBaseItem != null) {
             backgroundService.getValue().setBackground(mBaseItem);
         }
 
@@ -256,7 +260,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                         FullDetailsFragmentHelperKt.getItem(FullDetailsFragment.this, mBaseItem.getId(), item -> {
                             if (item == null) return null;
 
-                            mBaseItem = item;
+                            setBaseItem(item);
                             if (mResumeButton != null) {
                                 boolean resumeVisible = (mBaseItem.getType() == BaseItemKind.SERIES && !mBaseItem.getUserData().getPlayed()) || JavaCompat.getCanResume(mBaseItem);
                                 mResumeButton.setVisibility(resumeVisible ? View.VISIBLE : View.GONE);
@@ -301,7 +305,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         } else if ((keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) && BaseItemExtensionsKt.canPlay(mBaseItem)) {
             //default play action
             Long pos = mBaseItem.getUserData().getPlaybackPositionTicks() / 10000;
-            play(mBaseItem, pos.intValue(), false);
+            play(mBaseItem, pos, false);
             return true;
         }
 
@@ -1250,7 +1254,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         play(mBaseItem, 0, true);
     }
 
-    void play(final BaseItemDto item, final int pos, final boolean shuffle) {
+    void play(final BaseItemDto item, final long pos, final boolean shuffle) {
         playbackHelper.getValue().getItemsToPlay(getContext(), item, pos == 0 && item.getType() == BaseItemKind.MOVIE, shuffle, new Response<List<BaseItemDto>>(getLifecycle()) {
             @Override
             public void onResponse(List<BaseItemDto> response) {
@@ -1266,7 +1270,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         });
     }
 
-    void play(final List<BaseItemDto> items, final int pos, final boolean shuffle) {
+    void play(final List<BaseItemDto> items, final long pos, final boolean shuffle) {
         if (items.isEmpty()) return;
         if (shuffle) Collections.shuffle(items);
         KoinJavaComponent.<PlaybackLauncher>get(PlaybackLauncher.class).launch(getContext(), items, pos);

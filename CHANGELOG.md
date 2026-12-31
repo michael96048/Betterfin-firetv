@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.9.7
+- A permanent audio-focus pause now marks playback paused and clears keep-screen-on.
+- Next Episode and queued episodes start at the saved position. Show-Shuffle still starts at 0.
+- Resume on remux and transcode requests the stream 10 seconds early, then seeks to the saved point.
+- Continue Watching hides a shuffled episode only while its server position still matches the shuffle snapshot.
+- Details artwork reloads when returning from playback or opening a different item.
+- About and What's New show version 0.9.7.
+
 ## v0.9.6
 - Stopping an unfinished Show-Shuffle episode restores the previous server PlaybackPositionTicks, Played, PlayCount, and LastPlayedDate.
 - About and What's New show version 0.9.6.

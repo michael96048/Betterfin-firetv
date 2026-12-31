@@ -284,8 +284,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             return null;
         });
 
-        int startPos = getArguments().getInt("Position", 0);
-        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) startPos = 0;
+        long startPos = getArguments().getLong("Position", 0L);
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) startPos = 0L;
 
         // start playing
         playbackControllerContainer.getValue().getPlaybackController().play(startPos);

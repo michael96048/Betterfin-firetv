@@ -15,9 +15,12 @@ object ShowShuffleWatchFilter {
 		resumeTicks: Long,
 		shuffledEpisodes: Set<String>,
 		shuffledSeries: Set<String>,
+		snapshotTicks: Long? = null,
 	): Boolean {
 		val episodeKey = episodeId?.lowercase().orEmpty()
-		if (episodeKey.isNotEmpty() && episodeKey in shuffledEpisodes) return true
+		if (episodeKey.isNotEmpty() && episodeKey in shuffledEpisodes) {
+			return snapshotTicks == null || resumeTicks == snapshotTicks
+		}
 		val seriesKey = seriesId?.lowercase().orEmpty()
 		if (seriesKey.isEmpty() || seriesKey !in shuffledSeries) return false
 		return resumeTicks <= 0L
@@ -117,6 +120,7 @@ class ShowShuffleWatchStore(context: Context) {
 				resumeTicks = item.userData?.playbackPositionTicks ?: 0L,
 				shuffledEpisodes = episodes,
 				shuffledSeries = series,
+				snapshotTicks = watchSnapshot(item.id.toString())?.playbackPositionTicks,
 			)
 		}
 	}

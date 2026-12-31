@@ -161,6 +161,13 @@ public class VideoManager {
             }
 
             @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                if (mPlaybackControllerNotifiable != null) {
+                    mPlaybackControllerNotifiable.onPlayWhenReadyChanged(playWhenReady);
+                }
+            }
+
+            @Override
             public void onPlaybackStateChanged(int playbackState) {
                 org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor monitor = org.koin.java.KoinJavaComponent.get(org.jellyfin.androidtv.betterfin.quality.AutoQualityMonitor.class);
                 try {
@@ -396,10 +403,17 @@ public class VideoManager {
     }
 
     public long seekTo(long pos) {
+        return seekTo(pos, false);
+    }
+
+    public long seekTo(long pos, boolean preferPreviousSync) {
         if (!isInitialized())
             return -1;
 
         Timber.i("Exo length in seek is: %d", getDuration());
+        mExoPlayer.setSeekParameters(preferPreviousSync
+                ? androidx.media3.exoplayer.SeekParameters.PREVIOUS_SYNC
+                : androidx.media3.exoplayer.SeekParameters.DEFAULT);
         mExoPlayer.seekTo(pos);
         return pos;
     }

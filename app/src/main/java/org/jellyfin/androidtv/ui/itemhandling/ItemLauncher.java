@@ -78,7 +78,7 @@ public class ItemLauncher {
                                     audioItemsAsList.add(((BaseRowItem) item).getBaseItem());
                             }
 
-                            playbackLauncher.getValue().launch(context, audioItemsAsList, 0, false, adapter.indexOf(rowItem));
+                            playbackLauncher.getValue().launch(context, audioItemsAsList, 0L, false, adapter.indexOf(rowItem));
                         }
 
                         return;
@@ -146,7 +146,7 @@ public class ItemLauncher {
                         List<BaseItemDto> items = new ArrayList<>(1);
                         items.add(response);
                         Long start = chapter.getStartPositionTicks() / 10000;
-                        playbackLauncher.getValue().launch(context, items, start.intValue());
+                        playbackLauncher.getValue().launch(context, items, start);
                     }
                 });
 

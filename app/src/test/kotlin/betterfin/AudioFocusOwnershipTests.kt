@@ -42,6 +42,21 @@ class AudioFocusOwnershipTests : FunSpec({
 		backend.contains("setWillPauseWhenDucked(true)") shouldBe false
 	}
 
+	test("audio-focus pause syncs play state and clears keep-screen-on") {
+		val videoManager = read("src/main/java/org/jellyfin/androidtv/ui/playback/VideoManager.java")
+		videoManager.shouldContain("onPlayWhenReadyChanged")
+		val controller = read("src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackController.java")
+		controller.shouldContain("onPlayWhenReadyChanged")
+		controller.shouldContain("PlaybackWakeState.setVideoPlaying(false)")
+	}
+
+	test("stereo AAC stays copyable when the server remuxes or transcodes") {
+		val profile = read("src/main/java/org/jellyfin/androidtv/util/profile/deviceProfile.kt")
+		profile.shouldContain("Codec.Audio.AAC")
+		read("src/main/java/org/jellyfin/androidtv/ui/playback/PlaybackManager.kt")
+			.shouldContain("allowAudioStreamCopy = true")
+	}
+
 	test("HDMI disconnect and becoming noisy still pause playback") {
 		val activity = read("src/main/java/org/jellyfin/androidtv/ui/browsing/MainActivity.kt")
 		activity.shouldContain("ACTION_AUDIO_BECOMING_NOISY")

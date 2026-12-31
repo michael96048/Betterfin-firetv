@@ -86,7 +86,10 @@ fun NextUpScreen(
 	LaunchedEffect(state) {
 		when (state) {
 			// Open next item
-			NextUpState.PLAY_NEXT -> navigationRepository.navigate(Destinations.videoPlayer(0), true)
+			NextUpState.PLAY_NEXT -> navigationRepository.navigate(
+				Destinations.videoPlayer(org.jellyfin.androidtv.betterfin.playback.ResumeStart.nextQueueStartMs()),
+				true,
+			)
 			// Close activity
 			NextUpState.CLOSE -> navigationRepository.goBack()
 			// Unknown state

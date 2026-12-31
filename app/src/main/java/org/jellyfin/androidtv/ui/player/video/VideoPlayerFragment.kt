@@ -38,7 +38,7 @@ class VideoPlayerFragment : Fragment() {
 		playbackManager.queue.addSupplier(queueSupplier)
 
 		// Set position
-		arguments?.getInt(EXTRA_POSITION)?.milliseconds?.let {
+		arguments?.getLong(EXTRA_POSITION)?.milliseconds?.let {
 			lifecycleScope.launch {
 				playbackManager.state.seek(it)
 			}

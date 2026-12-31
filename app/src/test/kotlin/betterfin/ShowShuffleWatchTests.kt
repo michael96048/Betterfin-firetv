@@ -27,7 +27,8 @@ class ShowShuffleWatchTests : FunSpec({
 	test("continue watching hides shuffled episodes and shuffle-only next up") {
 		val episodes = setOf("episode-1")
 		val series = setOf("series-1")
-		ShowShuffleWatchFilter.shouldHide("episode-1", "series-1", 0, episodes, series) shouldBe true
+		ShowShuffleWatchFilter.shouldHide("episode-1", "series-1", 3_000_000_000L, episodes, series, 3_000_000_000L) shouldBe true
+		ShowShuffleWatchFilter.shouldHide("episode-1", "series-1", 3_100_000_000L, episodes, series, 3_000_000_000L) shouldBe false
 		ShowShuffleWatchFilter.shouldHide("episode-2", "series-1", 0, episodes, series) shouldBe true
 		ShowShuffleWatchFilter.shouldHide("episode-2", "series-1", 120, episodes, series) shouldBe false
 		ShowShuffleWatchFilter.shouldHide("episode-3", "series-2", 0, episodes, series) shouldBe false

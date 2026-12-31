@@ -131,13 +131,17 @@ object Destinations {
 		putBoolean(PhotoPlayerFragment.ARGUMENT_AUTO_PLAY, autoPlay)
 	}
 
-	fun videoPlayer(position: Int?) = fragmentDestination<CustomPlaybackOverlayFragment> {
-		putInt("Position", position ?: 0)
+	fun videoPlayer(position: Long?) = fragmentDestination<CustomPlaybackOverlayFragment> {
+		putLong("Position", position ?: 0L)
 	}
 
-	fun videoPlayerNew(position: Int?) = fragmentDestination<VideoPlayerFragment> {
-		putInt(VideoPlayerFragment.EXTRA_POSITION, position ?: 0)
+	fun videoPlayer(position: Int?) = videoPlayer(position?.toLong())
+
+	fun videoPlayerNew(position: Long?) = fragmentDestination<VideoPlayerFragment> {
+		putLong(VideoPlayerFragment.EXTRA_POSITION, position ?: 0L)
 	}
+
+	fun videoPlayerNew(position: Int?) = videoPlayerNew(position?.toLong())
 
 	fun nextUp(item: UUID) = fragmentDestination<NextUpFragment> {
 		putString(NextUpFragment.ARGUMENT_ITEM_ID, item.toString())

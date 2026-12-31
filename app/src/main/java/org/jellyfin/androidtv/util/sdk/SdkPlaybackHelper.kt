@@ -277,7 +277,7 @@ class SdkPlaybackHelper(
 			playbackLauncher.launch(
 				context,
 				items,
-				pos.inWholeMilliseconds.toInt(),
+				pos.inWholeMilliseconds,
 				playbackControllerContainer.playbackController?.hasFragment() == true,
 				0,
 				shuffle,
@@ -310,7 +310,7 @@ class SdkPlaybackHelper(
 			playbackLauncher.launch(
 				context,
 				items,
-				pos.inWholeMilliseconds.toInt(),
+				pos.inWholeMilliseconds,
 				playbackControllerContainer.playbackController?.hasFragment() == true,
 				0,
 				shuffle,
