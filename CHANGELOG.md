@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.5
+- Play and Resume start video without pausing for a second audio-focus request. ExoPlayer is the only audio-focus owner.
+- About and What's New show version 0.9.5.
+
 ## v0.9.4
 - Betterfin does not request the microphone. Feedback no longer shows an in-app voice input button.
 - About and What's New show version 0.9.4.

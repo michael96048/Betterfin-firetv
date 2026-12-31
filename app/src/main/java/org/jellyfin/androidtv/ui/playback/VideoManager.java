@@ -282,6 +282,7 @@ public class VideoManager {
         }
         exoPlayerBuilder.setLoadControl(loadControl);
 
+        // Single audio-focus owner for the legacy player. The overlay fragment must not request focus.
         exoPlayerBuilder.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
