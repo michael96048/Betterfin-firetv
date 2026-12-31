@@ -25,6 +25,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class ServerAddFragment : Fragment() {
 	companion object {
 		const val ARG_SERVER_ADDRESS = "server_address"
+		const val ARG_CREDENTIAL_LOGIN = "credential_login"
 	}
 
 	private val startupViewModel: ServerAddViewModel by viewModel()
@@ -32,6 +33,7 @@ class ServerAddFragment : Fragment() {
 	private val binding get() = _binding!!
 
 	private val serverAddressArgument get() = arguments?.getString(ARG_SERVER_ADDRESS)?.ifBlank { null }
+	private val credentialLogin get() = arguments?.getBoolean(ARG_CREDENTIAL_LOGIN) == true
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
 		_binding = FragmentServerAddBinding.inflate(inflater, container, false)
@@ -91,15 +93,25 @@ class ServerAddFragment : Fragment() {
 				}
 
 				is ConnectedState -> parentFragmentManager.commit {
-					// Open server view
 					replace<StartupToolbarFragment>(R.id.content_view)
-					add<ServerFragment>(
-						R.id.content_view,
-						null,
-						createBundle {
-							putString(ServerFragment.ARG_SERVER_ID, state.id.toString())
-						}
-					)
+					if (credentialLogin) {
+						add<UserLoginFragment>(
+							R.id.content_view,
+							null,
+							createBundle {
+								putString(UserLoginFragment.ARG_SERVER_ID, state.id.toString())
+								putBoolean(UserLoginFragment.ARG_SKIP_QUICKCONNECT, true)
+							},
+						)
+					} else {
+						add<ServerFragment>(
+							R.id.content_view,
+							null,
+							createBundle {
+								putString(ServerFragment.ARG_SERVER_ID, state.id.toString())
+							},
+						)
+					}
 				}
 
 				null -> Unit

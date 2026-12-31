@@ -51,9 +51,14 @@ import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.compose.koinInject
 
 class SelectServerFragment : Fragment() {
+	companion object {
+		const val ARG_CREDENTIAL_LOGIN = "credential_login"
+	}
+
 	private var _binding: FragmentSelectServerBinding? = null
 	private val binding get() = _binding!!
 	private val startupViewModel: StartupViewModel by activityViewModel()
+	private val credentialLogin get() = arguments?.getBoolean(ARG_CREDENTIAL_LOGIN) == true
 
 	@Suppress("LongMethod")
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -66,19 +71,7 @@ class SelectServerFragment : Fragment() {
 		// Stored servers
 		val storedServerAdapter = ServerAdapter(
 			serverClickListener = { (_, server) ->
-				requireActivity()
-					.supportFragmentManager
-					.commit {
-						replace<StartupToolbarFragment>(R.id.content_view)
-						add<ServerFragment>(
-							R.id.content_view,
-							null,
-							createBundle {
-								putString(ServerFragment.ARG_SERVER_ID, server.id.toString())
-							}
-						)
-						addToBackStack(null)
-					}
+				openChosenServer(server.id.toString())
 			},
 			serverPopupBuilder = { server ->
 				item(getString(R.string.lbl_remove)) {
@@ -97,16 +90,7 @@ class SelectServerFragment : Fragment() {
 			serverClickListener = { (_, server) ->
 				startupViewModel.addServer(server.address).onEach { state ->
 					if (state is ConnectedState) {
-						parentFragmentManager.commit {
-							replace<StartupToolbarFragment>(R.id.content_view)
-							add<ServerFragment>(
-								R.id.content_view,
-								null,
-								createBundle {
-									putString(ServerFragment.ARG_SERVER_ID, state.id.toString())
-								}
-							)
-						}
+						openChosenServer(state.id.toString(), keepHistory = false)
 					} else {
 						items = items.map {
 							if (it.server.id == server.id) StatefulServer(state, it.server)
@@ -194,7 +178,13 @@ class SelectServerFragment : Fragment() {
 		binding.enterServerAddress.setOnClickListener {
 			parentFragmentManager.commit {
 				addToBackStack(null)
-				replace<ServerAddFragment>(R.id.content_view)
+				replace<ServerAddFragment>(
+					R.id.content_view,
+					null,
+					createBundle {
+						putBoolean(ServerAddFragment.ARG_CREDENTIAL_LOGIN, credentialLogin)
+					},
+				)
 			}
 		}
 
@@ -206,6 +196,31 @@ class SelectServerFragment : Fragment() {
 		binding.root.requestFocus()
 
 		return binding.root
+	}
+
+	private fun openChosenServer(serverId: String, keepHistory: Boolean = true) {
+		parentFragmentManager.commit {
+			replace<StartupToolbarFragment>(R.id.content_view)
+			if (credentialLogin) {
+				add<UserLoginFragment>(
+					R.id.content_view,
+					null,
+					createBundle {
+						putString(UserLoginFragment.ARG_SERVER_ID, serverId)
+						putBoolean(UserLoginFragment.ARG_SKIP_QUICKCONNECT, true)
+					},
+				)
+			} else {
+				add<ServerFragment>(
+					R.id.content_view,
+					null,
+					createBundle {
+						putString(ServerFragment.ARG_SERVER_ID, serverId)
+					},
+				)
+			}
+			if (keepHistory) addToBackStack(null)
+		}
 	}
 
 	override fun onDestroyView() {

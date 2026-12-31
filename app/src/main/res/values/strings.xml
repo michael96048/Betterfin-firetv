@@ -79,6 +79,8 @@
     <string name="lbl_remove_from_watch_later">Remove from Watch Later</string>
     <string name="lbl_profile_pin_field">Profile PIN</string>
     <string name="lbl_change_picture">Change picture</string>
+    <string name="lbl_remove_picture">Remove picture</string>
+    <string name="lbl_use_initials">Use initials</string>
     <string name="lbl_who_watching_title">Who\'s watching?</string>
     <string name="lbl_add_user">Add User</string>
     <string name="lbl_remove_user_confirm">Remove this user from this device?</string>

@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,17 +39,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.model.PrivateUser
 import org.jellyfin.androidtv.auth.repository.AuthenticationRepository
@@ -99,8 +104,9 @@ fun WhoWatchingScreen(
 	val store = koinInject<WhoWatchingStore>()
 	val pictures = koinInject<ProfilePictureStore>()
 	val context = LocalContext.current
+	val storedServers by serverRepository.storedServers.collectAsState()
 	var profiles by remember {
-		mutableStateOf(serverRepository.storedServers.value.flatMap { serverUserRepository.getStoredServerUsers(it) })
+		mutableStateOf(storedServers.flatMap { serverUserRepository.getStoredServerUsers(it) })
 	}
 	val duplicateNames = profiles.groupingBy { it.name.lowercase() }.eachCount()
 	var pendingPinUser by remember { mutableStateOf<PrivateUser?>(null) }
@@ -110,10 +116,19 @@ fun WhoWatchingScreen(
 	val startIndex = profiles.indexOfFirst { it.id.toString() == lastId }.coerceAtLeast(0)
 	val listState = rememberLazyListState()
 	val focusRequester = remember { FocusRequester() }
+	val cancelFocusRequester = remember { FocusRequester() }
 
-	LaunchedEffect(startIndex) {
-		listState.scrollToItem(startIndex)
-		focusRequester.requestFocus()
+	LaunchedEffect(startIndex, confirmRemove) {
+		if (confirmRemove != null) {
+			cancelFocusRequester.requestFocus()
+		} else {
+			listState.scrollToItem(startIndex)
+			focusRequester.requestFocus()
+		}
+	}
+
+	BackHandler(enabled = confirmRemove != null) {
+		confirmRemove = null
 	}
 
 	Box(
@@ -136,20 +151,22 @@ fun WhoWatchingScreen(
 			horizontalAlignment = Alignment.CenterHorizontally,
 			verticalArrangement = Arrangement.spacedBy(28.dp),
 		) {
-			Text(context.getString(R.string.lbl_who_watching_title), fontSize = 36.sp, color = Color.White)
+			Text(stringResource(R.string.lbl_who_watching_title), fontSize = 36.sp, color = Color.White)
 			LazyRow(
 				state = listState,
 				horizontalArrangement = Arrangement.spacedBy(28.dp),
 				contentPadding = PaddingValues(horizontal = 48.dp),
 			) {
 				itemsIndexed(profiles, key = { _, user -> user.id }) { index, user ->
-					val serverName = serverRepository.storedServers.value.firstOrNull { it.id == user.serverId }?.name
+					val server = storedServers.firstOrNull { it.id == user.serverId }
+					val serverName = server?.name
 					val label = if ((duplicateNames[user.name.lowercase()] ?: 0) > 1 && !serverName.isNullOrBlank()) {
 						"${user.name} · $serverName"
 					} else user.name
 					UserTile(
 						label = label,
 						assetPath = pictures.choice(user.id.toString()),
+						imageUrl = server?.let { authenticationRepository.getUserImageUrl(it, user) },
 						modifier = if (index == startIndex) Modifier.focusRequester(focusRequester) else Modifier,
 						onClick = {
 							if (store.hasPin(user.id.toString())) {
@@ -166,7 +183,7 @@ fun WhoWatchingScreen(
 				}
 				item {
 					UserTile(
-						label = context.getString(R.string.lbl_add_user),
+						label = stringResource(R.string.lbl_add_user),
 						assetPath = null,
 						addTile = true,
 						onClick = onAddProfile,
@@ -174,10 +191,10 @@ fun WhoWatchingScreen(
 				}
 			}
 			pendingPinUser?.let { user ->
-				Text(context.getString(R.string.lbl_enter_profile_pin, user.name), color = Color.White)
+				Text(stringResource(R.string.lbl_enter_profile_pin, user.name), color = Color.White)
 				PinTextInput(pin = pin, onPinChange = { pin = it }, modifier = Modifier.width(280.dp))
 				UserTile(
-					label = context.getString(R.string.lbl_unlock),
+					label = stringResource(R.string.lbl_unlock),
 					assetPath = null,
 					addTile = true,
 					onClick = {
@@ -192,42 +209,51 @@ fun WhoWatchingScreen(
 				)
 			}
 			confirmRemove?.let { user ->
-				Text(context.getString(R.string.lbl_remove_user_confirm), color = Color.White)
-				UserTile(
-					label = context.getString(R.string.lbl_remove),
-					assetPath = null,
-					addTile = true,
-					onClick = {
-						authenticationRepository.logout(user)
-						serverUserRepository.deleteStoredUser(user)
-						profiles = serverRepository.storedServers.value.flatMap { serverUserRepository.getStoredServerUsers(it) }
-						confirmRemove = null
-					},
-				)
+				Text(stringResource(R.string.lbl_remove_user_confirm), color = Color.White)
+				Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+					UserTile(
+						label = stringResource(R.string.lbl_cancel),
+						assetPath = null,
+						addTile = true,
+						modifier = Modifier.focusRequester(cancelFocusRequester),
+						onClick = { confirmRemove = null },
+					)
+					UserTile(
+						label = stringResource(R.string.lbl_remove),
+						assetPath = null,
+						addTile = true,
+						onClick = {
+							authenticationRepository.logout(user)
+							serverUserRepository.deleteStoredUser(user)
+							profiles = storedServers.flatMap { serverUserRepository.getStoredServerUsers(it) }
+							confirmRemove = null
+						},
+					)
+				}
 			}
 		}
 	}
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun UserTile(
 	label: String,
 	assetPath: String?,
 	modifier: Modifier = Modifier,
+	imageUrl: String? = null,
 	addTile: Boolean = false,
 	onClick: () -> Unit,
 	onMenu: (() -> Unit)? = null,
 	onChangePicture: (() -> Unit)? = null,
 ) {
 	var focused by remember { mutableStateOf(false) }
-	val context = LocalContext.current
-	val bitmap = remember(assetPath) {
-		assetPath?.let { path ->
-			runCatching {
-				context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
-			}.getOrNull()
-		}
-	}
+	val addUserLabel = stringResource(R.string.lbl_add_user)
+	val changePictureLabel = stringResource(R.string.lbl_change_picture)
+	val bitmap = rememberProfilePictureBitmap(assetPath)
+	val serverPainter = rememberAsyncImagePainter(imageUrl)
+	val serverImageState by serverPainter.state.collectAsState()
+	val serverImageVisible = imageUrl != null && serverImageState is AsyncImagePainter.State.Success
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
 		modifier = modifier
@@ -235,13 +261,17 @@ private fun UserTile(
 			.scale(if (focused) 1.12f else 1f)
 			.onFocusChanged { focused = it.isFocused }
 			.onPreviewKeyEvent { event ->
-				if (event.nativeKeyEvent.action != KeyEvent.ACTION_UP) return@onPreviewKeyEvent false
-				when (event.nativeKeyEvent.keyCode) {
-					KeyEvent.KEYCODE_MENU -> {
+				val key = event.nativeKeyEvent
+				if (key.action == KeyEvent.ACTION_DOWN && key.isLongPress && onChangePicture != null) {
+					onChangePicture()
+					return@onPreviewKeyEvent true
+				}
+				when {
+					key.action == KeyEvent.ACTION_UP && key.keyCode == KeyEvent.KEYCODE_MENU -> {
 						onMenu?.invoke()
 						onMenu != null
 					}
-					KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+					org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.acceptsSelect(key.keyCode, key.action) -> {
 						onClick()
 						true
 					}
@@ -261,7 +291,8 @@ private fun UserTile(
 		) {
 			when {
 				bitmap != null -> Image(bitmap = bitmap, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-				addTile -> Text(if (label == context.getString(R.string.lbl_add_user)) "+" else label, color = Color.White, fontSize = 28.sp)
+				serverImageVisible -> Image(painter = serverPainter, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+				addTile -> Text(if (label == addUserLabel) "+" else label, color = Color.White, fontSize = 28.sp)
 				else -> Text(label.take(1).uppercase(), color = Color.White, fontSize = 36.sp)
 			}
 		}
@@ -274,7 +305,7 @@ private fun UserTile(
 			modifier = Modifier.padding(top = 10.dp),
 		)
 		if (focused && onChangePicture != null) {
-			Text(context.getString(R.string.lbl_change_picture), color = Color(0xFF9ED0F5), fontSize = 14.sp)
+			Text(changePictureLabel, color = Color(0xFF9ED0F5), fontSize = 14.sp)
 		}
 	}
 }

@@ -2,7 +2,11 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.10.",
+		"Betterfin 0.9.11.",
+		"Profile picture pickers can remove a local picture and restore the server image or initials.",
+		"Removing a user from Who's watching asks for confirmation, with Cancel focused and Back acting as Cancel.",
+		"Add User opens manual server, username, and password sign-in so hidden users can sign in.",
+		"Who's watching signs in only when center or OK is pressed.",
 		"Watch Later, the Change User screen, and profile pictures are new in this build.",
 		"Direct-play MKV resume and seeks use a server remux when the file cannot be seeked.",
 		"Resume and Next Episode start at the saved position on direct-play files.",

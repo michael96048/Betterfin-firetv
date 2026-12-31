@@ -142,6 +142,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 						else -> trialGateCompleted = true
 					}
 					if (shouldShowWhoWatching()) {
+						holdSavedSessionForWhoWatching()
 						showWhoWatching()
 						return@launch
 					}
@@ -152,7 +153,10 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				mediaManager.clearAudioQueue()
 
 				val storedUsers = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
-				if (storedUsers > 0) showWhoWatching()
+				if (storedUsers > 0) {
+					holdSavedSessionForWhoWatching()
+					showWhoWatching()
+				}
 				else {
 					val server = startupViewModel.getLastServer()
 					if (server != null) showServer(server.id)
@@ -235,9 +239,16 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	}
 
 	private fun shouldShowWhoWatching(): Boolean {
-		if (whoWatchingCompleted || !whoWatchingStore.isEnabled()) return false
 		val count = serverRepository.storedServers.value.sumOf { serverUserRepository.getStoredServerUsers(it).size }
-		return count >= 1
+		return org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.shouldPresentPicker(
+			enabled = whoWatchingStore.isEnabled(),
+			storedUserCount = count,
+			completed = whoWatchingCompleted,
+		)
+	}
+
+	private fun holdSavedSessionForWhoWatching() {
+		if (sessionRepository.currentSession.value != null) sessionRepository.destroyCurrentSession()
 	}
 
 	private fun showWhoWatching() = supportFragmentManager.commit {
@@ -262,7 +273,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 
 	override fun onWhoWatchingAddProfile() {
 		whoWatchingCompleted = true
-		showServerSelection()
+		showServerSelection(credentialLogin = true)
 	}
 
 	override fun onWhoWatchingChangePicture(user: org.jellyfin.androidtv.auth.model.PrivateUser) {
@@ -286,9 +297,16 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		}
 	}
 
-	private fun showServerSelection() = supportFragmentManager.commit {
+	private fun showServerSelection(credentialLogin: Boolean = false) = supportFragmentManager.commit {
 		replace<StartupToolbarFragment>(R.id.content_view)
-		add<SelectServerFragment>(R.id.content_view)
+		add<SelectServerFragment>(
+			R.id.content_view,
+			null,
+			createBundle {
+				putBoolean(SelectServerFragment.ARG_CREDENTIAL_LOGIN, credentialLogin)
+			},
+		)
+		if (credentialLogin) addToBackStack(null)
 	}
 
 	override fun onNewIntent(intent: Intent) {
