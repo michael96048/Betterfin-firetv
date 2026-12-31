@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.2
+- The launcher icon, adaptive icon layers, and TV banner use the Betterfin chrome fin artwork. The banner is full-bleed 16:9.
+- About and What's New show version 0.9.2.
+
 ## v0.9.1
 - Search keeps a compact keyboard on the left and shows suggestions and poster results in the rest of the screen.
 - Settings, Betterfin, Screensaver sets the idle delay to Off, 1, 2, 5, 10, 15, or 30 minutes. The default is 5 minutes.

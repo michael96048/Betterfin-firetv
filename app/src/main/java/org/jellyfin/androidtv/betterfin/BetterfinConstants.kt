@@ -11,7 +11,7 @@ object BetterfinConstants {
 	const val MAX_QUEUE_EPISODES = 2000
 	const val RECENTLY_PLAYED_COOLDOWN_DAYS = 30
 	const val LEAST_RECENTLY_PLAYED_FALLBACK = 10
-	const val VERSION_NAME = "0.9.1"
+	const val VERSION_NAME = "0.9.2"
 	const val BETTERFIN_API_BASE_URL = "https://betterfin-api.garner6583.workers.dev"
 	const val DEVICE_HASH_SALT = "betterfin-firetv-v1"
 	const val TRIAL_DAYS = 7

@@ -2,7 +2,8 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.1.",
+		"Betterfin 0.9.2.",
+		"The Fire TV launcher icon and banner use the Betterfin chrome fin artwork.",
 		"Search keeps a compact keyboard on the left and shows suggestions and poster results beside it.",
 		"Settings, Betterfin, Screensaver sets the idle delay, including Off.",
 		"Removing a title from Continue Watching removes that card from the Home row immediately.",
