@@ -302,6 +302,10 @@ public class VideoManager {
         return mExoPlayer != null;
     }
 
+    public androidx.media3.ui.PlayerView getPlayerView() {
+        return mExoPlayerView;
+    }
+
     public @NonNull ZoomMode getZoomMode() {
         return mZoomMode;
     }

@@ -126,6 +126,10 @@ fun createDeviceProfile(
 		userHEVCLevel = userPreferences[UserPreferences.userHEVCLevel].level,
 		forceEnabledHdr = userPreferences.getHdrRangeTypesFor(HdrOverrideMode.ENABLE),
 		forceDisabledHdr = userPreferences.getHdrRangeTypesFor(HdrOverrideMode.DISABLE),
+		displayHdr10 = !org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING ||
+			org.jellyfin.androidtv.betterfin.shield.DisplayCapabilities.supportsHdr10(context),
+		displayDolbyVision = !org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING ||
+			org.jellyfin.androidtv.betterfin.shield.DisplayCapabilities.supportsDolbyVision(context),
 	)
 }
 
@@ -142,7 +146,9 @@ fun createDeviceProfile(
 	userAVCLevel: Int?,
 	userHEVCLevel: Int?,
 	forceEnabledHdr: Set<VideoRangeType>,
-	forceDisabledHdr: Set<VideoRangeType>
+	forceDisabledHdr: Set<VideoRangeType>,
+	displayHdr10: Boolean = true,
+	displayDolbyVision: Boolean = true,
 ) = buildDeviceProfile {
 	val allowedAudioCodecs = when {
 		downMixAudio -> downmixSupportedAudioCodecs
@@ -155,6 +161,12 @@ fun createDeviceProfile(
 			Codec.Audio.DTS, Codec.Audio.DCA -> isDTSPrefEnabled
 			else -> true
 		}
+	}.let { codecs ->
+		if (!org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) codecs
+		else codecs + listOfNotNull(
+			if (isDTSPrefEnabled) Codec.Audio.DTS_HD else null,
+			if (isEAC3PrefEnabled) Codec.Audio.EAC3_JOC else null,
+		)
 	}.toTypedArray()
 
 	val supportsHevc = mediaTest.supportsHevc()
@@ -182,10 +194,18 @@ fun createDeviceProfile(
 	val supportsAV1HDR10Plus = mediaTest.supportsAV1HDR10Plus()
 
 	// HEVC
-	val supportsHevcDolbyVision = mediaTest.supportsHevcDolbyVision()
+	val shieldTuning = org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING
+	val decoderDolbyVision = if (shieldTuning) {
+		mediaTest.supportsHevcDolbyVisionProfile5() || mediaTest.supportsHevcDolbyVisionProfile8()
+	} else {
+		mediaTest.supportsHevcDolbyVision()
+	}
+	val supportsHevcDolbyVision = decoderDolbyVision && displayDolbyVision
 	val supportsHevcDolbyVisionEL = mediaTest.supportsHevcDolbyVisionEL()
-	val supportsHevcHDR10 = mediaTest.supportsHevcHDR10()
-	val supportsHevcHDR10Plus = mediaTest.supportsHevcHDR10Plus()
+	val supportsHevcHDR10 = mediaTest.supportsHevcHDR10() && displayHdr10
+	val supportsHevcHDR10Plus = mediaTest.supportsHevcHDR10Plus() && displayHdr10
+	val supportsVp9 = !shieldTuning || mediaTest.supportsVp9()
+	val supportsVp9Main10 = !shieldTuning || mediaTest.supportsVp9Main10()
 
 	name = "AndroidTV-Default"
 
@@ -261,14 +281,16 @@ fun createDeviceProfile(
 		)
 
 		videoCodec(
-			Codec.Video.AV1,
-			Codec.Video.H264,
-			Codec.Video.HEVC,
-			Codec.Video.MPEG,
-			Codec.Video.MPEG2VIDEO,
-			Codec.Video.VC1,
-			Codec.Video.VP8,
-			Codec.Video.VP9,
+			*listOfNotNull(
+				if (!shieldTuning || supportsAV1) Codec.Video.AV1 else null,
+				Codec.Video.H264,
+				Codec.Video.HEVC,
+				Codec.Video.MPEG,
+				Codec.Video.MPEG2VIDEO,
+				Codec.Video.VC1,
+				Codec.Video.VP8,
+				if (supportsVp9) Codec.Video.VP9 else null,
+			).toTypedArray()
 		)
 
 		audioCodec(*allowedAudioCodecs)
@@ -416,6 +438,21 @@ fun createDeviceProfile(
 				!supportsAV1 -> ProfileConditionValue.VIDEO_PROFILE equals "none"
 				!supportsAV1Main10 -> ProfileConditionValue.VIDEO_PROFILE notEquals "main 10"
 				else -> ProfileConditionValue.VIDEO_PROFILE notEquals "none"
+			}
+		}
+	}
+
+	if (shieldTuning) {
+		codecProfile {
+			type = CodecType.VIDEO
+			codec = Codec.Video.VP9
+
+			conditions {
+				when {
+					!supportsVp9 -> ProfileConditionValue.VIDEO_PROFILE equals "none"
+					!supportsVp9Main10 -> ProfileConditionValue.VIDEO_PROFILE notEquals "profile 2"
+					else -> ProfileConditionValue.VIDEO_PROFILE notEquals "none"
+				}
 			}
 		}
 	}

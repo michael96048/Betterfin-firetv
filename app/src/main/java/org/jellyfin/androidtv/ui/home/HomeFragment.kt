@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +47,7 @@ class HomeFragment : Fragment() {
 		val rowsFocusRequester = remember { FocusRequester() }
 		LaunchedEffect(rowsFocusRequester) { rowsFocusRequester.requestFocus() }
 
-		Column {
+		Column(Modifier.fillMaxSize()) {
 			MainToolbar(MainToolbarActiveButton.Home)
 
 			// The leanback code has its own awful focus handling that doesn't work properly with Compose view inteop to workaround this
@@ -68,7 +69,8 @@ class HomeFragment : Fragment() {
 							}
 						}
 					}
-					.fillMaxSize(),
+					.weight(1f)
+					.fillMaxWidth(),
 				maxLifecycle = Lifecycle.State.RESUMED,
 				onUpdate = { fragment ->
 					rowsSupportFragment = fragment

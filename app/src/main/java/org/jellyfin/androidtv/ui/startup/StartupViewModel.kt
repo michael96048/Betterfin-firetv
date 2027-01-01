@@ -29,6 +29,7 @@ class StartupViewModel(
 ) : ViewModel() {
 	val storedServers = serverRepository.storedServers
 	val discoveredServers = serverRepository.discoveredServers
+	val discoveringServers = serverRepository.discoveringServers
 
 	private val _users = MutableStateFlow<List<User>>(emptyList())
 	val users = _users.asStateFlow()

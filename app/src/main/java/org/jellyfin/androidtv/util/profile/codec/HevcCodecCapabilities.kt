@@ -40,6 +40,20 @@ class HevcCodecCapabilities(
 
 	fun supportsHevcDolbyVision(): Boolean = query.hasCodecForMime(MIME_DOLBY_VISION, hardwareOnly = true)
 
+	fun supportsHevcDolbyVisionProfile5(): Boolean = query.hasDecoder(
+		MIME_DOLBY_VISION,
+		CodecProfileLevel.DolbyVisionProfileDvheStn,
+		CodecProfileLevel.DolbyVisionLevelHd24,
+		hardwareOnly = true,
+	)
+
+	fun supportsHevcDolbyVisionProfile8(): Boolean = query.hasDecoder(
+		MIME_DOLBY_VISION,
+		CodecProfileLevel.DolbyVisionProfileDvheDtb,
+		CodecProfileLevel.DolbyVisionLevelHd24,
+		hardwareOnly = true,
+	)
+
 	fun supportsHevcDolbyVisionEL(): Boolean = query.hasDecoder(
 		MIME_DOLBY_VISION,
 		CodecProfileLevel.DolbyVisionProfileDvheDtb,

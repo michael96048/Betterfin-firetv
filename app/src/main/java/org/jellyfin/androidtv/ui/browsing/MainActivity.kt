@@ -120,18 +120,23 @@ class MainActivity : FragmentActivity() {
 		val previous = window.callback
 		window.callback = object : Window.Callback by previous {
 			override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-				if (interactionTrackerViewModel.visible.value && !event.isMediaSessionKeyEvent()) {
-					if (event.action == KeyEvent.ACTION_UP) {
+				val keyEvent = if (org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) {
+					org.jellyfin.androidtv.betterfin.shield.TvRemoteKeys.translated(event)
+				} else {
+					event
+				}
+				if (interactionTrackerViewModel.visible.value && !keyEvent.isMediaSessionKeyEvent()) {
+					if (keyEvent.action == KeyEvent.ACTION_UP) {
 						interactionTrackerViewModel.notifyInteraction(canCancel = true, userInitiated = true)
 					}
 					return true
 				}
 
-				if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) {
+				if (keyEvent.action == KeyEvent.ACTION_DOWN || keyEvent.action == KeyEvent.ACTION_UP) {
 					interactionTrackerViewModel.notifyInteraction(canCancel = false, userInitiated = true)
 				}
 
-				return previous.dispatchKeyEvent(event)
+				return previous.dispatchKeyEvent(keyEvent)
 			}
 		}
 	}

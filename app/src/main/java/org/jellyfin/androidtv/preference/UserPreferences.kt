@@ -57,7 +57,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		/**
 		 * Maximum bitrate in megabit for playback.
 		 */
-		var maxBitrate = stringPreference("pref_max_bitrate", "100")
+		var maxBitrate = stringPreference("pref_max_bitrate", org.jellyfin.androidtv.BuildConfig.DEFAULT_MAX_BITRATE)
 
 		/**
 		 * Session-only auto quality. Never overwrites [maxBitrate].

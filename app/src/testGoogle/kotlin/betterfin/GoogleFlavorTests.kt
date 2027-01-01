@@ -37,7 +37,12 @@ class GoogleFlavorTests : FunSpec({
 			File("app/src/google/res/drawable-xhdpi/app_banner.png"),
 		).first { it.isFile }
 		val image = javax.imageio.ImageIO.read(banner)
-		image.width shouldBe 320
-		image.height shouldBe 180
+		image.width shouldBe TV_BANNER_WIDTH
+		image.height shouldBe TV_BANNER_HEIGHT
 	}
-})
+}) {
+	private companion object {
+		const val TV_BANNER_WIDTH = 320
+		const val TV_BANNER_HEIGHT = 180
+	}
+}

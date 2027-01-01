@@ -115,6 +115,15 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		applyTheme()
 	}
 
+	override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+		val keyEvent = if (org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) {
+			org.jellyfin.androidtv.betterfin.shield.TvRemoteKeys.translated(event)
+		} else {
+			event
+		}
+		return super.dispatchKeyEvent(keyEvent)
+	}
+
 	private fun onPermissionsGranted() = sessionRepository.state
 		.flowWithLifecycle(lifecycle, Lifecycle.State.RESUMED)
 		.filter { it == SessionRepositoryState.READY }
@@ -133,12 +142,11 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 					when (trialRepository.refreshStatus()) {
 						org.jellyfin.androidtv.betterfin.trial.TrialAccess.Expired -> {
 							val storeAvailable = lifetimeStore.awaitStoreAvailability()
-							if (
-								lifetimeStore.trialGateEnabled &&
+							val showUnlockGate = lifetimeStore.trialGateEnabled &&
 								!trialGateCompleted &&
 								storeAvailable &&
 								!trialRepository.isLocallyUnlocked()
-							) {
+							if (showUnlockGate) {
 								showUnlockGate()
 								return@launch
 							}

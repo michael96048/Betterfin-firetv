@@ -6,6 +6,7 @@ import android.util.AttributeSet
 import android.view.KeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -85,6 +86,7 @@ fun UserCard(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
+				.clipToBounds()
 				.basicMarquee(
 					iterations = if (focused) Int.MAX_VALUE else 0,
 					initialDelayMillis = 0,

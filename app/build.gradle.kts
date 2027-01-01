@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10050
+		versionCode = 10051
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
@@ -113,12 +113,16 @@ android {
 			buildConfigField("String", "BETTERFIN_PLATFORM", "\"firetv\"")
 			buildConfigField("boolean", "TRIAL_GATE", "true")
 			buildConfigField("boolean", "IN_APP_SCREENSAVER", "true")
+			buildConfigField("String", "DEFAULT_MAX_BITRATE", "\"100\"")
+			buildConfigField("boolean", "SHIELD_TUNING", "false")
 		}
 		create("google") {
 			dimension = "store"
 			buildConfigField("String", "BETTERFIN_PLATFORM", "\"androidtv\"")
 			buildConfigField("boolean", "TRIAL_GATE", "false")
 			buildConfigField("boolean", "IN_APP_SCREENSAVER", "false")
+			buildConfigField("String", "DEFAULT_MAX_BITRATE", "\"120\"")
+			buildConfigField("boolean", "SHIELD_TUNING", "true")
 		}
 	}
 

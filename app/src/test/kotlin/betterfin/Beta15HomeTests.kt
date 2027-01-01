@@ -65,6 +65,7 @@ class Beta15HomeTests : FunSpec({
 	test("user initials use two letters or a question mark") {
 		UserInitials.from("Alex Rivera") shouldBe "AR"
 		UserInitials.from("betterfin") shouldBe "BE"
+		UserInitials.from("BetterfinTest") shouldBe "BT"
 		UserInitials.from("  ") shouldBe "?"
 		UserInitials.from(null) shouldBe "?"
 	}

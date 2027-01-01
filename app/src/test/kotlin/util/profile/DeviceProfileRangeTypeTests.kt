@@ -41,8 +41,12 @@ class DeviceProfileRangeTypeTests : FunSpec({
 			every { supportsHevcHDR10() } returns true
 			every { supportsHevcHDR10Plus() } returns true
 			every { supportsHevcDolbyVision() } returns hevcDolbyVision
+			every { supportsHevcDolbyVisionProfile5() } returns hevcDolbyVision
+			every { supportsHevcDolbyVisionProfile8() } returns hevcDolbyVision
 			every { supportsHevcDolbyVisionEL() } returns false
 			every { supportsAV1() } returns false
+			every { supportsVp9() } returns true
+			every { supportsVp9Main10() } returns true
 		}
 
 		return createDeviceProfile(

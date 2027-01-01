@@ -66,11 +66,7 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 		}
 
 		item {
-			ListButton(
-				headingContent = { Text(stringResource(R.string.betterfin_about_disclaimer)) },
-				onClick = {},
-				modifier = Modifier.focusKey("disclaimer")
-			)
+			Text(stringResource(R.string.betterfin_about_disclaimer))
 		}
 
 		item {
