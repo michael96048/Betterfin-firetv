@@ -6,6 +6,8 @@ import android.util.AttributeSet
 import android.view.KeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.ui.draw.clipToBounds
+import org.jellyfin.androidtv.ui.composable.modifier.fadingEdges
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -85,6 +87,8 @@ fun UserCard(
 		Box(
 			modifier = Modifier
 				.fillMaxWidth()
+				.clipToBounds()
+				.then(if (focused) Modifier.fadingEdges(horizontal = 12.dp) else Modifier)
 				.basicMarquee(
 					iterations = if (focused) Int.MAX_VALUE else 0,
 					initialDelayMillis = 0,

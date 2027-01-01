@@ -380,6 +380,13 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         } else {
             Timber.i("*** Unable to find display mode for refresh rate: %f", videoStream.getRealFrameRate());
         }
+
+        if (org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING && videoStream.getRealFrameRate() != null) {
+            org.jellyfin.androidtv.betterfin.shield.SurfaceFrameRate.INSTANCE.apply(
+                    mVideoManager != null ? mVideoManager.getPlayerView() : null,
+                    videoStream.getRealFrameRate()
+            );
+        }
     }
 
     // central place to update mCurrentPosition

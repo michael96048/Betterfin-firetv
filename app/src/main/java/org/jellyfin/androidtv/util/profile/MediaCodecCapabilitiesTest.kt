@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.util.profile.codec.AvcCodecCapabilities
 import org.jellyfin.androidtv.util.profile.codec.HevcCodecCapabilities
 import org.jellyfin.androidtv.util.profile.codec.MediaCodecQuery
 
+@OptIn(UnstableApi::class)
 class MediaCodecCapabilitiesTest(
 	private val softwareCodecsEnabled: Boolean,
 ) {
@@ -43,6 +44,19 @@ class MediaCodecCapabilitiesTest(
 	fun supportsHevcMain10(): Boolean = hevc.supportsHevcMain10()
 
 	fun supportsHevcDolbyVision(): Boolean = hevc.supportsHevcDolbyVision()
+
+	fun supportsHevcDolbyVisionProfile5(): Boolean = hevc.supportsHevcDolbyVisionProfile5()
+
+	fun supportsHevcDolbyVisionProfile8(): Boolean = hevc.supportsHevcDolbyVisionProfile8()
+
+	fun supportsVp9(): Boolean = codecQuery.hasCodecForMime(MimeTypes.VIDEO_VP9, hardwareOnly = true)
+
+	fun supportsVp9Main10(): Boolean = codecQuery.hasDecoder(
+		MimeTypes.VIDEO_VP9,
+		android.media.MediaCodecInfo.CodecProfileLevel.VP9Profile2,
+		android.media.MediaCodecInfo.CodecProfileLevel.VP9Level5,
+		hardwareOnly = true,
+	)
 
 	fun supportsHevcDolbyVisionEL(): Boolean = hevc.supportsHevcDolbyVisionEL()
 

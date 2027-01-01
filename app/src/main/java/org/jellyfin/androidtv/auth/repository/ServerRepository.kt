@@ -39,6 +39,7 @@ import java.util.UUID
 interface ServerRepository {
 	val storedServers: StateFlow<List<Server>>
 	val discoveredServers: StateFlow<List<Server>>
+	val discoveringServers: StateFlow<Boolean>
 	val currentServer: StateFlow<Server?>
 
 	suspend fun loadStoredServers()
@@ -69,6 +70,8 @@ class ServerRepositoryImpl(
 
 	private val _discoveredServers = MutableStateFlow(emptyList<Server>())
 	override val discoveredServers = _discoveredServers.asStateFlow()
+	private val _discoveringServers = MutableStateFlow(true)
+	override val discoveringServers = _discoveringServers.asStateFlow()
 
 	private val _currentServer = MutableStateFlow<Server?>(null)
 	override val currentServer = _currentServer.asStateFlow()
@@ -83,14 +86,20 @@ class ServerRepositoryImpl(
 
 	override suspend fun loadDiscoveryServers() {
 		val servers = mutableListOf<Server>()
+		_discoveringServers.value = true
+		_discoveredServers.emit(emptyList())
 
-		jellyfin.discovery
-			.discoverLocalServers()
-			.map(ServerDiscoveryInfo::toServer)
-			.collect { server ->
-				servers += server
-				_discoveredServers.emit(servers.toList())
-			}
+		try {
+			jellyfin.discovery
+				.discoverLocalServers()
+				.map(ServerDiscoveryInfo::toServer)
+				.collect { server ->
+					servers += server
+					_discoveredServers.emit(servers.toList())
+				}
+		} finally {
+			_discoveringServers.value = false
+		}
 	}
 
 	override fun setCurrentServer(server: Server?) {

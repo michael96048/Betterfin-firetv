@@ -22,11 +22,12 @@ data class RedeemResult(
 
 class BetterfinApiClient(
 	private val baseUrl: String = BetterfinConstants.BETTERFIN_API_BASE_URL,
+	private val platform: String = BetterfinConstants.PLATFORM,
 ) {
 	suspend fun trialStatus(deviceHash: String, appVersion: String): TrialStatus? = withContext(Dispatchers.IO) {
 		val body = JSONObject()
 			.put("deviceHash", deviceHash)
-			.put("platform", "firetv")
+			.put("platform", platform)
 			.put("appVersion", appVersion)
 		val response = post("/v1/trial/status", body) ?: return@withContext null
 		TrialStatus(
@@ -40,7 +41,7 @@ class BetterfinApiClient(
 		val body = JSONObject()
 			.put("deviceHash", deviceHash)
 			.put("code", code)
-			.put("platform", "firetv")
+			.put("platform", platform)
 		val response = post("/v1/codes/redeem", body)
 			?: return@withContext RedeemResult(ok = false, message = "Unable to reach the unlock service.")
 		RedeemResult(
@@ -65,7 +66,7 @@ class BetterfinApiClient(
 			.put("amazonUserId", amazonUserId)
 			.put("sku", sku)
 			.put("deviceHash", deviceHash)
-			.put("platform", "firetv")
+			.put("platform", platform)
 		val response = post("/v1/amazon/verify", body) ?: return@withContext false
 		response.optBoolean("ok") && (response.optBoolean("unlocked") || response.optString("status") == "unlocked")
 	}

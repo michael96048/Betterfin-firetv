@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - main
       - release-*
   pull_request:
 
@@ -27,4 +28,4 @@ jobs:
       - name: Set reproducible build time
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: Run test task
-        run: ./gradlew test
+        run: ./gradlew testAmazonDebugUnitTest testGoogleDebugUnitTest

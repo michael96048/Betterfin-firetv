@@ -118,7 +118,6 @@ class SelectServerFragment : Fragment() {
 
 		viewLifecycleOwner.lifecycleScope.launch {
 			viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-				binding.discoveryProgressIndicator.isVisible = true
 				binding.discoveryServers.isVisible = true
 				binding.discoveryServers.isFocusable = false
 
@@ -140,10 +139,17 @@ class SelectServerFragment : Fragment() {
 
 					binding.discoveryServers.isFocusable = servers.any()
 					binding.discoveryServers.isVisible = discoveryServerAdapter.itemCount > 0
-					binding.discoveryNoneFound.isVisible = discoveryServerAdapter.itemCount == 0
+					binding.discoveryNoneFound.isVisible = !startupViewModel.discoveringServers.value &&
+						discoveryServerAdapter.itemCount == 0
 				}.launchIn(this)
 
-				binding.discoveryProgressIndicator.isVisible = false
+				startupViewModel.discoveringServers.onEach { discovering ->
+					binding.discoveryProgressIndicator.isVisible = discovering
+					binding.discoveryNoneFound.isVisible = !discovering && discoveryServerAdapter.itemCount == 0
+					if (!discovering && discoveryServerAdapter.itemCount == 0 && storedServerAdapter.itemCount == 0) {
+						binding.enterServerAddress.requestFocus()
+					}
+				}.launchIn(this)
 			}
 		}
 

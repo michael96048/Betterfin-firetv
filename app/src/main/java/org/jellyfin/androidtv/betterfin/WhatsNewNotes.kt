@@ -2,7 +2,11 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.13.",
+		"Betterfin 0.9.16.",
+		"Home row titles stay visible, focused card text fades at the edges, and the About disclaimer uses light text.",
+		"Server discovery shows that no servers were found only after the search finishes.",
+		"The Android TV build is tuned for SHIELD TV using the device decoder, display, and audio checks.",
+		"The Android TV build has no purchase screen and no trial lock, so it can be used for testing.",
 		"Remove from Watch Later uses the playlist entry id and reports an error when that id is missing.",
 		"The details Watch Later button shows whether the item is already saved.",
 		"Emulator video decoders are not treated as hardware, so those devices transcode.",

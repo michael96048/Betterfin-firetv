@@ -69,7 +69,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	private val workManager: WorkManager by inject()
 	private val socketListener: SocketHandler by inject()
 	private val trialRepository: org.jellyfin.androidtv.betterfin.trial.TrialRepository by inject()
-	private val amazonIap: org.jellyfin.androidtv.betterfin.trial.AmazonIapController by inject()
+	private val lifetimeStore: org.jellyfin.androidtv.betterfin.trial.LifetimeStore by inject()
 	private val whoWatchingStore: org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore by inject()
 	private val serverUserRepository: org.jellyfin.androidtv.auth.repository.ServerUserRepository by inject()
 	private val serverRepository: org.jellyfin.androidtv.auth.repository.ServerRepository by inject()
@@ -102,6 +102,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		binding.background.setContent { AppBackground() }
 		binding.screensaver.isVisible = false
 		setContentView(binding.root)
+		installRemoteKeyTranslation()
 
 		if (!intent.getBooleanExtra(EXTRA_HIDE_SPLASH, false)) showSplash()
 
@@ -113,6 +114,16 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		super.onResume()
 
 		applyTheme()
+	}
+
+	private fun installRemoteKeyTranslation() {
+		if (!org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) return
+		val previous = window.callback
+		window.callback = object : android.view.Window.Callback by previous {
+			override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+				return previous.dispatchKeyEvent(org.jellyfin.androidtv.betterfin.shield.TvRemoteKeys.translated(event))
+			}
+		}
 	}
 
 	private fun onPermissionsGranted() = sessionRepository.state
@@ -132,8 +143,12 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				lifecycleScope.launch {
 					when (trialRepository.refreshStatus()) {
 						org.jellyfin.androidtv.betterfin.trial.TrialAccess.Expired -> {
-							val storeAvailable = amazonIap.awaitStoreAvailability()
-							if (!trialGateCompleted && storeAvailable && !trialRepository.isLocallyUnlocked()) {
+							val storeAvailable = lifetimeStore.awaitStoreAvailability()
+							val showUnlockGate = lifetimeStore.trialGateEnabled &&
+								!trialGateCompleted &&
+								storeAvailable &&
+								!trialRepository.isLocallyUnlocked()
+							if (showUnlockGate) {
 								showUnlockGate()
 								return@launch
 							}

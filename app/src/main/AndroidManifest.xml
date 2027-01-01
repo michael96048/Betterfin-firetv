@@ -12,6 +12,7 @@
     <uses-permission
         android:name="android.permission.ACCESS_WIFI_STATE"
         tools:ignore="LeanbackUsesWifi" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <!-- Search and feedback use the system keyboard. Do not request the microphone. -->
@@ -49,8 +50,6 @@
             <data android:mimeType="video/*" />
         </intent>
 
-        <package android:name="com.amazon.sdktestclient" />
-        <package android:name="com.amazon.venezia" />
     </queries>
 
     <application
@@ -69,15 +68,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Jellyfin"
         android:usesCleartextTraffic="true">
-
-        <receiver
-            android:name="com.amazon.device.iap.ResponseReceiver"
-            android:exported="true"
-            android:permission="com.amazon.inapp.purchasing.Permission.NOTIFY">
-            <intent-filter>
-                <action android:name="com.amazon.inapp.purchasing.NOTIFY" />
-            </intent-filter>
-        </receiver>
 
         <!-- Screensaver -->
         <service

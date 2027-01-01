@@ -27,20 +27,22 @@ class AmazonIapController(
 	private val context: Context,
 	private val api: BetterfinApiClient,
 	private val trialRepository: TrialRepository,
-) : PurchasingListener {
+) : PurchasingListener, LifetimeStore {
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 	private val _price = MutableStateFlow<String?>(null)
-	val price = _price.asStateFlow()
+	override val price = _price.asStateFlow()
 	private val _storeAvailable = MutableStateFlow(false)
-	val storeAvailable = _storeAvailable.asStateFlow()
+	override val storeAvailable = _storeAvailable.asStateFlow()
 	private val productChecked = MutableStateFlow(false)
 	private val _status = MutableStateFlow<String?>(null)
-	val status = _status.asStateFlow()
+	override val status = _status.asStateFlow()
+	override val purchaseUiEnabled = true
+	override val trialGateEnabled = true
 
 	private var amazonUserId: String? = null
 	private var registered = false
 
-	fun start() {
+	override fun start() {
 		if (registered) return
 		registered = true
 		runCatching {
@@ -54,7 +56,7 @@ class AmazonIapController(
 		}
 	}
 
-	fun refresh() {
+	override fun refresh() {
 		if (!registered) start()
 		runCatching {
 			PurchasingService.getUserData()
@@ -66,13 +68,13 @@ class AmazonIapController(
 		}
 	}
 
-	suspend fun awaitStoreAvailability(): Boolean {
+	override suspend fun awaitStoreAvailability(): Boolean {
 		refresh()
 		withTimeoutOrNull(4_000) { productChecked.first { it } }
 		return _storeAvailable.value
 	}
 
-	fun purchase() {
+	override fun purchase() {
 		if (!_storeAvailable.value) {
 			_status.value = "The Amazon Appstore purchase is not available on this device."
 			return
@@ -80,7 +82,7 @@ class AmazonIapController(
 		PurchasingService.purchase(SKU)
 	}
 
-	fun restore() {
+	override fun restore() {
 		_status.value = "Restoring purchases"
 		refresh()
 	}

@@ -29,7 +29,7 @@ class AutoErrorReporter(
 		scope.launch {
 			val payload = JSONObject()
 				.put("type", "bug")
-				.put("platform", "firetv")
+				.put("platform", BetterfinConstants.PLATFORM)
 				.put("appVersion", "v${BetterfinConstants.VERSION_NAME}")
 				.put("message", summary)
 			api.submitFeedback(payload)

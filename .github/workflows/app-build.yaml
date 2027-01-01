@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - main
       - release-*
   pull_request:
 
@@ -30,7 +31,7 @@ jobs:
       - name: Set reproducible build time
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: Assemble debug and release APKs
-        run: ./gradlew assembleDebug assembleRelease
+        run: ./gradlew assembleAmazonDebug assembleGoogleDebug assembleAmazonRelease assembleGoogleRelease
       - name: Create publish bundle
         run: mkdir -p build/gh-app-publish/; find app/build/ -iname "*.apk" -exec mv "{}" build/gh-app-publish/ \;
       - name: Upload artifacts

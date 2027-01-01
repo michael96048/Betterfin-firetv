@@ -293,7 +293,11 @@ private fun UserTile(
 				bitmap != null -> Image(bitmap = bitmap, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 				serverImageVisible -> Image(painter = serverPainter, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 				addTile -> Text(if (label == addUserLabel) "+" else label, color = Color.White, fontSize = 28.sp)
-				else -> Text(label.take(1).uppercase(), color = Color.White, fontSize = 36.sp)
+				else -> Text(
+					org.jellyfin.androidtv.betterfin.profile.UserInitials.from(label),
+					color = Color.White,
+					fontSize = 36.sp,
+				)
 			}
 		}
 		Text(

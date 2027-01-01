@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.9.16
+- Home keeps every row title visible, including the focused row, while the focused row and its cards stay on screen.
+- The About disclaimer uses the normal light body text color.
+- Focused card titles and subtitles fade at both edges while they scroll.
+- The server screen shows that no servers were found only after discovery finishes.
+- About and What's New show version 0.9.16.
+
+## v0.9.15
+- Flavor manifests declare the leanback launcher and TV features so Android Lint can check them.
+- The Android TV build defaults to a 120 Mbps max bitrate and uses runtime decoder, display, and audio checks.
+- AV1 is transcoded when the device has no AV1 decoder. Dolby Vision profiles 5 and 8 are used when the hardware decoder and display report support.
+- Refresh-rate switching, when enabled, also sets the playback surface frame rate.
+- Shield remote and game-controller buttons map to select, back, menu, play/pause, rewind, and fast-forward.
+- Settings About uses a normal row with a small icon, and the About screen shows the unofficial-client sentence as one line.
+- Home rows stay fully visible, and focused card titles scroll inside the card.
+- User initials use the same rule on the picker and on Home.
+- Server discovery keeps running until the UDP search finishes, and manual address entry stays available.
+- About and What's New show version 0.9.15.
+
+## v0.9.14
+- Amazon and Google product flavors share the same app code.
+- The Fire TV build keeps Amazon In-App Purchasing and the in-app screensaver.
+- The Android TV build uses a no-op store, with no purchase screen and no trial lock.
+- The Android TV build declares the leanback launcher, a 320x180 banner, and TV feature flags.
+- About and What's New show version 0.9.14.
+
 ## v0.9.13
 - Remove from Watch Later uses the playlist entry id and reports an error when that id is missing.
 - The details Watch Later button shows Save or Remove for the current state.

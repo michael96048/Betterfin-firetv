@@ -91,6 +91,24 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private val notificationsRow by lazy { NotificationsHomeFragmentRow(lifecycleScope, notificationsRepository) }
 	private val nowPlaying by lazy { HomeFragmentNowPlayingRow(lifecycleScope, playbackManager, mediaManager) }
 
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+		// Leanback aligns row_content, so the header sits above that point.
+		// Keep enough offset for the focused row title, and align both edges so
+		// the focused row and its card titles stay fully on screen.
+		val headerSpace = (ROW_HEADER_SPACE_DP * resources.displayMetrics.density).toInt()
+		verticalGridView?.apply {
+			windowAlignment = androidx.leanback.widget.BaseGridView.WINDOW_ALIGN_BOTH_EDGE
+			windowAlignmentOffset = headerSpace
+			windowAlignmentOffsetPercent = androidx.leanback.widget.BaseGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED
+			itemAlignmentOffset = 0
+			itemAlignmentOffsetPercent = androidx.leanback.widget.BaseGridView.ITEM_ALIGN_OFFSET_PERCENT_DISABLED
+			isItemAlignmentOffsetWithPadding = true
+			clipToPadding = false
+			setPadding(paddingLeft, paddingTop, paddingRight, headerSpace / 2)
+		}
+	}
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
@@ -330,5 +348,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				backgroundService.setBackground(item.baseItem)
 			}
 		}
+	}
+
+	private companion object {
+		const val ROW_HEADER_SPACE_DP = 56
 	}
 }

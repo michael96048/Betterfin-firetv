@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.betterfin.AppBuildInfo
 import org.jellyfin.androidtv.ui.base.Icon
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
@@ -66,10 +67,9 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 		}
 
 		item {
-			ListButton(
-				headingContent = { Text(stringResource(R.string.betterfin_about_disclaimer)) },
-				onClick = {},
-				modifier = Modifier.focusKey("disclaimer")
+			Text(
+				text = stringResource(R.string.betterfin_about_disclaimer),
+				color = JellyfinTheme.colorScheme.onBackground,
 			)
 		}
 

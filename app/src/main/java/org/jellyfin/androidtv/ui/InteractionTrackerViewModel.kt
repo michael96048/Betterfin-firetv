@@ -114,7 +114,9 @@ class InteractionTrackerViewModel(
 			enabled = inAppEnabled,
 			storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],
 		)
-		if (delayForScreensaver != null && !activityPaused && locks == 0) {
+		val idleAndUnlocked = delayForScreensaver != null && !activityPaused && locks == 0
+		val canShowInAppScreensaver = org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER && idleAndUnlocked
+		if (canShowInAppScreensaver && delayForScreensaver != null) {
 			timer = ProcessLifecycleOwner.get().lifecycleScope.launch {
 				delay(delayForScreensaver)
 				_screensaverVisible.value = true

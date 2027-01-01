@@ -25,7 +25,7 @@ class JellyfinApplication : Application() {
 			getKoin().get<org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator>().start()
 		}
 		runCatching {
-			getKoin().get<org.jellyfin.androidtv.betterfin.trial.AmazonIapController>().start()
+			getKoin().get<org.jellyfin.androidtv.betterfin.trial.LifetimeStore>().start()
 		}
 		val previous = Thread.getDefaultUncaughtExceptionHandler()
 		Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->

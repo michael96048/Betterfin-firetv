@@ -20,7 +20,7 @@ import org.jellyfin.androidtv.betterfin.profile.ProfilePinHasher
 import org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore
 import org.jellyfin.androidtv.betterfin.screensaver.ScreensaverDelay
 import org.jellyfin.androidtv.betterfin.trial.TrialAccess
-import org.jellyfin.androidtv.betterfin.trial.AmazonIapController
+import org.jellyfin.androidtv.betterfin.trial.LifetimeStore
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.Checkbox
@@ -39,8 +39,8 @@ fun SettingsBetterfinScreen() {
 	val router = LocalRouter.current
 	val context = LocalContext.current
 	val trialRepository = koinInject<TrialRepository>()
-	val amazonIap = koinInject<AmazonIapController>()
-	val lifetimePrice by amazonIap.price.collectAsState()
+	val lifetimeStore = koinInject<LifetimeStore>()
+	val lifetimePrice by lifetimeStore.price.collectAsState()
 	val whoWatchingStore = koinInject<WhoWatchingStore>()
 	val userRepository = koinInject<UserRepository>()
 	val currentUser by userRepository.currentUser.collectAsState()
@@ -77,20 +77,22 @@ fun SettingsBetterfinScreen() {
 				captionContent = { Text(trialCaption) },
 			)
 		}
-		item {
-			ListButton(
-				headingContent = { Text(stringResource(R.string.lbl_betterfin_lifetime_unlock)) },
-				captionContent = { Text(lifetimePrice ?: stringResource(R.string.msg_price_unavailable)) },
-				onClick = { amazonIap.purchase() },
-				modifier = Modifier.focusKey("buy_lifetime"),
-			)
-		}
-		item {
-			ListButton(
-				headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
-				onClick = { amazonIap.restore() },
-				modifier = Modifier.focusKey("restore_purchase"),
-			)
+		if (lifetimeStore.purchaseUiEnabled) {
+			item {
+				ListButton(
+					headingContent = { Text(stringResource(R.string.lbl_betterfin_lifetime_unlock)) },
+					captionContent = { Text(lifetimePrice ?: stringResource(R.string.msg_price_unavailable)) },
+					onClick = { lifetimeStore.purchase() },
+					modifier = Modifier.focusKey("buy_lifetime"),
+				)
+			}
+			item {
+				ListButton(
+					headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
+					onClick = { lifetimeStore.restore() },
+					modifier = Modifier.focusKey("restore_purchase"),
+				)
+			}
 		}
 		item {
 			ListButton(
@@ -153,7 +155,7 @@ fun SettingsBetterfinScreen() {
 				modifier = Modifier.focusKey("clear_pin"),
 			)
 		}
-		item {
+		if (org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER) item {
 			val screensaverChoice = ScreensaverDelay.choiceMs(
 				enabled = userPreferences[UserPreferences.screensaverInAppEnabled],
 				storedTimeoutMs = userPreferences[UserPreferences.screensaverInAppTimeout],

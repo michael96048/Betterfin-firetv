@@ -167,8 +167,13 @@ val appModule = module {
 	single { org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.showshuffle.ShowPlaylistRepository(get(), get(), get()) }
 	single { org.jellyfin.androidtv.betterfin.api.BetterfinApiClient() }
-	single { org.jellyfin.androidtv.betterfin.trial.TrialRepository(androidContext(), get()) }
-	single { org.jellyfin.androidtv.betterfin.trial.AmazonIapController(androidContext(), get(), get()) }
+	single {
+		org.jellyfin.androidtv.betterfin.trial.TrialRepository(
+			androidContext(),
+			get(),
+			enforceTrial = org.jellyfin.androidtv.BuildConfig.TRIAL_GATE,
+		)
+	}
 	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository(get()) }
