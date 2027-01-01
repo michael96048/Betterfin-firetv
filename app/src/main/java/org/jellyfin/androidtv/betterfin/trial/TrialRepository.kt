@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.betterfin.api.RedeemResult
 class TrialRepository(
 	private val context: Context,
 	private val api: BetterfinApiClient,
+	private val enforceTrial: Boolean = true,
 ) {
 	private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -56,7 +57,7 @@ class TrialRepository(
 		localDaysRemaining(nowMs) > 0
 
 	suspend fun refreshStatus(): TrialAccess {
-		if (isLocallyUnlocked()) return TrialAccess.Unlocked
+		if (!enforceTrial || isLocallyUnlocked()) return TrialAccess.Unlocked
 		val remote = api.trialStatus(deviceHash(), "v${BetterfinConstants.VERSION_NAME}")
 		if (remote != null) {
 			if (remote.unlocked || remote.status == "unlocked") {

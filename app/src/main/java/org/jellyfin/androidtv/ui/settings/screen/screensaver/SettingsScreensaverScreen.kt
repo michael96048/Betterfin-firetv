@@ -34,7 +34,7 @@ fun SettingsScreensaverScreen() {
 			)
 		}
 
-		item {
+		if (org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER) item {
 			var screensaverInAppEnabled by rememberPreference(userPreferences, UserPreferences.screensaverInAppEnabled)
 
 			ListButton(
@@ -50,7 +50,7 @@ fun SettingsScreensaverScreen() {
 			)
 		}
 
-		item {
+		if (org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER) item {
 			var screensaverInAppTimeout by rememberPreference(userPreferences, UserPreferences.screensaverInAppTimeout)
 			val caption = if (!userPreferences[UserPreferences.screensaverInAppEnabled]) {
 				stringResource(R.string.pref_screensaver_off)

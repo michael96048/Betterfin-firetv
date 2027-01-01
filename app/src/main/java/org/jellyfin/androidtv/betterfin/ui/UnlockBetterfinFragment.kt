@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import org.jellyfin.androidtv.R
-import org.jellyfin.androidtv.betterfin.trial.AmazonIapController
+import org.jellyfin.androidtv.betterfin.trial.LifetimeStore
 import org.jellyfin.androidtv.betterfin.trial.TrialRepository
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
@@ -45,12 +45,15 @@ interface UnlockBetterfinHost {
 @Composable
 fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 	val trialRepository = koinInject<TrialRepository>()
-	val iap = koinInject<AmazonIapController>()
+	val iap = koinInject<LifetimeStore>()
 	val price by iap.price.collectAsState()
 	val status by iap.status.collectAsState()
 	val storeAvailable by iap.storeAvailable.collectAsState()
 
-	if (trialRepository.isLocallyUnlocked()) onUnlocked()
+	if (!iap.purchaseUiEnabled || trialRepository.isLocallyUnlocked()) {
+		onUnlocked()
+		return
+	}
 
 	Column(
 		modifier = Modifier

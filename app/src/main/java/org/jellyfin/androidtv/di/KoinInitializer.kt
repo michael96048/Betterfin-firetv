@@ -14,6 +14,7 @@ class KoinInitializer : Initializer<KoinApplication> {
 		modules(
 			androidModule,
 			appModule,
+			storeModule,
 			authModule,
 			playbackModule,
 			preferenceModule,

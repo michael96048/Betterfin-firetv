@@ -98,7 +98,7 @@ fun SettingsFeedbackScreen(errorCode: String? = null) {
 					scope.launch {
 						val payload = JSONObject()
 							.put("type", type)
-							.put("platform", "firetv")
+							.put("platform", org.jellyfin.androidtv.betterfin.BetterfinConstants.PLATFORM)
 							.put("message", message.trim())
 							.put("appVersion", "v${BuildConfig.VERSION_NAME}")
 						if (attachDiagnostics) {

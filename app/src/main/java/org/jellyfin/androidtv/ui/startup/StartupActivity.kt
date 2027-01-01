@@ -69,7 +69,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	private val workManager: WorkManager by inject()
 	private val socketListener: SocketHandler by inject()
 	private val trialRepository: org.jellyfin.androidtv.betterfin.trial.TrialRepository by inject()
-	private val amazonIap: org.jellyfin.androidtv.betterfin.trial.AmazonIapController by inject()
+	private val lifetimeStore: org.jellyfin.androidtv.betterfin.trial.LifetimeStore by inject()
 	private val whoWatchingStore: org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore by inject()
 	private val serverUserRepository: org.jellyfin.androidtv.auth.repository.ServerUserRepository by inject()
 	private val serverRepository: org.jellyfin.androidtv.auth.repository.ServerRepository by inject()
@@ -132,8 +132,13 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				lifecycleScope.launch {
 					when (trialRepository.refreshStatus()) {
 						org.jellyfin.androidtv.betterfin.trial.TrialAccess.Expired -> {
-							val storeAvailable = amazonIap.awaitStoreAvailability()
-							if (!trialGateCompleted && storeAvailable && !trialRepository.isLocallyUnlocked()) {
+							val storeAvailable = lifetimeStore.awaitStoreAvailability()
+							if (
+								lifetimeStore.trialGateEnabled &&
+								!trialGateCompleted &&
+								storeAvailable &&
+								!trialRepository.isLocallyUnlocked()
+							) {
 								showUnlockGate()
 								return@launch
 							}

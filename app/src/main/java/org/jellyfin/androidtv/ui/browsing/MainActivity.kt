@@ -250,6 +250,6 @@ private fun LegacyUiContent(
 	AppNavigationHost(
 		navigationRepository = navigationRepository,
 	)
-	InAppScreensaver()
+	if (org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER) InAppScreensaver()
 	MainActivitySettings()
 }

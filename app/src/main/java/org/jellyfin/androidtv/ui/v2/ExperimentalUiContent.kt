@@ -55,6 +55,6 @@ fun ExperimentalUiContent() {
 		)
 	}
 
-	InAppScreensaver()
+	if (org.jellyfin.androidtv.BuildConfig.IN_APP_SCREENSAVER) InAppScreensaver()
 	MainActivitySettings()
 }

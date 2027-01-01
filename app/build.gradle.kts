@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10049
+		versionCode = 10050
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 
@@ -106,6 +106,22 @@ android {
 		}
 	}
 
+	flavorDimensions += "store"
+	productFlavors {
+		create("amazon") {
+			dimension = "store"
+			buildConfigField("String", "BETTERFIN_PLATFORM", "\"firetv\"")
+			buildConfigField("boolean", "TRIAL_GATE", "true")
+			buildConfigField("boolean", "IN_APP_SCREENSAVER", "true")
+		}
+		create("google") {
+			dimension = "store"
+			buildConfigField("String", "BETTERFIN_PLATFORM", "\"androidtv\"")
+			buildConfigField("boolean", "TRIAL_GATE", "false")
+			buildConfigField("boolean", "IN_APP_SCREENSAVER", "false")
+		}
+	}
+
 	lint {
 		lintConfig = file("$rootDir/android-lint.xml")
 		abortOnError = false
@@ -118,7 +134,22 @@ android {
 	testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-base.archivesName.set("betterfin-${project.getVersionName()}-firetv-${android.defaultConfig.versionCode}")
+base.archivesName.set("betterfin-${project.getVersionName()}-${android.defaultConfig.versionCode}")
+
+androidComponents {
+	onVariants { variant ->
+		val storeName = if (variant.flavorName == "google") "androidtv" else "firetv"
+		val versionName = project.getVersionName()
+		val versionCode = android.defaultConfig.versionCode
+		val unsigned = variant.buildType == "release" && android.signingConfigs.findByName("release") == null
+		val suffix = if (unsigned) "-unsigned" else ""
+		variant.outputs.forEach { output ->
+			output.outputFileName.set(
+				"betterfin-$versionName-$storeName-$versionCode-${variant.buildType}$suffix.apk"
+			)
+		}
+	}
+}
 
 tasks.register("versionTxt") {
 	val path = layout.buildDirectory.asFile.get().resolve("version.txt")
@@ -196,7 +227,7 @@ dependencies {
 
 	// Licenses
 	implementation(libs.aboutlibraries)
-	implementation("com.amazon.device:amazon-appstore-sdk:3.0.8")
+	"amazonImplementation"("com.amazon.device:amazon-appstore-sdk:3.0.8")
 	implementation("com.google.zxing:core:3.5.3")
 
 	// Logging

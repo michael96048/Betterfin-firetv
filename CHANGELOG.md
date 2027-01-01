@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.14
+- Amazon and Google product flavors share the same app code.
+- The Fire TV build keeps Amazon In-App Purchasing and the in-app screensaver.
+- The Android TV build uses a no-op store, with no purchase screen and no trial lock.
+- The Android TV build declares the leanback launcher, a 320x180 banner, and TV feature flags.
+- About and What's New show version 0.9.14.
+
 ## v0.9.13
 - Remove from Watch Later uses the playlist entry id and reports an error when that id is missing.
 - The details Watch Later button shows Save or Remove for the current state.
