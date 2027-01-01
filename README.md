@@ -1,6 +1,6 @@
 <h1 align="center">Betterfin for Fire TV</h1>
 <p align="center">A polished, independent Amazon Fire TV, Fire Stick, Android TV, and Google TV streaming app for self-hosted media servers compatible with Jellyfin.</p>
-<p align="center">Current version: <strong>v0.9.15</strong></p>
+<p align="center">Current version: <strong>v0.9.16</strong></p>
 
 Betterfin for Fire TV is a living-room client for libraries you already host. Connect the app to your own media server, browse movies and TV, and play them with Betterfin’s watch-state, playlist, and home-screen tools.
 
@@ -43,7 +43,7 @@ The Android TV release APK is written to `app/build/outputs/apk/google/release/`
 ## Sideloading
 
 1. Enable developer options and ADB on the Fire TV, Fire Stick, Android TV, or Google TV device.
-2. Install the matching APK with `adb install -r`. Fire TV uses `betterfin-0.9.15-firetv-10051-release-unsigned.apk`. Android TV and Google TV use `betterfin-0.9.15-androidtv-10051-release-unsigned.apk`.
+2. Install the matching APK with `adb install -r`. Fire TV uses `betterfin-0.9.16-firetv-10052-release-unsigned.apk`. Android TV and Google TV use `betterfin-0.9.16-androidtv-10052-release-unsigned.apk`.
 3. Launch **Betterfin** and connect to your own media server.
 
 ## Attribution and disclaimer

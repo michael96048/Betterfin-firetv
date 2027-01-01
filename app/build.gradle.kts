@@ -35,7 +35,7 @@ android {
 		// Release version
 		applicationId = "org.betterfin.androidtv"
 		versionName = project.getVersionName()
-		versionCode = 10051
+		versionCode = 10052
 		buildConfigField("String", "BUILD_TIME_UTC", "\"${reproducibleBuildTimeUtc()}\"")
 	}
 

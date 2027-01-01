@@ -93,11 +93,19 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
+		// Leanback aligns row_content, so the header sits above that point.
+		// Keep enough offset for the focused row title, and align both edges so
+		// the focused row and its card titles stay fully on screen.
+		val headerSpace = (ROW_HEADER_SPACE_DP * resources.displayMetrics.density).toInt()
 		verticalGridView?.apply {
 			windowAlignment = androidx.leanback.widget.BaseGridView.WINDOW_ALIGN_BOTH_EDGE
-			windowAlignmentOffsetPercent = 0f
-			itemAlignmentOffsetPercent = 0f
+			windowAlignmentOffset = headerSpace
+			windowAlignmentOffsetPercent = androidx.leanback.widget.BaseGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED
+			itemAlignmentOffset = 0
+			itemAlignmentOffsetPercent = androidx.leanback.widget.BaseGridView.ITEM_ALIGN_OFFSET_PERCENT_DISABLED
+			isItemAlignmentOffsetWithPadding = true
 			clipToPadding = false
+			setPadding(paddingLeft, paddingTop, paddingRight, headerSpace / 2)
 		}
 	}
 
@@ -340,5 +348,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				backgroundService.setBackground(item.baseItem)
 			}
 		}
+	}
+
+	private companion object {
+		const val ROW_HEADER_SPACE_DP = 56
 	}
 }

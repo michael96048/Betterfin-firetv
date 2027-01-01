@@ -70,7 +70,7 @@ class ServerRepositoryImpl(
 
 	private val _discoveredServers = MutableStateFlow(emptyList<Server>())
 	override val discoveredServers = _discoveredServers.asStateFlow()
-	private val _discoveringServers = MutableStateFlow(false)
+	private val _discoveringServers = MutableStateFlow(true)
 	override val discoveringServers = _discoveringServers.asStateFlow()
 
 	private val _currentServer = MutableStateFlow<Server?>(null)

@@ -139,11 +139,13 @@ class SelectServerFragment : Fragment() {
 
 					binding.discoveryServers.isFocusable = servers.any()
 					binding.discoveryServers.isVisible = discoveryServerAdapter.itemCount > 0
-					binding.discoveryNoneFound.isVisible = discoveryServerAdapter.itemCount == 0
+					binding.discoveryNoneFound.isVisible = !startupViewModel.discoveringServers.value &&
+						discoveryServerAdapter.itemCount == 0
 				}.launchIn(this)
 
 				startupViewModel.discoveringServers.onEach { discovering ->
 					binding.discoveryProgressIndicator.isVisible = discovering
+					binding.discoveryNoneFound.isVisible = !discovering && discoveryServerAdapter.itemCount == 0
 					if (!discovering && discoveryServerAdapter.itemCount == 0 && storedServerAdapter.itemCount == 0) {
 						binding.enterServerAddress.requestFocus()
 					}

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.16
+- Home keeps every row title visible, including the focused row, while the focused row and its cards stay on screen.
+- The About disclaimer uses the normal light body text color.
+- Focused card titles and subtitles fade at both edges while they scroll.
+- The server screen shows that no servers were found only after discovery finishes.
+- About and What's New show version 0.9.16.
+
 ## v0.9.15
 - Flavor manifests declare the leanback launcher and TV features so Android Lint can check them.
 - The Android TV build defaults to a 120 Mbps max bitrate and uses runtime decoder, display, and audio checks.

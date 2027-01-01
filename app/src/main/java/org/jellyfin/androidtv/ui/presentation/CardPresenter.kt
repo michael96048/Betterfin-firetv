@@ -42,6 +42,7 @@ import org.jellyfin.androidtv.ui.composable.AsyncImage
 import org.jellyfin.androidtv.ui.composable.item.ItemCard
 import org.jellyfin.androidtv.ui.composable.item.ItemCardBaseItemOverlay
 import org.jellyfin.androidtv.ui.composable.item.ItemPreview
+import org.jellyfin.androidtv.ui.composable.modifier.fadingEdges
 import org.jellyfin.androidtv.ui.itemhandling.BaseItemDtoBaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowType
@@ -54,6 +55,8 @@ import org.jellyfin.design.Tokens
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.koin.compose.koinInject
+
+private val MARQUEE_FADE = 12.dp
 
 class CardPresenter(
 	val showInfo: Boolean,
@@ -350,10 +353,12 @@ private fun CardViewHolderContent(
 						item = baseItem,
 						footer = {
 							if (showInfo && title != null) {
-								val focusModifier = if (focused) Modifier.basicMarquee(
-									iterations = Int.MAX_VALUE,
-									initialDelayMillis = 0,
-								) else Modifier
+								val focusModifier = if (focused) Modifier
+									.fadingEdges(horizontal = MARQUEE_FADE)
+									.basicMarquee(
+										iterations = Int.MAX_VALUE,
+										initialDelayMillis = 0,
+									) else Modifier
 
 								Box(
 									modifier = Modifier
@@ -384,10 +389,12 @@ private fun CardViewHolderContent(
 	}
 
 	if (usePreview) {
-		val focusModifier = if (focused) Modifier.basicMarquee(
-			iterations = Int.MAX_VALUE,
-			initialDelayMillis = 0,
-		) else Modifier
+		val focusModifier = if (focused) Modifier
+			.fadingEdges(horizontal = MARQUEE_FADE)
+			.basicMarquee(
+				iterations = Int.MAX_VALUE,
+				initialDelayMillis = 0,
+			) else Modifier
 
 		ItemPreview(
 			card = { card() },
