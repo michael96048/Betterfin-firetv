@@ -11,6 +11,7 @@ import org.jellyfin.androidtv.util.profile.codec.AvcCodecCapabilities
 import org.jellyfin.androidtv.util.profile.codec.HevcCodecCapabilities
 import org.jellyfin.androidtv.util.profile.codec.MediaCodecQuery
 
+@OptIn(UnstableApi::class)
 class MediaCodecCapabilitiesTest(
 	private val softwareCodecsEnabled: Boolean,
 ) {

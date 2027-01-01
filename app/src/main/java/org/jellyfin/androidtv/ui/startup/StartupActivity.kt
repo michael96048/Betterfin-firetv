@@ -102,6 +102,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		binding.background.setContent { AppBackground() }
 		binding.screensaver.isVisible = false
 		setContentView(binding.root)
+		installRemoteKeyTranslation()
 
 		if (!intent.getBooleanExtra(EXTRA_HIDE_SPLASH, false)) showSplash()
 
@@ -115,13 +116,14 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		applyTheme()
 	}
 
-	override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-		val keyEvent = if (org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) {
-			org.jellyfin.androidtv.betterfin.shield.TvRemoteKeys.translated(event)
-		} else {
-			event
+	private fun installRemoteKeyTranslation() {
+		if (!org.jellyfin.androidtv.BuildConfig.SHIELD_TUNING) return
+		val previous = window.callback
+		window.callback = object : android.view.Window.Callback by previous {
+			override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+				return previous.dispatchKeyEvent(org.jellyfin.androidtv.betterfin.shield.TvRemoteKeys.translated(event))
+			}
 		}
-		return super.dispatchKeyEvent(keyEvent)
 	}
 
 	private fun onPermissionsGranted() = sessionRepository.state
