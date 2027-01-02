@@ -20,6 +20,9 @@
     <string name="msg_no_purchase_found">No purchase found on this Amazon account</string>
     <string name="msg_purchases_unavailable">Purchases are not available right now. Try again later.</string>
     <string name="msg_price_unavailable">Price unavailable</string>
+    <string name="msg_setting_up_library">Setting up your library. This may take a minute the first time.</string>
+    <string name="lbl_sign_in_automatically">Sign in automatically as this user every time</string>
+    <string name="lbl_sign_in_automatically_off">Turn off automatic sign-in</string>
     <string name="lbl_resume_shuffle_episode">Resume episode</string>
     <string name="lbl_start_new_shuffle_episode">Start a new episode</string>
     <string name="lbl_about_privacy">About/Privacy</string>

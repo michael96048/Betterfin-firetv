@@ -8,6 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -25,6 +28,9 @@ class SearchIndexCoordinator(
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 	private var libraryJob: Job? = null
 	private var lastSessionKey: String? = null
+	private var noticeId = 0L
+	private val _librarySetup = MutableStateFlow<SearchIndexSetupNotice?>(null)
+	val librarySetup: StateFlow<SearchIndexSetupNotice?> = _librarySetup.asStateFlow()
 
 	fun start() {
 		ProcessLifecycleOwner.get().lifecycle.addObserver(this)
@@ -39,7 +45,7 @@ class SearchIndexCoordinator(
 				val key = "${session.serverId}|${session.userId}"
 				val switched = lastSessionKey != null && lastSessionKey != key
 				lastSessionKey = key
-				runCatching { index.sync(session.serverId.toString(), session.userId.toString(), forceFull = switched) }
+				runCatching { syncIndex(session.serverId.toString(), session.userId.toString(), forceFull = switched) }
 					.onFailure { error ->
 						if (error is CancellationException && !isActive) throw error
 						if (error !is CancellationException) Timber.w(error, "Search index sync failed")
@@ -64,11 +70,19 @@ class SearchIndexCoordinator(
 		}
 	}
 
+	private suspend fun syncIndex(serverId: String, userId: String, forceFull: Boolean) {
+		index.sync(serverId, userId, forceFull) { kind ->
+			if (!kind.showsBanner) return@sync
+			noticeId += 1
+			_librarySetup.value = SearchIndexSetupNotice(noticeId, kind)
+		}
+	}
+
 	override fun onResume(owner: LifecycleOwner) {
 		val session = sessionRepository.currentSession.value ?: return
 		scope.launch {
 			runCatching {
-				index.sync(session.serverId.toString(), session.userId.toString(), forceFull = false)
+				syncIndex(session.serverId.toString(), session.userId.toString(), forceFull = false)
 			}.onFailure { error ->
 				if (error is CancellationException && !isActive) throw error
 				if (error !is CancellationException) Timber.w(error, "Search index resume sync failed")

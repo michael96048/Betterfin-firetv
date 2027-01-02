@@ -71,6 +71,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	private val trialRepository: org.jellyfin.androidtv.betterfin.trial.TrialRepository by inject()
 	private val lifetimeStore: org.jellyfin.androidtv.betterfin.trial.LifetimeStore by inject()
 	private val whoWatchingStore: org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore by inject()
+	private val autoSignInStore: org.jellyfin.androidtv.betterfin.profile.AutoSignInStore by inject()
 	private val serverUserRepository: org.jellyfin.androidtv.auth.repository.ServerUserRepository by inject()
 	private val serverRepository: org.jellyfin.androidtv.auth.repository.ServerRepository by inject()
 	private val authenticationRepository: org.jellyfin.androidtv.auth.repository.AuthenticationRepository by inject()
@@ -251,6 +252,7 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 	}
 
 	private suspend fun routeAfterServersLoaded(hasSession: Boolean) {
+		if (!whoWatchingCompleted && tryAutoSignIn(hasSession)) return
 		val destination = org.jellyfin.androidtv.betterfin.profile.WhoWatchingSignIn.coldLaunchDestination(
 			enabled = whoWatchingStore.isEnabled(),
 			storedUserCount = storedUserCount(),
@@ -269,6 +271,33 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				else showServerSelection()
 			}
 		}
+	}
+
+	private suspend fun tryAutoSignIn(hasSession: Boolean): Boolean {
+		serverRepository.loadStoredServers()
+		val session = sessionRepository.currentSession.value
+		val server = session?.let { current ->
+			serverRepository.storedServers.value.firstOrNull { it.id == current.serverId }
+		} ?: startupViewModel.getLastServer() ?: return false
+		val userId = autoSignInStore.userId(server.id.toString()) ?: return false
+		val user = serverUserRepository.getStoredServerUsers(server).firstOrNull { it.id.toString().equals(userId, ignoreCase = true) }
+		if (user == null) {
+			autoSignInStore.clear(server.id.toString())
+			return false
+		}
+		if (hasSession && session?.userId == user.id) {
+			whoWatchingCompleted = true
+			openNextActivity()
+			return true
+		}
+		var signedIn = false
+		authenticationRepository.authenticate(server, org.jellyfin.androidtv.auth.model.AutomaticAuthenticateMethod(user)).collect { state ->
+			if (state is org.jellyfin.androidtv.auth.model.AuthenticatedState) signedIn = true
+		}
+		if (!signedIn) return false
+		whoWatchingCompleted = true
+		openNextActivity()
+		return true
 	}
 
 	private fun holdSavedSessionForWhoWatching() {

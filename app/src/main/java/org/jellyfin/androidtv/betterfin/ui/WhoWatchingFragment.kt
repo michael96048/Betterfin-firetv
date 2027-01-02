@@ -102,6 +102,8 @@ fun WhoWatchingScreen(
 	val serverUserRepository = koinInject<ServerUserRepository>()
 	val authenticationRepository = koinInject<AuthenticationRepository>()
 	val store = koinInject<WhoWatchingStore>()
+	val autoSignInStore = koinInject<org.jellyfin.androidtv.betterfin.profile.AutoSignInStore>()
+	var autoSignInChecked by remember { mutableStateOf(false) }
 	val pictures = koinInject<ProfilePictureStore>()
 	val context = LocalContext.current
 	val storedServers by serverRepository.storedServers.collectAsState()
@@ -152,6 +154,10 @@ fun WhoWatchingScreen(
 			verticalArrangement = Arrangement.spacedBy(28.dp),
 		) {
 			Text(stringResource(R.string.lbl_who_watching_title), fontSize = 36.sp, color = Color.White)
+			AutoSignInCheckbox(
+				checked = autoSignInChecked,
+				onCheckedChange = { autoSignInChecked = it },
+			)
 			LazyRow(
 				state = listState,
 				horizontalArrangement = Arrangement.spacedBy(28.dp),
@@ -174,6 +180,7 @@ fun WhoWatchingScreen(
 								pin = ""
 							} else {
 								store.setLastUserId(user.id.toString())
+								if (autoSignInChecked) autoSignInStore.enable(user.serverId.toString(), user.id.toString())
 								onProfileChosen(user)
 							}
 						},
@@ -201,6 +208,7 @@ fun WhoWatchingScreen(
 						if (ProfilePinHasher.matches(user.id.toString(), pin, store.pinHash(user.id.toString()))) {
 							pendingPinUser = null
 							store.setLastUserId(user.id.toString())
+							if (autoSignInChecked) autoSignInStore.enable(user.serverId.toString(), user.id.toString())
 							onProfileChosen(user)
 						} else {
 							Toast.makeText(context, R.string.msg_incorrect_pin, Toast.LENGTH_SHORT).show()

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.19
+- The first library setup, a rebuild, and a large library refresh show a short banner: Setting up your library. This may take a minute the first time. The banner hides on its own and does not take remote focus.
+- Sign-in and Who's watching can remember one user per server with Sign in automatically as this user every time. Later launches go straight to Home. Settings, Login can turn this off. Switching users or signing out clears it.
+- About and What's New show version 0.9.19.
+
 ## v0.9.18
 - Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts. Resume episode is focused.
 - The unfinished shuffle episode is kept even when the next shuffle would otherwise skip a recently played episode.

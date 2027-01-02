@@ -175,6 +175,7 @@ val appModule = module {
 		)
 	}
 	single { org.jellyfin.androidtv.betterfin.profile.WhoWatchingStore(androidContext()) }
+	single { org.jellyfin.androidtv.betterfin.profile.AutoSignInStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.profile.ProfilePictureStore(androidContext()) }
 	single { org.jellyfin.androidtv.betterfin.watchlater.WatchLaterRepository(get()) }
 	single { org.jellyfin.androidtv.betterfin.home.HomeRowPreferencesStore(androidContext()) }

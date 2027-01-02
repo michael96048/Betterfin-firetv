@@ -49,7 +49,12 @@ class SearchIndexRepository(
 		syncGeneration.incrementAndGet()
 	}
 
-	suspend fun sync(serverId: String, userId: String, forceFull: Boolean) = mutex.withLock {
+	suspend fun sync(
+		serverId: String,
+		userId: String,
+		forceFull: Boolean,
+		onKind: (SearchIndexSyncKind) -> Unit = {},
+	) = mutex.withLock {
 		val generation = syncGeneration.incrementAndGet()
 		val meta = store.readMeta(serverId, userId)
 		val existingEntries = snapshot.get()
@@ -60,8 +65,17 @@ class SearchIndexRepository(
 			snapshot.set(SearchIndexSnapshot(serverId, userId, meta?.lastSyncEpochMs ?: 0L, existingEntries))
 		}
 
-		val needsFull = forceFull || meta == null || meta.lastSyncEpochMs <= 0L || existingEntries.isEmpty()
 		val startedAt = System.currentTimeMillis()
+		val kind = SearchIndexSetup.kind(
+			forceFull = forceFull,
+			hasMeta = meta != null,
+			lastSyncEpochMs = meta?.lastSyncEpochMs ?: 0L,
+			entryCount = existingEntries.size,
+			lastRemovalCheckEpochMs = meta?.lastRemovalCheckEpochMs ?: 0L,
+			nowMs = startedAt,
+		)
+		onKind(kind)
+		val needsFull = kind == SearchIndexSyncKind.FIRST_BUILD || kind == SearchIndexSyncKind.REBUILD
 		if (needsFull) {
 			store.clear(serverId, userId)
 			snapshot.set(SearchIndexSnapshot(serverId, userId, 0L, emptyList()))
@@ -79,15 +93,16 @@ class SearchIndexRepository(
 			return@withLock
 		}
 
-		val since = SearchSyncClock.minDateLastSaved((meta.lastSyncEpochMs - OVERLAP_MS).coerceAtLeast(0L))
+		val currentMeta = meta ?: return@withLock
+		val since = SearchSyncClock.minDateLastSaved((currentMeta.lastSyncEpochMs - OVERLAP_MS).coerceAtLeast(0L))
 		val changed = mutableListOf<SearchIndexEntry>()
 		pageItems(minDateLastSaved = since, idsOnly = false) { page ->
 			ensureCurrent(generation)
 			changed += page
 		}
 		var merged = SearchIndexMerge.applyChanges(existingEntries, changed, emptyList())
-		var removalCheckedAt = meta.lastRemovalCheckEpochMs
-		if (startedAt - meta.lastRemovalCheckEpochMs >= REMOVAL_CHECK_INTERVAL_MS) {
+		var removalCheckedAt = currentMeta.lastRemovalCheckEpochMs
+		if (startedAt - currentMeta.lastRemovalCheckEpochMs >= REMOVAL_CHECK_INTERVAL_MS) {
 			val liveIds = mutableSetOf<String>()
 			pageItems(minDateLastSaved = null, idsOnly = true) { page ->
 				ensureCurrent(generation)
@@ -196,6 +211,6 @@ class SearchIndexRepository(
 	companion object {
 		private const val PAGE_SIZE = 1500
 		private const val OVERLAP_MS = 60_000L
-		private const val REMOVAL_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+		private const val REMOVAL_CHECK_INTERVAL_MS = SearchIndexSetup.REMOVAL_CHECK_INTERVAL_MS
 	}
 }

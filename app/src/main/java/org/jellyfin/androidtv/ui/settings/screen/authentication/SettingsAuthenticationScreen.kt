@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -75,6 +76,34 @@ fun SettingsAuthenticationScreen(launchedFromLogin: Boolean = false) {
 				},
 				onClick = { router.push(Routes.AUTHENTICATION_AUTO_SIGN_IN) },
 				modifier = Modifier.focusKey(Routes.AUTHENTICATION_AUTO_SIGN_IN)
+			)
+		}
+
+		if (!launchedFromLogin) item {
+			val autoSignInStore = koinInject<org.jellyfin.androidtv.betterfin.profile.AutoSignInStore>()
+			val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
+			val session = sessionRepository.currentSession.collectAsState().value
+			var autoEnabled by remember(session?.serverId, session?.userId) {
+				mutableStateOf(
+					session != null && autoSignInStore.isEnabled(session.serverId.toString(), session.userId.toString()),
+				)
+			}
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_sign_in_automatically)) },
+				captionContent = {
+					Text(
+						if (autoEnabled) stringResource(R.string.lbl_sign_in_automatically_off)
+						else stringResource(R.string.lbl_sign_in_automatically),
+					)
+				},
+				trailingContent = { Checkbox(checked = autoEnabled) },
+				onClick = {
+					val current = session ?: return@ListButton
+					if (autoEnabled) autoSignInStore.clear(current.serverId.toString())
+					else autoSignInStore.enable(current.serverId.toString(), current.userId.toString())
+					autoEnabled = !autoEnabled
+				},
+				modifier = Modifier.focusKey("betterfin_auto_sign_in"),
 			)
 		}
 

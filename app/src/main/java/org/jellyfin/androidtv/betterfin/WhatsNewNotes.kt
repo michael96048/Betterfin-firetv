@@ -2,7 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.18.",
+		"Betterfin 0.9.19.",
+		"A short banner appears while the library is set up for the first time, rebuilt, or given a large refresh. It hides on its own and does not take remote focus.",
+		"Sign-in and Who's watching can sign in automatically as one user. Settings, Login can turn that off. Switching users or signing out clears it.",
 		"Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts.",
 		"When the Amazon price is unavailable, Buy shows the $2.99 one-time price.",
 		"Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock.",

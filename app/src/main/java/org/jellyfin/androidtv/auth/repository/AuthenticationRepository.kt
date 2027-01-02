@@ -58,6 +58,7 @@ class AuthenticationRepositoryImpl(
 	private val userApiClient: ApiClient,
 	private val authenticationPreferences: AuthenticationPreferences,
 	private val defaultDeviceInfo: DeviceInfo,
+	private val autoSignInStore: org.jellyfin.androidtv.betterfin.profile.AutoSignInStore,
 ) : AuthenticationRepository {
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
 		return when (method) {
@@ -181,6 +182,8 @@ class AuthenticationRepositoryImpl(
 		val authenticated = sessionRepository.switchCurrentSession(server.id, user.id)
 
 		if (authenticated) {
+			autoSignInStore.onUserActivated(server.id.toString(), user.id.toString())
+			autoSignInStore.consumePending(server.id.toString(), user.id.toString())
 			// Update last use in store
 			authenticationStore.getServer(server.id)?.let { storedServer ->
 				authenticationStore.putServer(server.id, storedServer.copy(lastUsed = Instant.now().toEpochMilli()))
@@ -195,6 +198,7 @@ class AuthenticationRepositoryImpl(
 	}
 
 	override fun logout(user: User): Boolean {
+		autoSignInStore.onSignedOut(user.serverId.toString(), user.id.toString())
 		val authStoreUser = authenticationStore
 			.getUser(user.serverId, user.id)
 			?.copy(accessToken = null)

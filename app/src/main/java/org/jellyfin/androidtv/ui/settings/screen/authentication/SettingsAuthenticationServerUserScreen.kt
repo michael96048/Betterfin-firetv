@@ -4,7 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +49,23 @@ fun SettingsAuthenticationServerUserScreen(serverId: UUID, userId: UUID) {
 			ListSection(
 				overlineContent = { Text(server?.name?.uppercase().orEmpty()) },
 				headingContent = { Text(user?.name.orEmpty()) },
+			)
+		}
+
+		item {
+			val autoSignInStore = koinInject<org.jellyfin.androidtv.betterfin.profile.AutoSignInStore>()
+			var autoEnabled by remember(serverId, userId) {
+				mutableStateOf(autoSignInStore.isEnabled(serverId.toString(), userId.toString()))
+			}
+			ListButton(
+				headingContent = { Text(stringResource(R.string.lbl_sign_in_automatically)) },
+				trailingContent = { org.jellyfin.androidtv.ui.base.form.Checkbox(checked = autoEnabled) },
+				onClick = {
+					if (autoEnabled) autoSignInStore.clear(serverId.toString())
+					else autoSignInStore.enable(serverId.toString(), userId.toString())
+					autoEnabled = !autoEnabled
+				},
+				modifier = Modifier.focusKey("betterfin_auto_sign_in_user"),
 			)
 		}
 
