@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.9.20
+- The library setup banner appears only for a first build, a rebuild, a large refresh, or Clear and rebuild search cache. A normal launch keeps the saved title list.
+- On Who's watching, Down from the automatic sign-in checkbox moves to the first user.
+- About and What's New show version 0.9.20.
+
+## v0.9.19
+- The first library setup, a rebuild, and a large library refresh show a short banner: Setting up your library. This may take a minute the first time. The banner hides on its own and does not take remote focus.
+- Sign-in and Who's watching can remember one user per server with Sign in automatically as this user every time. Later launches go straight to Home. Settings, Login can turn this off. Switching users or signing out clears it.
+- About and What's New show version 0.9.19.
+
+## v0.9.18
+- Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts. Resume episode is focused.
+- The unfinished shuffle episode is kept even when the next shuffle would otherwise skip a recently played episode.
+- When the Amazon price is unavailable, Buy shows the $2.99 one-time price.
+- About and What's New show version 0.9.18.
+
+## v0.9.17
+- Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock. The app shows the localized Amazon price.
+- The lock screen and About screen offer Buy and Restore my purchase. Unlock codes are not offered to new users. A previous unlock stays in place.
+- A backend outage does not reopen an expired trial, and reinstalling does not reset a trial the service already recorded.
+- Re-entering a Show-Shuffle with an unfinished episode offers Resume episode or Start a new episode.
+- About and What's New show version 0.9.17.
+
 ## v0.9.16
 - Home keeps every row title visible, including the focused row, while the focused row and its cards stay on screen.
 - The About disclaimer uses the normal light body text color.

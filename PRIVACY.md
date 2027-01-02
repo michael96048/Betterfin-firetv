@@ -34,7 +34,7 @@ Automatic sanitized error reports are on by default during beta and can be turne
 
 If you choose **Report a Problem / Suggest a Feature**, Betterfin sends only the message you type or dictate, the selected report type, and the platform name `firetv` on Fire TV or `androidtv` on Android TV. You may optionally attach non-personal diagnostics: app version, OS version, device model, and an error code. These reports do not include server addresses, usernames, passwords or tokens, IP addresses, or watch history. Betterfin never collects or sends passwords.
 
-Betterfin may also send a one-way anonymous SHA-256 device hash to verify a 7-day free trial. A lifetime purchase is completed through Amazon In-App Purchasing. Betterfin sends the Amazon receipt id to `https://betterfin.pages.dev/v1/amazon/verify` so the purchase can be checked. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload. The privacy policy is also at https://betterfin.pages.dev/privacy.
+Betterfin may also send a one-way anonymous SHA-256 device hash to check a 14-day free trial. The earliest recorded start date is kept, and reinstalling the app does not start the trial again. A lifetime purchase is completed through Amazon In-App Purchasing. Betterfin sends the Amazon receipt id to `https://betterfin.pages.dev/v1/amazon/verify` so the purchase can be checked. If that check is unavailable, the Amazon entitlement on the device is used. The raw device identifier, Jellyfin server URL, and account name are never included in that hash payload. The privacy policy is also at https://betterfin.pages.dev/privacy.
 
 ## Your Jellyfin server
 

@@ -14,8 +14,12 @@ import android.view.View
 import android.view.Window
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -107,8 +111,11 @@ class MainActivity : FragmentActivity() {
 					interactionTracker = { interactionTrackerViewModel.notifyInteraction(false, userInitiated = true) }
 				) {
 					val experimentalUiEnabled by rememberPreference(userPreferences, UserPreferences.experimentalUiEnabled)
-					if (experimentalUiEnabled) ExperimentalUiContent()
-					else LegacyUiContent(navigationRepository)
+					Box(Modifier.fillMaxSize()) {
+						if (experimentalUiEnabled) ExperimentalUiContent()
+						else LegacyUiContent(navigationRepository)
+						org.jellyfin.androidtv.betterfin.search.LibrarySetupBanner(Modifier.align(Alignment.TopCenter))
+					}
 				}
 			}
 		}

@@ -41,14 +41,16 @@ fun SettingsBetterfinScreen() {
 	val trialRepository = koinInject<TrialRepository>()
 	val lifetimeStore = koinInject<LifetimeStore>()
 	val lifetimePrice by lifetimeStore.price.collectAsState()
+	val lifetimeStatus by lifetimeStore.status.collectAsState()
+	val storeAvailable by lifetimeStore.storeAvailable.collectAsState()
 	val whoWatchingStore = koinInject<WhoWatchingStore>()
 	val userRepository = koinInject<UserRepository>()
 	val currentUser by userRepository.currentUser.collectAsState()
 	val scope = rememberCoroutineScope()
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
+	val unlocked = trialRepository.isLocallyUnlocked() || trialAccess == TrialAccess.Unlocked
 	val userPreferences = koinInject<UserPreferences>()
-	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexRepository>()
-	val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
+	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
 	var lowBandwidthMode by remember { mutableStateOf(userPreferences[UserPreferences.lowBandwidthMode]) }
 	var autoErrorReports by remember { mutableStateOf(userPreferences[UserPreferences.autoSendErrorReports]) }
@@ -77,11 +79,23 @@ fun SettingsBetterfinScreen() {
 				captionContent = { Text(trialCaption) },
 			)
 		}
-		if (lifetimeStore.purchaseUiEnabled) {
+		if (lifetimeStore.purchaseUiEnabled && !unlocked) {
 			item {
 				ListButton(
-					headingContent = { Text(stringResource(R.string.lbl_betterfin_lifetime_unlock)) },
-					captionContent = { Text(lifetimePrice ?: stringResource(R.string.msg_price_unavailable)) },
+					headingContent = {
+						Text(
+							stringResource(
+								R.string.lbl_buy_lifetime,
+								org.jellyfin.androidtv.betterfin.trial.LifetimePrice.display(lifetimePrice),
+							),
+						)
+					},
+					captionContent = {
+						Text(
+							if (storeAvailable) lifetimeStatus.orEmpty()
+							else stringResource(R.string.msg_purchases_unavailable),
+						)
+					},
 					onClick = { lifetimeStore.purchase() },
 					modifier = Modifier.focusKey("buy_lifetime"),
 				)
@@ -89,6 +103,7 @@ fun SettingsBetterfinScreen() {
 			item {
 				ListButton(
 					headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
+					captionContent = { Text(stringResource(R.string.msg_restore_amazon_account)) },
 					onClick = { lifetimeStore.restore() },
 					modifier = Modifier.focusKey("restore_purchase"),
 				)
@@ -208,9 +223,8 @@ fun SettingsBetterfinScreen() {
 				headingContent = { Text(stringResource(R.string.pref_rebuild_search_cache)) },
 				captionContent = { Text(stringResource(R.string.pref_rebuild_search_cache_summary)) },
 				onClick = {
-					val session = sessionRepository.currentSession.value ?: return@ListButton
 					scope.launch {
-						searchIndex.clearAndRebuild(session.serverId.toString(), session.userId.toString())
+						searchIndex.rebuildCurrent()
 						Toast.makeText(context, R.string.msg_search_cache_rebuilt, Toast.LENGTH_LONG).show()
 					}
 				},

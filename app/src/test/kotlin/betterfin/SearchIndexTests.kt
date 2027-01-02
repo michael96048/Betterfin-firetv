@@ -2,6 +2,8 @@ package org.jellyfin.androidtv.betterfin
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import org.jellyfin.androidtv.betterfin.search.SearchIndexSetup
+import org.jellyfin.androidtv.betterfin.search.SearchIndexSyncKind
 import org.jellyfin.androidtv.betterfin.search.SearchDebounce
 import org.jellyfin.androidtv.betterfin.search.SearchIndexEntry
 import org.jellyfin.androidtv.betterfin.search.SearchIndexMerge
@@ -20,6 +22,28 @@ class SearchIndexTests : FunSpec({
 		type = type,
 		primaryImageTag = "tag",
 	)
+
+	test("a null session at startup does not clear the saved search index") {
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.shouldClearSavedIndex(
+			transientNullSession = true,
+			explicitSignOut = false,
+			userOrServerChanged = false,
+		) shouldBe false
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.shouldClearSavedIndex(
+			transientNullSession = false,
+			explicitSignOut = true,
+			userOrServerChanged = false,
+		) shouldBe true
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.switchedUser("server|user-a", "server|user-b") shouldBe true
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.switchedUser(null, "server|user-a") shouldBe false
+	}
+
+	test("library setup banner is only for a first build, rebuild, or large refresh") {
+		SearchIndexSetup.kind(false, hasMeta = false, lastSyncEpochMs = 0L, entryCount = 0, lastRemovalCheckEpochMs = 0L, nowMs = 1_000L) shouldBe SearchIndexSyncKind.FIRST_BUILD
+		SearchIndexSetup.kind(true, hasMeta = true, lastSyncEpochMs = 50L, entryCount = 12, lastRemovalCheckEpochMs = 50L, nowMs = 1_000L) shouldBe SearchIndexSyncKind.REBUILD
+		SearchIndexSetup.kind(false, hasMeta = true, lastSyncEpochMs = 50L, entryCount = 12, lastRemovalCheckEpochMs = 50L, nowMs = 50L + SearchIndexSetup.REMOVAL_CHECK_INTERVAL_MS) shouldBe SearchIndexSyncKind.LARGE_REFRESH
+		SearchIndexSetup.kind(false, hasMeta = true, lastSyncEpochMs = 50L, entryCount = 12, lastRemovalCheckEpochMs = 50L, nowMs = 1_000L) shouldBe SearchIndexSyncKind.NONE
+	}
 
 	test("search waits for two characters and a short pause") {
 		SearchDebounce.shouldSearch("a") shouldBe false

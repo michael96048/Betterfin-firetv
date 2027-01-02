@@ -22,10 +22,12 @@ import org.jellyfin.androidtv.auth.model.ServerVersionNotSupported
 import org.jellyfin.androidtv.auth.repository.ServerRepository
 import org.jellyfin.androidtv.databinding.FragmentUserLoginCredentialsBinding
 import org.jellyfin.androidtv.ui.startup.UserLoginViewModel
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class UserLoginCredentialsFragment : Fragment() {
 	private val userLoginViewModel: UserLoginViewModel by activityViewModel()
+	private val autoSignInStore: org.jellyfin.androidtv.betterfin.profile.AutoSignInStore by inject()
 	private var _binding: FragmentUserLoginCredentialsBinding? = null
 	private val binding get() = _binding!!
 
@@ -56,6 +58,11 @@ class UserLoginCredentialsFragment : Fragment() {
 					else -> false
 				}
 			}
+		}
+
+		binding.autoSignIn.isChecked = false
+		binding.autoSignIn.setOnCheckedChangeListener { _, checked ->
+			autoSignInStore.setPending(checked)
 		}
 
 		with(binding.confirm) {

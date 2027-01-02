@@ -62,9 +62,18 @@ class PlaybackLauncher(
 		skipJumpPrompt: Boolean = true,
 		isShowShuffle: Boolean = false,
 	) {
-		if (isShowShuffle) org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.begin()
-		else org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.end()
-		val position = if (isShowShuffle) 0 else position
+		if (isShowShuffle) {
+			if (!org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) {
+				org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.begin()
+			}
+		} else {
+			org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.end()
+		}
+		val position = if (isShowShuffle) {
+			org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.resumePositionMs()
+		} else {
+			position
+		}
 		val isAudio = items.any { it.mediaType == MediaType.AUDIO }
 
 		if (isAudio) {
