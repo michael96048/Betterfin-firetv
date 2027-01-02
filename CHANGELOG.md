@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.18
+- Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts. Resume episode is focused.
+- The unfinished shuffle episode is kept even when the next shuffle would otherwise skip a recently played episode.
+- When the Amazon price is unavailable, Buy shows the $2.99 one-time price.
+- About and What's New show version 0.9.18.
+
 ## v0.9.17
 - Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock. The app shows the localized Amazon price.
 - The lock screen and About screen offer Buy and Restore my purchase. Unlock codes are not offered to new users. A previous unlock stays in place.

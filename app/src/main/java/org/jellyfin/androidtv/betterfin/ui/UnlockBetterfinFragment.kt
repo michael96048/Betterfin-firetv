@@ -85,7 +85,7 @@ fun UnlockBetterfinScreen(onUnlocked: () -> Unit) {
 		TrialAccess.Expired -> stringResource(R.string.lbl_trial_expired)
 		else -> ""
 	}
-	val buyLabel = stringResource(R.string.lbl_buy_lifetime, price ?: stringResource(R.string.msg_price_unavailable))
+	val buyLabel = stringResource(R.string.lbl_buy_lifetime, org.jellyfin.androidtv.betterfin.trial.LifetimePrice.display(price))
 
 	Column(
 		modifier = Modifier

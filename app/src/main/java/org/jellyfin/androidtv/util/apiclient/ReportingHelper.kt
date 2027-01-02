@@ -58,6 +58,9 @@ class ReportingHelper(
 			showShuffleWatchStore.recordStarted(item.id.toString(), item.seriesId?.toString())
 			showShuffleWatchStore.clearShuffleStopped(item.id.toString())
 			showShuffleWatchStore.saveWatchSnapshot(item.id.toString(), item.userData)
+			ShowShuffleSession.playlistId?.let { playlistId ->
+				showShuffleWatchStore.rememberActiveShuffle(playlistId, item.id.toString())
+			}
 			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 				shuffleWatchStateRepository.rememberShuffleUserData(item)
 			}
@@ -98,7 +101,7 @@ class ReportingHelper(
 			mediaSourceId = streamInfo.mediaSourceId,
 		)
 
-		if (ShowShuffleSession.isActive()) return
+		if (persistShuffleProgress(item, position)) return
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.d("Reporting ${item.name} playback progress at $position")
@@ -118,24 +121,7 @@ class ReportingHelper(
 			failed = false,
 		)
 
-		if (ShowShuffleSession.isActive()) {
-			val positionTicks = position ?: 0L
-			val runtimeTicks = streamInfo.runTimeTicks ?: item.runTimeTicks ?: 0L
-			val finished = org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchFilter.finished(positionTicks, runtimeTicks)
-			val playlistId = ShowShuffleSession.playlistId
-			if (finished) {
-				showShuffleWatchStore.clearLocalResume(item.id.toString())
-				if (!playlistId.isNullOrBlank()) showShuffleWatchStore.clearShuffleResume(playlistId)
-			} else if (!playlistId.isNullOrBlank()) {
-				showShuffleWatchStore.saveShuffleResume(playlistId, item.id.toString(), positionTicks)
-			} else {
-				showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
-			}
-			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
-				shuffleWatchStateRepository.clearShuffleStop(item, finished)
-			}
-			return
-		}
+		if (persistShuffleStop(lifecycleOwner, item, streamInfo, position)) return
 
 		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 			Timber.i("Reporting ${item.name} playback stopped at $position")
@@ -151,5 +137,48 @@ class ReportingHelper(
 			BaseItemKind.EPISODE -> dataRefreshService.lastTvPlayback = Instant.now()
 			else -> Unit
 		}
+	}
+
+	private fun shufflePlaylistFor(item: BaseItemDto): String? {
+		val sessionPlaylist = ShowShuffleSession.playlistId
+		if (ShowShuffleSession.isActive() && !sessionPlaylist.isNullOrBlank()) return sessionPlaylist
+		val storedPlaylist = showShuffleWatchStore.activeShufflePlaylist() ?: return null
+		val storedEpisode = showShuffleWatchStore.activeShuffleEpisode()
+		if (storedEpisode != null && !storedEpisode.equals(item.id.toString(), ignoreCase = true)) return null
+		return storedPlaylist
+	}
+
+	private fun persistShuffleProgress(item: BaseItemDto, positionTicks: Long): Boolean {
+		val playlistId = shufflePlaylistFor(item)
+		if (!playlistId.isNullOrBlank()) {
+			showShuffleWatchStore.saveShuffleResume(playlistId, item.id.toString(), positionTicks)
+		}
+		return ShowShuffleSession.isActive() || !playlistId.isNullOrBlank()
+	}
+
+	private fun persistShuffleStop(
+		lifecycleOwner: LifecycleOwner,
+		item: BaseItemDto,
+		streamInfo: StreamInfo,
+		position: Long?,
+	): Boolean {
+		val playlistId = shufflePlaylistFor(item)
+		if (playlistId.isNullOrBlank() && !ShowShuffleSession.isActive()) return false
+		val positionTicks = position ?: 0L
+		val runtimeTicks = streamInfo.runTimeTicks ?: item.runTimeTicks ?: 0L
+		val finished = org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchFilter.finished(positionTicks, runtimeTicks)
+		if (finished) {
+			showShuffleWatchStore.clearLocalResume(item.id.toString())
+			if (!playlistId.isNullOrBlank()) showShuffleWatchStore.clearShuffleResume(playlistId)
+		} else if (!playlistId.isNullOrBlank()) {
+			showShuffleWatchStore.saveShuffleResume(playlistId, item.id.toString(), positionTicks)
+		} else {
+			showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
+		}
+		showShuffleWatchStore.clearActiveShuffle()
+		lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
+			shuffleWatchStateRepository.clearShuffleStop(item, finished)
+		}
+		return true
 	}
 }

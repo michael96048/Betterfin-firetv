@@ -2,7 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.17.",
+		"Betterfin 0.9.18.",
+		"Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts.",
+		"When the Amazon price is unavailable, Buy shows the $2.99 one-time price.",
 		"Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock.",
 		"Show-Shuffle can resume an unfinished episode or start a new one.",
 		"Home row titles stay visible, focused card text fades at the edges, and the About disclaimer uses light text.",

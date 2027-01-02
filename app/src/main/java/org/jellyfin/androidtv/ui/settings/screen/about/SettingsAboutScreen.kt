@@ -114,7 +114,7 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 							Text(
 								stringResource(
 									R.string.lbl_buy_lifetime,
-									lifetimePrice ?: stringResource(R.string.msg_price_unavailable),
+									org.jellyfin.androidtv.betterfin.trial.LifetimePrice.display(lifetimePrice),
 								),
 							)
 						},

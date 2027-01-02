@@ -271,6 +271,7 @@ object BetterfinActions {
 			val resume = watchStore.shuffleResume(playlist.id.toString())
 			val resumeEpisode = resume?.let { point ->
 				queue.firstOrNull { it.id.toString().equals(point.episodeId, ignoreCase = true) }
+					?: repo.getEpisode(point.episodeId)
 			}
 			if (resume != null && resumeEpisode != null) {
 				android.app.AlertDialog.Builder(context)
@@ -282,19 +283,19 @@ object BetterfinActions {
 							resumeEpisode.id.toString(),
 							resume.positionTicks / 10_000L,
 						)
+						watchStore.rememberActiveShuffle(playlist.id.toString(), resumeEpisode.id.toString())
 						launcher.launchInternal(context, resumeQueue, null, false, 0, false, skipJumpPrompt = true, isShowShuffle = true)
 					}
 					.setNegativeButton(R.string.lbl_start_new_shuffle_episode) { _, _ ->
 						watchStore.clearShuffleResume(playlist.id.toString())
 						org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.begin(playlist.id.toString())
-						launcher.launchInternal(context, queue, 0, false, 0, false, skipJumpPrompt = true, isShowShuffle = true)
+						launcher.launchInternal(context, queue.filterNot { it.id == resumeEpisode.id }.ifEmpty { queue }, 0, false, 0, false, skipJumpPrompt = true, isShowShuffle = true)
 					}
 					.show()
 					.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
 					?.requestFocus()
 				return@launch
 			}
-			watchStore.clearShuffleResume(playlist.id.toString())
 			org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.begin(playlist.id.toString())
 			launcher.launchInternal(context, queue, 0, false, 0, false, skipJumpPrompt = true, isShowShuffle = true)
 		}

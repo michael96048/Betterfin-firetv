@@ -135,6 +135,13 @@ class ShowPlaylistRepository(
 		null
 	}
 
+	suspend fun getEpisode(episodeId: String): BaseItemDto? {
+		val uuid = runCatching { UUID.fromString(episodeId) }.getOrNull() ?: return null
+		return runCatching {
+			withContext(Dispatchers.IO) { api.userLibraryApi.getItem(uuid).content }
+		}.getOrNull()
+	}
+
 	suspend fun buildShuffleQueue(playlistId: UUID, now: Instant = Instant.now()): List<BaseItemDto> {
 		val seriesIds = getSeriesIds(playlistId)
 		if (seriesIds.isEmpty()) return emptyList()

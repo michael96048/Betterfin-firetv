@@ -141,19 +141,36 @@ class ShowShuffleWatchStore(context: Context) {
 		}
 	}
 
+	fun rememberActiveShuffle(playlistId: String, episodeId: String) {
+		if (playlistId.isBlank() || episodeId.isBlank()) return
+		prefs.edit {
+			putString(KEY_ACTIVE_PLAYLIST, playlistId)
+			putString(KEY_ACTIVE_EPISODE, episodeId)
+		}
+	}
+
+	fun activeShufflePlaylist(): String? = prefs.getString(KEY_ACTIVE_PLAYLIST, null)?.takeIf { it.isNotBlank() }
+
+	fun activeShuffleEpisode(): String? = prefs.getString(KEY_ACTIVE_EPISODE, null)?.takeIf { it.isNotBlank() }
+
+	fun clearActiveShuffle() {
+		prefs.edit {
+			remove(KEY_ACTIVE_PLAYLIST)
+			remove(KEY_ACTIVE_EPISODE)
+		}
+	}
+
 	fun saveShuffleResume(playlistId: String, episodeId: String, positionTicks: Long) {
 		if (playlistId.isBlank() || episodeId.isBlank()) return
+		// A stop that reports 0 must not erase a point already saved from progress.
+		if (positionTicks <= MIN_RESUME_TICKS) return
 		val key = shuffleResumeKey(playlistId)
 		val existingTicks = prefs.getLong("${key}_ticks", 0L)
-		if (shouldKeepExistingResume(existingTicks, positionTicks) && prefs.getString("${key}_episode", null) == episodeId) return
+		val existingEpisode = prefs.getString("${key}_episode", null)
+		if (existingEpisode == episodeId && shouldKeepExistingResume(existingTicks, positionTicks)) return
 		prefs.edit {
-			if (positionTicks > MIN_RESUME_TICKS) {
-				putString("${key}_episode", episodeId)
-				putLong("${key}_ticks", positionTicks)
-			} else {
-				remove("${key}_episode")
-				remove("${key}_ticks")
-			}
+			putString("${key}_episode", episodeId)
+			putLong("${key}_ticks", positionTicks)
 		}
 		saveLocalResume(episodeId, positionTicks)
 	}
@@ -212,6 +229,8 @@ class ShowShuffleWatchStore(context: Context) {
 		const val PREFS_NAME = "betterfin_show_shuffle_watch"
 		private const val KEY_EPISODES = "episodes"
 		private const val KEY_SERIES = "series"
+		private const val KEY_ACTIVE_PLAYLIST = "active_shuffle_playlist"
+		private const val KEY_ACTIVE_EPISODE = "active_shuffle_episode"
 		private const val MIN_RESUME_TICKS = 50_000_000L
 	}
 }
