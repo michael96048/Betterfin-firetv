@@ -103,6 +103,12 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 		binding.screensaver.isVisible = false
 		setContentView(binding.root)
 		installRemoteKeyTranslation()
+		org.jellyfin.androidtv.betterfin.trial.DebugPurchaseHooks.apply(
+			this,
+			intent,
+			trialRepository,
+			lifetimeStore,
+		)
 
 		if (!intent.getBooleanExtra(EXTRA_HIDE_SPLASH, false)) showSplash()
 
@@ -143,10 +149,9 @@ class StartupActivity : FragmentActivity(), org.jellyfin.androidtv.betterfin.ui.
 				lifecycleScope.launch {
 					when (trialRepository.refreshStatus()) {
 						org.jellyfin.androidtv.betterfin.trial.TrialAccess.Expired -> {
-							val storeAvailable = lifetimeStore.awaitStoreAvailability()
+							lifetimeStore.awaitStoreAvailability()
 							val showUnlockGate = lifetimeStore.trialGateEnabled &&
 								!trialGateCompleted &&
-								storeAvailable &&
 								!trialRepository.isLocallyUnlocked()
 							if (showUnlockGate) {
 								showUnlockGate()

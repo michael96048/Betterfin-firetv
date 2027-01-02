@@ -1,6 +1,6 @@
 # Android TV and Google TV
 
-Betterfin 0.9.16 includes a Google product flavor for Android TV and Google TV. This build is for testing. It does not include Play Billing, a purchase screen, or a trial lock.
+Betterfin 0.9.17 includes a Google product flavor for Android TV and Google TV. This build is for testing. It does not include Play Billing, a purchase screen, or a trial lock.
 
 ## SHIELD TV
 
@@ -19,8 +19,8 @@ The remote and a game controller use the D-pad, select, back, menu, play/pause, 
 ## App identity
 
 - Application id: `org.betterfin.androidtv`
-- Version: `0.9.16` (`versionCode` 10052)
-- Release APK name: `betterfin-0.9.16-androidtv-10052-release-unsigned.apk`
+- Version: `0.9.17` (`versionCode` 10053)
+- Release APK name: `betterfin-0.9.17-androidtv-10053-release-unsigned.apk`
 
 ## Later Play Console setup
 

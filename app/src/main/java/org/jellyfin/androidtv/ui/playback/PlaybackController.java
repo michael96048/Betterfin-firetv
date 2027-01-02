@@ -1464,7 +1464,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     private long savedQueueStartMs() {
-        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) return 0L;
+        if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) {
+            return org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.resumePositionMs();
+        }
         BaseItemDto item = getCurrentlyPlayingItem();
         if (item == null || item.getUserData() == null) return 0L;
         return org.jellyfin.androidtv.betterfin.playback.ResumeStart.ticksToMs(item.getUserData().getPlaybackPositionTicks());

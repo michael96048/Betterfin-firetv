@@ -32,6 +32,11 @@ object ShowShuffleWatchFilter {
 	}
 }
 
+data class ShuffleResumePoint(
+	val episodeId: String,
+	val positionTicks: Long,
+)
+
 data class ShuffleWatchSnapshot(
 	val played: Boolean,
 	val playCount: Int,
@@ -127,11 +132,53 @@ class ShowShuffleWatchStore(context: Context) {
 
 	fun saveLocalResume(episodeId: String, positionTicks: Long) {
 		if (episodeId.isBlank()) return
+		val existing = prefs.getLong(resumeKey(episodeId), 0L)
+		// An earlier landing, such as a start at 0, must not replace a later resume point.
+		if (shouldKeepExistingResume(existing, positionTicks)) return
 		prefs.edit {
 			if (positionTicks > MIN_RESUME_TICKS) putLong(resumeKey(episodeId), positionTicks)
-			else remove(resumeKey(episodeId))
+			else if (existing <= MIN_RESUME_TICKS) remove(resumeKey(episodeId))
 		}
 	}
+
+	fun saveShuffleResume(playlistId: String, episodeId: String, positionTicks: Long) {
+		if (playlistId.isBlank() || episodeId.isBlank()) return
+		val key = shuffleResumeKey(playlistId)
+		val existingTicks = prefs.getLong("${key}_ticks", 0L)
+		if (shouldKeepExistingResume(existingTicks, positionTicks) && prefs.getString("${key}_episode", null) == episodeId) return
+		prefs.edit {
+			if (positionTicks > MIN_RESUME_TICKS) {
+				putString("${key}_episode", episodeId)
+				putLong("${key}_ticks", positionTicks)
+			} else {
+				remove("${key}_episode")
+				remove("${key}_ticks")
+			}
+		}
+		saveLocalResume(episodeId, positionTicks)
+	}
+
+	fun shuffleResume(playlistId: String): ShuffleResumePoint? {
+		if (playlistId.isBlank()) return null
+		val key = shuffleResumeKey(playlistId)
+		val episodeId = prefs.getString("${key}_episode", null) ?: return null
+		val ticks = prefs.getLong("${key}_ticks", 0L)
+		if (ticks <= MIN_RESUME_TICKS) return null
+		return ShuffleResumePoint(episodeId, ticks)
+	}
+
+	fun clearShuffleResume(playlistId: String) {
+		if (playlistId.isBlank()) return
+		val key = shuffleResumeKey(playlistId)
+		val episodeId = prefs.getString("${key}_episode", null)
+		prefs.edit {
+			remove("${key}_episode")
+			remove("${key}_ticks")
+		}
+		if (!episodeId.isNullOrBlank()) clearLocalResume(episodeId)
+	}
+
+	private fun shuffleResumeKey(playlistId: String) = "shuffle_${playlistId.lowercase()}"
 
 	fun localResumeMs(episodeId: String): Long {
 		val ticks = prefs.getLong(resumeKey(episodeId), 0L)
@@ -159,6 +206,9 @@ class ShowShuffleWatchStore(context: Context) {
 	private fun positionKey(episodeId: String) = "position_${episodeId.lowercase()}"
 
 	companion object {
+		fun shouldKeepExistingResume(existingTicks: Long, incomingTicks: Long): Boolean =
+			existingTicks > 0L && incomingTicks in 1 until existingTicks
+
 		const val PREFS_NAME = "betterfin_show_shuffle_watch"
 		private const val KEY_EPISODES = "episodes"
 		private const val KEY_SERIES = "series"

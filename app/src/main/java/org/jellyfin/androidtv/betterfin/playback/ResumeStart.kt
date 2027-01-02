@@ -68,7 +68,9 @@ object ResumeStart {
 
 	@JvmStatic
 	fun nextQueueStartMs(): Long {
-		if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) return 0L
+		if (org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.isActive()) {
+			return org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleSession.resumePositionMs()
+		}
 		val queueManager = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.ui.playback.VideoQueueManager>(
 			org.jellyfin.androidtv.ui.playback.VideoQueueManager::class.java,
 		)

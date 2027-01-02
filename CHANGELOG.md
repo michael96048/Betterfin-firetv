@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.9.17
+- Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock. The app shows the localized Amazon price.
+- The lock screen and About screen offer Buy and Restore my purchase. Unlock codes are not offered to new users. A previous unlock stays in place.
+- A backend outage does not reopen an expired trial, and reinstalling does not reset a trial the service already recorded.
+- Re-entering a Show-Shuffle with an unfinished episode offers Resume episode or Start a new episode.
+- About and What's New show version 0.9.17.
+
 ## v0.9.16
 - Home keeps every row title visible, including the focused row, while the focused row and its cards stay on screen.
 - The About disclaimer uses the normal light body text color.

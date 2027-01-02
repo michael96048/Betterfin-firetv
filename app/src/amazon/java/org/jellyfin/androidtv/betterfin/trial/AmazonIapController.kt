@@ -17,11 +17,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.androidtv.betterfin.api.BetterfinApiClient
+import org.jellyfin.androidtv.betterfin.api.ReceiptCheck
 import timber.log.Timber
 
 /**
  * Amazon Appstore entitlement for the one-time Betterfin lifetime unlock.
- * Purchase starts only from [purchase]. Receipts are verified by the Betterfin API.
+ * The price comes from getProductData. Receipts are checked by the Betterfin API when that check is available.
  */
 class AmazonIapController(
 	private val context: Context,
@@ -40,11 +41,16 @@ class AmazonIapController(
 	override val trialGateEnabled = true
 
 	private var amazonUserId: String? = null
+	private var marketplace: String? = null
 	private var registered = false
+	private var restorePending = false
+	private var sawEntitlement = false
+	private var fakeCatalog = false
 
 	override fun start() {
 		if (registered) return
 		registered = true
+		if (applyDebugHooks()) return
 		runCatching {
 			PurchasingService.registerListener(context.applicationContext, this)
 			PurchasingService.getUserData()
@@ -53,11 +59,14 @@ class AmazonIapController(
 		}.onFailure { error ->
 			Timber.w(error, "Amazon IAP is unavailable")
 			_storeAvailable.value = false
+			productChecked.value = true
 		}
 	}
 
 	override fun refresh() {
+		if (applyDebugHooks()) return
 		if (!registered) start()
+		if (fakeCatalog) return
 		runCatching {
 			PurchasingService.getUserData()
 			PurchasingService.getProductData(setOf(SKU))
@@ -75,14 +84,28 @@ class AmazonIapController(
 	}
 
 	override fun purchase() {
+		if (fakeCatalog) {
+			grantDebugPurchase()
+			return
+		}
 		if (!_storeAvailable.value) {
-			_status.value = "The Amazon Appstore purchase is not available on this device."
+			_status.value = CATALOG_UNAVAILABLE
 			return
 		}
 		PurchasingService.purchase(SKU)
 	}
 
 	override fun restore() {
+		if (fakeCatalog) {
+			_status.value = if (trialRepository.isIapUnlocked()) RESTORE_OK else RESTORE_NONE
+			return
+		}
+		if (!_storeAvailable.value && productChecked.value) {
+			_status.value = CATALOG_UNAVAILABLE
+			return
+		}
+		restorePending = true
+		sawEntitlement = false
 		_status.value = "Restoring purchases"
 		refresh()
 	}
@@ -90,6 +113,8 @@ class AmazonIapController(
 	override fun onUserDataResponse(response: UserDataResponse) {
 		if (response.requestStatus == UserDataResponse.RequestStatus.SUCCESSFUL) {
 			amazonUserId = response.userData?.userId
+			marketplace = response.userData?.marketplace
+			Timber.i("Amazon user data marketplace %s", marketplace ?: "unknown")
 		}
 	}
 
@@ -99,63 +124,114 @@ class AmazonIapController(
 		_storeAvailable.value = available
 		productChecked.value = true
 		_price.value = product?.price
-		if (!available) Timber.i("Amazon SKU %s is not available", SKU)
+		if (!available) {
+			Timber.i("Amazon SKU %s is not available", SKU)
+			if (restorePending) {
+				restorePending = false
+				_status.value = CATALOG_UNAVAILABLE
+			}
+		}
 	}
 
 	override fun onPurchaseResponse(response: PurchaseResponse) {
 		when (response.requestStatus) {
-			PurchaseResponse.RequestStatus.SUCCESSFUL -> handleReceipt(response.receipt?.receiptId, response.receipt?.sku, response.receipt?.isCanceled == true)
+			PurchaseResponse.RequestStatus.SUCCESSFUL -> handleReceipt(
+				response.receipt?.receiptId,
+				response.receipt?.sku,
+				response.receipt?.isCanceled == true,
+				fromRestore = false,
+			)
 			PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> {
-				_status.value = "Already purchased"
+				restorePending = true
 				PurchasingService.getPurchaseUpdates(true)
 			}
-			PurchaseResponse.RequestStatus.INVALID_SKU -> {
+			PurchaseResponse.RequestStatus.INVALID_SKU,
+			PurchaseResponse.RequestStatus.NOT_SUPPORTED,
+			-> {
 				_storeAvailable.value = false
-				_status.value = "The Amazon Appstore purchase is not available on this device."
+				_status.value = CATALOG_UNAVAILABLE
 			}
 			PurchaseResponse.RequestStatus.FAILED -> _status.value = "Purchase was not completed"
-			PurchaseResponse.RequestStatus.NOT_SUPPORTED -> {
-				_storeAvailable.value = false
-				_status.value = "The Amazon Appstore purchase is not available on this device."
-			}
 			else -> _status.value = "Purchase was not completed"
 		}
 	}
 
 	override fun onPurchaseUpdatesResponse(response: PurchaseUpdatesResponse) {
-		if (response.requestStatus != PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL) return
-		amazonUserId = response.userData?.userId ?: amazonUserId
-		response.receipts.orEmpty().forEach { receipt ->
-			handleReceipt(receipt.receiptId, receipt.sku, receipt.isCanceled)
+		if (response.requestStatus != PurchaseUpdatesResponse.RequestStatus.SUCCESSFUL) {
+			if (restorePending) {
+				restorePending = false
+				_status.value = CATALOG_UNAVAILABLE
+			}
+			return
 		}
-		if (response.hasMore()) PurchasingService.getPurchaseUpdates(false)
+		amazonUserId = response.userData?.userId ?: amazonUserId
+		marketplace = response.userData?.marketplace ?: marketplace
+		response.receipts.orEmpty().forEach { receipt ->
+			handleReceipt(receipt.receiptId, receipt.sku, receipt.isCanceled, fromRestore = restorePending)
+		}
+		if (response.hasMore()) {
+			PurchasingService.getPurchaseUpdates(false)
+			return
+		}
+		if (restorePending) {
+			restorePending = false
+			_status.value = if (sawEntitlement || trialRepository.isIapUnlocked()) RESTORE_OK else RESTORE_NONE
+		} else if (!sawEntitlement && trialRepository.isIapUnlocked()) {
+			trialRepository.clearIapUnlock()
+		}
 	}
 
-	private fun handleReceipt(receiptId: String?, sku: String?, canceled: Boolean) {
+	private fun handleReceipt(receiptId: String?, sku: String?, canceled: Boolean, fromRestore: Boolean) {
 		if (receiptId.isNullOrBlank() || sku != SKU) return
 		if (canceled) {
 			trialRepository.clearIapUnlock()
 			PurchasingService.notifyFulfillment(receiptId, FulfillmentResult.UNAVAILABLE)
+			_status.value = RESTORE_NONE
 			return
 		}
+		sawEntitlement = true
 		scope.launch {
-			val verified = api.verifyAmazonReceipt(
+			val check = api.verifyAmazonReceipt(
 				receiptId = receiptId,
 				amazonUserId = amazonUserId.orEmpty(),
 				sku = SKU,
 				deviceHash = trialRepository.deviceHash(),
 			)
-			if (verified) {
-				trialRepository.markIapUnlocked()
-				PurchasingService.notifyFulfillment(receiptId, FulfillmentResult.FULFILLED)
-				_status.value = "Unlocked"
-			} else {
+			if (check == ReceiptCheck.Rejected) {
 				_status.value = "Purchase could not be verified"
+				return@launch
 			}
+			// Verified, or the server check is unavailable: keep the Amazon entitlement.
+			trialRepository.markIapUnlocked()
+			PurchasingService.notifyFulfillment(receiptId, FulfillmentResult.FULFILLED)
+			_status.value = if (fromRestore) RESTORE_OK else UNLOCKED
 		}
+	}
+
+	private fun applyDebugHooks(): Boolean {
+		if (!org.jellyfin.androidtv.BuildConfig.DEBUG) return false
+		val prefs = context.getSharedPreferences(DEBUG_PREFS, Context.MODE_PRIVATE)
+		fakeCatalog = prefs.getBoolean(KEY_FAKE_CATALOG, false)
+		if (!fakeCatalog) return false
+		_storeAvailable.value = true
+		productChecked.value = true
+		_price.value = prefs.getString(KEY_FAKE_PRICE, "$2.99")
+		return true
+	}
+
+	private fun grantDebugPurchase() {
+		trialRepository.markIapUnlocked()
+		_status.value = UNLOCKED
 	}
 
 	companion object {
 		const val SKU = "betterfin_lifetime"
+		const val CATALOG_UNAVAILABLE = "Purchases are not available right now. Try again later."
+		const val RESTORE_OK = "Purchase restored - Betterfin is unlocked"
+		const val RESTORE_NONE = "No purchase found on this Amazon account"
+		const val UNLOCKED = "Betterfin is unlocked"
+		const val DEBUG_PREFS = "betterfin_debug_iap"
+		const val KEY_FAKE_CATALOG = "fake_catalog"
+		const val KEY_FAKE_PRICE = "fake_price"
 	}
 }

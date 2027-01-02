@@ -40,35 +40,73 @@ class TrialRepository(
 		prefs.edit { putBoolean(KEY_IAP_UNLOCKED, false) }
 	}
 
-	fun firstLaunchEpochMs(): Long {
-		val existing = prefs.getLong(KEY_FIRST_LAUNCH, 0L)
-		if (existing > 0L) return existing
-		val now = System.currentTimeMillis()
-		prefs.edit { putLong(KEY_FIRST_LAUNCH, now) }
-		return now
+	fun firstLaunchEpochMs(): Long = prefs.getLong(KEY_FIRST_LAUNCH, 0L)
+
+	fun rememberTrialStart(startedAtMs: Long) {
+		if (startedAtMs <= 0L) return
+		val existing = firstLaunchEpochMs()
+		val earliest = if (existing > 0L) minOf(existing, startedAtMs) else startedAtMs
+		prefs.edit { putLong(KEY_FIRST_LAUNCH, earliest) }
 	}
 
+	fun markTrialExpired() {
+		prefs.edit { putBoolean(KEY_TRIAL_EXPIRED, true) }
+	}
+
+	fun trialKnownExpired(): Boolean = prefs.getBoolean(KEY_TRIAL_EXPIRED, false)
+
 	fun localDaysRemaining(nowMs: Long = System.currentTimeMillis()): Int {
-		val elapsedDays = ((nowMs - firstLaunchEpochMs()) / 86_400_000L).toInt()
+		val started = firstLaunchEpochMs()
+		if (started <= 0L) return 0
+		val elapsedDays = ((nowMs - started) / DAY_MS).toInt()
 		return (BetterfinConstants.TRIAL_DAYS - elapsedDays).coerceAtLeast(0)
 	}
 
 	fun localTrialActive(nowMs: Long = System.currentTimeMillis()): Boolean =
-		localDaysRemaining(nowMs) > 0
+		firstLaunchEpochMs() > 0L && localDaysRemaining(nowMs) > 0 && !trialKnownExpired()
 
 	suspend fun refreshStatus(): TrialAccess {
 		if (!enforceTrial || isLocallyUnlocked()) return TrialAccess.Unlocked
 		val remote = api.trialStatus(deviceHash(), "v${BetterfinConstants.VERSION_NAME}")
 		if (remote != null) {
+			val remoteDays = remote.daysRemaining
+			when {
+				remote.startedAtMs != null -> rememberTrialStart(remote.startedAtMs)
+				remoteDays != null -> rememberTrialStart(
+					System.currentTimeMillis() - (BetterfinConstants.TRIAL_DAYS - remoteDays).coerceAtLeast(0) * DAY_MS,
+				)
+				firstLaunchEpochMs() <= 0L -> rememberTrialStart(System.currentTimeMillis())
+			}
 			if (remote.unlocked || remote.status == "unlocked") {
 				markUnlocked()
 				return TrialAccess.Unlocked
 			}
-			if (remote.status == "trial_expired") return TrialAccess.Expired
-			val days = remote.daysRemaining ?: localDaysRemaining()
-			return TrialAccess.Active(days.coerceAtLeast(0))
+			if (remote.status == "trial_expired" || trialKnownExpired()) {
+				markTrialExpired()
+				return TrialAccess.Expired
+			}
+			val days = minOf(remote.daysRemaining ?: localDaysRemaining(), localDaysRemaining())
+			if (days <= 0) {
+				markTrialExpired()
+				return TrialAccess.Expired
+			}
+			return TrialAccess.Active(days)
 		}
-		return if (localTrialActive()) TrialAccess.Active(localDaysRemaining()) else TrialAccess.Expired
+		// A backend outage must not start or reopen a trial.
+		if (trialKnownExpired() || !localTrialActive()) {
+			if (firstLaunchEpochMs() > 0L && localDaysRemaining() <= 0) markTrialExpired()
+			return TrialAccess.Expired
+		}
+		return TrialAccess.Active(localDaysRemaining())
+	}
+
+	fun applyDebugTrialDaysAgo(daysAgo: Int, nowMs: Long = System.currentTimeMillis()) {
+		if (!org.jellyfin.androidtv.BuildConfig.DEBUG) return
+		val started = nowMs - daysAgo.coerceAtLeast(0) * DAY_MS
+		prefs.edit {
+			putLong(KEY_FIRST_LAUNCH, started)
+			putBoolean(KEY_TRIAL_EXPIRED, daysAgo >= BetterfinConstants.TRIAL_DAYS)
+		}
 	}
 
 	suspend fun redeem(code: String): RedeemResult {
@@ -86,6 +124,8 @@ class TrialRepository(
 		private const val KEY_UNLOCKED = "unlocked"
 		private const val KEY_IAP_UNLOCKED = "iap_unlocked"
 		private const val KEY_FIRST_LAUNCH = "first_launch_ms"
+		private const val KEY_TRIAL_EXPIRED = "trial_expired"
+		private const val DAY_MS = 86_400_000L
 	}
 }
 

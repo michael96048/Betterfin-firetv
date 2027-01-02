@@ -10,7 +10,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import org.jellyfin.androidtv.R
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.pluralStringResource
 import org.jellyfin.androidtv.betterfin.AppBuildInfo
+import org.jellyfin.androidtv.betterfin.trial.LifetimeStore
+import org.jellyfin.androidtv.betterfin.trial.TrialAccess
+import org.jellyfin.androidtv.betterfin.trial.TrialRepository
+import org.koin.compose.koinInject
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
@@ -25,6 +36,20 @@ import org.jellyfin.androidtv.ui.settings.util.copyAction
 @Composable
 fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 	val router = LocalRouter.current
+	val trialRepository = koinInject<TrialRepository>()
+	val lifetimeStore = koinInject<LifetimeStore>()
+	val lifetimePrice by lifetimeStore.price.collectAsState()
+	val lifetimeStatus by lifetimeStore.status.collectAsState()
+	val storeAvailable by lifetimeStore.storeAvailable.collectAsState()
+	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
+	LaunchedEffect(Unit) { trialAccess = trialRepository.refreshStatus() }
+	val unlocked = trialRepository.isLocallyUnlocked() || trialAccess == TrialAccess.Unlocked
+	val trialCaption = when (val access = trialAccess) {
+		TrialAccess.Unlocked -> stringResource(R.string.lbl_betterfin_unlocked)
+		is TrialAccess.Active -> pluralStringResource(R.plurals.lbl_free_trial_remaining, access.daysRemaining, access.daysRemaining)
+		TrialAccess.Expired -> stringResource(R.string.lbl_trial_expired)
+		null -> ""
+	}
 
 	SettingsColumn {
 		if (launchedFromLogin) item {
@@ -71,6 +96,47 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 				text = stringResource(R.string.betterfin_about_disclaimer),
 				color = JellyfinTheme.colorScheme.onBackground,
 			)
+		}
+
+		if (lifetimeStore.purchaseUiEnabled) {
+			item {
+				ListButton(
+					headingContent = { Text(trialCaption) },
+					captionContent = { Text(lifetimeStatus.orEmpty()) },
+					onClick = {},
+					modifier = Modifier.focusKey("trial_status"),
+				)
+			}
+			if (!unlocked) {
+				item {
+					ListButton(
+						headingContent = {
+							Text(
+								stringResource(
+									R.string.lbl_buy_lifetime,
+									lifetimePrice ?: stringResource(R.string.msg_price_unavailable),
+								),
+							)
+						},
+						captionContent = {
+							Text(
+								if (storeAvailable) ""
+								else stringResource(R.string.msg_purchases_unavailable),
+							)
+						},
+						onClick = { lifetimeStore.purchase() },
+						modifier = Modifier.focusKey("about_buy"),
+					)
+				}
+				item {
+					ListButton(
+						headingContent = { Text(stringResource(R.string.lbl_restore_purchase)) },
+						captionContent = { Text(stringResource(R.string.msg_restore_amazon_account)) },
+						onClick = { lifetimeStore.restore() },
+						modifier = Modifier.focusKey("about_restore"),
+					)
+				}
+			}
 		}
 
 		item {

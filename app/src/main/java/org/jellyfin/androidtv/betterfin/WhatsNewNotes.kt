@@ -2,7 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.16.",
+		"Betterfin 0.9.17.",
+		"Fire TV includes a 14-day free trial, then a one-time Amazon lifetime unlock.",
+		"Show-Shuffle can resume an unfinished episode or start a new one.",
 		"Home row titles stay visible, focused card text fades at the edges, and the About disclaimer uses light text.",
 		"Server discovery shows that no servers were found only after the search finishes.",
 		"The Android TV build is tuned for SHIELD TV using the device decoder, display, and audio checks.",

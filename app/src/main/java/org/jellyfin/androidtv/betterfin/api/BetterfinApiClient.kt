@@ -12,7 +12,14 @@ data class TrialStatus(
 	val status: String,
 	val daysRemaining: Int? = null,
 	val unlocked: Boolean = false,
+	val startedAtMs: Long? = null,
 )
+
+enum class ReceiptCheck {
+	Verified,
+	Rejected,
+	Unavailable,
+}
 
 data class RedeemResult(
 	val ok: Boolean,
@@ -34,6 +41,7 @@ class BetterfinApiClient(
 			status = response.optString("status"),
 			daysRemaining = if (response.has("daysRemaining")) response.optInt("daysRemaining") else null,
 			unlocked = response.optBoolean("unlocked") || response.optString("status") == "unlocked",
+			startedAtMs = trialStartMs(response),
 		)
 	}
 
@@ -60,15 +68,31 @@ class BetterfinApiClient(
 		amazonUserId: String,
 		sku: String,
 		deviceHash: String,
-	): Boolean = withContext(Dispatchers.IO) {
+	): ReceiptCheck = withContext(Dispatchers.IO) {
 		val body = JSONObject()
 			.put("receiptId", receiptId)
 			.put("amazonUserId", amazonUserId)
 			.put("sku", sku)
 			.put("deviceHash", deviceHash)
 			.put("platform", platform)
-		val response = post("/v1/amazon/verify", body) ?: return@withContext false
-		response.optBoolean("ok") && (response.optBoolean("unlocked") || response.optString("status") == "unlocked")
+		val response = post("/v1/amazon/verify", body) ?: return@withContext ReceiptCheck.Unavailable
+		if (response.optString("status") == "unavailable" || response.optBoolean("fallback")) {
+			return@withContext ReceiptCheck.Unavailable
+		}
+		val unlocked = response.optBoolean("ok") &&
+			(response.optBoolean("unlocked") || response.optString("status") == "unlocked")
+		if (unlocked) ReceiptCheck.Verified else ReceiptCheck.Rejected
+	}
+
+	private fun trialStartMs(response: JSONObject): Long? {
+		val raw = sequenceOf("startedAt", "trialStartedAt", "trialStart")
+			.map { response.optString(it) }
+			.firstOrNull { it.isNotBlank() }
+			?: return null
+		raw.toLongOrNull()?.let { value ->
+			return if (value < 10_000_000_000L) value * 1000L else value
+		}
+		return runCatching { java.time.Instant.parse(raw).toEpochMilli() }.getOrNull()
 	}
 
 	private fun post(path: String, body: JSONObject): JSONObject? {

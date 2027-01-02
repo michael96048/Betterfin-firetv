@@ -122,8 +122,15 @@ class ReportingHelper(
 			val positionTicks = position ?: 0L
 			val runtimeTicks = streamInfo.runTimeTicks ?: item.runTimeTicks ?: 0L
 			val finished = org.jellyfin.androidtv.betterfin.shuffle.ShowShuffleWatchFilter.finished(positionTicks, runtimeTicks)
-			if (finished) showShuffleWatchStore.clearLocalResume(item.id.toString())
-			else showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
+			val playlistId = ShowShuffleSession.playlistId
+			if (finished) {
+				showShuffleWatchStore.clearLocalResume(item.id.toString())
+				if (!playlistId.isNullOrBlank()) showShuffleWatchStore.clearShuffleResume(playlistId)
+			} else if (!playlistId.isNullOrBlank()) {
+				showShuffleWatchStore.saveShuffleResume(playlistId, item.id.toString(), positionTicks)
+			} else {
+				showShuffleWatchStore.saveLocalResume(item.id.toString(), positionTicks)
+			}
 			lifecycleOwner.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
 				shuffleWatchStateRepository.clearShuffleStop(item, finished)
 			}
