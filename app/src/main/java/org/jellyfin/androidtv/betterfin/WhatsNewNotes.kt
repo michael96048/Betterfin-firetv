@@ -2,7 +2,9 @@ package org.jellyfin.androidtv.betterfin
 
 object WhatsNewNotes {
 	val current: List<String> = listOf(
-		"Betterfin 0.9.19.",
+		"Betterfin 0.9.20.",
+		"The library setup banner stays hidden on a normal launch. Clear and rebuild search cache still shows it.",
+		"On Who's watching, Down from the automatic sign-in checkbox moves to the first user.",
 		"A short banner appears while the library is set up for the first time, rebuilt, or given a large refresh. It hides on its own and does not take remote focus.",
 		"Sign-in and Who's watching can sign in automatically as one user. Settings, Login can turn that off. Switching users or signing out clears it.",
 		"Stopping Show-Shuffle partway through an episode offers Resume episode or Start a new episode the next time that shuffle starts.",

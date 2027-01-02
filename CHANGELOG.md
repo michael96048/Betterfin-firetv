@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.20
+- The library setup banner appears only for a first build, a rebuild, a large refresh, or Clear and rebuild search cache. A normal launch keeps the saved title list.
+- On Who's watching, Down from the automatic sign-in checkbox moves to the first user.
+- About and What's New show version 0.9.20.
+
 ## v0.9.19
 - The first library setup, a rebuild, and a large library refresh show a short banner: Setting up your library. This may take a minute the first time. The banner hides on its own and does not take remote focus.
 - Sign-in and Who's watching can remember one user per server with Sign in automatically as this user every time. Later launches go straight to Home. Settings, Login can turn this off. Switching users or signing out clears it.

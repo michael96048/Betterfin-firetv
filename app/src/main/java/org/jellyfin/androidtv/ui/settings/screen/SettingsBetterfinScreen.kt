@@ -50,8 +50,7 @@ fun SettingsBetterfinScreen() {
 	var trialAccess by remember { mutableStateOf<TrialAccess?>(null) }
 	val unlocked = trialRepository.isLocallyUnlocked() || trialAccess == TrialAccess.Unlocked
 	val userPreferences = koinInject<UserPreferences>()
-	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexRepository>()
-	val sessionRepository = koinInject<org.jellyfin.androidtv.auth.repository.SessionRepository>()
+	val searchIndex = koinInject<org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator>()
 	var whoWatchingEnabled by remember { mutableStateOf(whoWatchingStore.isEnabled()) }
 	var lowBandwidthMode by remember { mutableStateOf(userPreferences[UserPreferences.lowBandwidthMode]) }
 	var autoErrorReports by remember { mutableStateOf(userPreferences[UserPreferences.autoSendErrorReports]) }
@@ -224,9 +223,8 @@ fun SettingsBetterfinScreen() {
 				headingContent = { Text(stringResource(R.string.pref_rebuild_search_cache)) },
 				captionContent = { Text(stringResource(R.string.pref_rebuild_search_cache_summary)) },
 				onClick = {
-					val session = sessionRepository.currentSession.value ?: return@ListButton
 					scope.launch {
-						searchIndex.clearAndRebuild(session.serverId.toString(), session.userId.toString())
+						searchIndex.rebuildCurrent()
 						Toast.makeText(context, R.string.msg_search_cache_rebuilt, Toast.LENGTH_LONG).show()
 					}
 				},

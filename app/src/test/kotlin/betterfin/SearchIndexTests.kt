@@ -23,6 +23,21 @@ class SearchIndexTests : FunSpec({
 		primaryImageTag = "tag",
 	)
 
+	test("a null session at startup does not clear the saved search index") {
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.shouldClearSavedIndex(
+			transientNullSession = true,
+			explicitSignOut = false,
+			userOrServerChanged = false,
+		) shouldBe false
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.shouldClearSavedIndex(
+			transientNullSession = false,
+			explicitSignOut = true,
+			userOrServerChanged = false,
+		) shouldBe true
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.switchedUser("server|user-a", "server|user-b") shouldBe true
+		org.jellyfin.androidtv.betterfin.search.SearchIndexSession.switchedUser(null, "server|user-a") shouldBe false
+	}
+
 	test("library setup banner is only for a first build, rebuild, or large refresh") {
 		SearchIndexSetup.kind(false, hasMeta = false, lastSyncEpochMs = 0L, entryCount = 0, lastRemovalCheckEpochMs = 0L, nowMs = 1_000L) shouldBe SearchIndexSyncKind.FIRST_BUILD
 		SearchIndexSetup.kind(true, hasMeta = true, lastSyncEpochMs = 50L, entryCount = 12, lastRemovalCheckEpochMs = 50L, nowMs = 1_000L) shouldBe SearchIndexSyncKind.REBUILD

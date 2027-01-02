@@ -118,6 +118,7 @@ fun WhoWatchingScreen(
 	val startIndex = profiles.indexOfFirst { it.id.toString() == lastId }.coerceAtLeast(0)
 	val listState = rememberLazyListState()
 	val focusRequester = remember { FocusRequester() }
+	val firstUserFocusRequester = remember { FocusRequester() }
 	val cancelFocusRequester = remember { FocusRequester() }
 
 	LaunchedEffect(startIndex, confirmRemove) {
@@ -157,6 +158,11 @@ fun WhoWatchingScreen(
 			AutoSignInCheckbox(
 				checked = autoSignInChecked,
 				onCheckedChange = { autoSignInChecked = it },
+				downFocus = when {
+					profiles.isEmpty() -> null
+					startIndex == 0 -> focusRequester
+					else -> firstUserFocusRequester
+				},
 			)
 			LazyRow(
 				state = listState,
@@ -173,7 +179,11 @@ fun WhoWatchingScreen(
 						label = label,
 						assetPath = pictures.choice(user.id.toString()),
 						imageUrl = server?.let { authenticationRepository.getUserImageUrl(it, user) },
-						modifier = if (index == startIndex) Modifier.focusRequester(focusRequester) else Modifier,
+						modifier = when {
+							index == startIndex -> Modifier.focusRequester(focusRequester)
+							index == 0 -> Modifier.focusRequester(firstUserFocusRequester)
+							else -> Modifier
+						},
 						onClick = {
 							if (store.hasPin(user.id.toString())) {
 								pendingPinUser = user

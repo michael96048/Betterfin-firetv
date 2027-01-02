@@ -59,6 +59,7 @@ class AuthenticationRepositoryImpl(
 	private val authenticationPreferences: AuthenticationPreferences,
 	private val defaultDeviceInfo: DeviceInfo,
 	private val autoSignInStore: org.jellyfin.androidtv.betterfin.profile.AutoSignInStore,
+	private val searchIndexCoordinator: org.jellyfin.androidtv.betterfin.search.SearchIndexCoordinator,
 ) : AuthenticationRepository {
 	override fun authenticate(server: Server, method: AuthenticateMethod): Flow<LoginState> {
 		return when (method) {
@@ -199,6 +200,7 @@ class AuthenticationRepositoryImpl(
 
 	override fun logout(user: User): Boolean {
 		autoSignInStore.onSignedOut(user.serverId.toString(), user.id.toString())
+		searchIndexCoordinator.clearSignedOutUser(user.serverId.toString(), user.id.toString())
 		val authStoreUser = authenticationStore
 			.getUser(user.serverId, user.id)
 			?.copy(accessToken = null)

@@ -132,13 +132,27 @@ class SearchIndexRepository(
 		}
 	}
 
-	suspend fun clearAndRebuild(serverId: String, userId: String) {
+	suspend fun clearAndRebuild(
+		serverId: String,
+		userId: String,
+		onKind: (SearchIndexSyncKind) -> Unit = {},
+	) {
 		cancelSync()
 		mutex.withLock {
 			store.clear(serverId, userId)
 			snapshot.set(null)
 		}
-		sync(serverId, userId, forceFull = true)
+		sync(serverId, userId, forceFull = true, onKind = onKind)
+	}
+
+	fun clearUser(serverId: String, userId: String) {
+		if (serverId.isBlank() || userId.isBlank()) return
+		cancelSync()
+		store.clear(serverId, userId)
+		val current = snapshot.get()
+		if (current != null && current.serverId.equals(serverId, true) && current.userId.equals(userId, true)) {
+			snapshot.set(null)
+		}
 	}
 
 	fun clearAll() {

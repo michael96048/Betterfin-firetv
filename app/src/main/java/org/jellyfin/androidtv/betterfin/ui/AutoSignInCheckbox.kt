@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -33,6 +34,7 @@ fun AutoSignInCheckbox(
 	checked: Boolean,
 	onCheckedChange: (Boolean) -> Unit,
 	modifier: Modifier = Modifier,
+	downFocus: androidx.compose.ui.focus.FocusRequester? = null,
 ) {
 	var focused by remember { mutableStateOf(false) }
 	Row(
@@ -44,6 +46,10 @@ fun AutoSignInCheckbox(
 			)
 			.onFocusChanged { focused = it.isFocused }
 			.focusable()
+			.then(
+				if (downFocus == null) Modifier
+				else Modifier.focusProperties { down = downFocus },
+			)
 			.clickable { onCheckedChange(!checked) }
 			.onPreviewKeyEvent { event ->
 				val select = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter

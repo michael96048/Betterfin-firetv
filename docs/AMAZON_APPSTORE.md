@@ -1,6 +1,6 @@
 # Amazon Appstore setup
 
-Betterfin 0.9.19 is free to install on Fire TV. It includes a 14-day free trial, then a one-time lifetime unlock through Amazon In-App Purchasing.
+Betterfin 0.9.20 is free to install on Fire TV. It includes a 14-day free trial, then a one-time lifetime unlock through Amazon In-App Purchasing.
 
 ## Console
 
